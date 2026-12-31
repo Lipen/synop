@@ -1,0 +1,106 @@
+# Agent Guide
+
+## Project
+
+Personal offline-first Android weather app for Saint Petersburg and Russia.
+No ads, no analytics, no accounts.
+All tracked content is in English, except `README.ru.md` and Russian string resources.
+
+## Repository layout
+
+| Path | Responsibility |
+|---|---|
+| `app/` | Application class, main activity, navigation host, DI entry point, notification channels |
+| `core/domain/` | Pure Kotlin domain models, repository interfaces, model spread and freshness rules |
+| `core/data/` | Open-Meteo client, repositories, Room, DataStore, refresh orchestrator |
+| `core/designsystem/` | Tokens, theme, icons, base Compose components without domain knowledge |
+| `core/ui/` | Domain-to-text formatters and shared UI state components |
+| `feature/weather/` | Current weather, hourly and daily forecast, details, charts |
+| `feature/locations/` | Locations, search, location permission flow |
+| `feature/settings/` | Units, theme, refresh, widget and notification settings |
+| `feature/surfaces/` | Glance widget, persistent notification, WorkManager workers |
+| `build-logic/` | Gradle convention plugins |
+
+Dependency direction: features depend on `core:domain`, `core:ui` and `core:designsystem`; never on `core:data`.
+`core:domain` is a pure Kotlin JVM module with no Android dependencies.
+`core:designsystem` does not reference domain types.
+`app` wires feature and data modules together.
+
+## Build and checks
+
+Use the Gradle wrapper. Do not use a system Gradle installation.
+
+```bash
+./gradlew assembleDebug
+./gradlew spotlessCheck testDebugUnitTest lintDebug
+./gradlew connectedDebugAndroidTest   # when a device is attached
+```
+
+Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
+
+## Toolchain constraints
+
+- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 26. Do not lower `minSdk` without checking `java.time`, Glance and WorkManager usage.
+- Kotlin is pinned to 2.4.21 in `gradle/libs.versions.toml`.
+  Kotlin 2.5.0 exists, but Hilt 2.61 reads Kotlin metadata only up to 2.4.0.
+  Do not bump Kotlin without verifying Hilt first.
+- AGP 9.5.3 uses built-in Kotlin: never apply `org.jetbrains.kotlin.android`.
+  Apply `org.jetbrains.kotlin.plugin.compose` in Compose modules and `org.jetbrains.kotlin.plugin.serialization` in data modules.
+- Annotation processing uses KSP2 only. Do not add kapt.
+- Lint runs with `warningsAsErrors = true`.
+  `GradleDependency` and `NewerVersionAvailable` are disabled because versions are managed manually in the catalog.
+
+## Architecture rules
+
+- Offline-first: UI and surfaces read from Room; network only updates the cache.
+- Unidirectional data flow: `ViewModel` exposes `StateFlow<UiState>`, UI sends events.
+- Single source of truth: Room for weather and locations, DataStore for settings.
+- All domain timestamps are `Instant`.
+  Calendar fields of a daily forecast (`date`, `sunrise`, `sunset`) are local to the location timezone.
+- Internal units are metric SI: °C, m/s, hPa, mm, meters, degrees.
+  Unit conversion happens only in formatters.
+- Weather provider is hidden behind `WeatherProvider`.
+  Open-Meteo DTOs stay in `core:data`; domain models never carry serialization or Room annotations.
+- Headline forecast series is Open-Meteo `best_match`.
+  Explicit models (`icon_eu`, `ecmwf_ifs`, `metno_seamless`, `icon_global`) are used only for the model spread card.
+  Do not replace the headline with naive averaging.
+- Refresh goes through a single-flight `RefreshOrchestrator`; parallel refreshes for one location must collapse into one network request.
+- Forecast requests go to Open-Meteo only, with attribution to Open-Meteo (CC BY 4.0) visible in the app.
+- Never add scraping or unofficial endpoints for Yandex, Gismeteo or other providers.
+
+## UI rules
+
+- Compose and Material 3 for all screens; Navigation 3 for navigation.
+- XML resources only for widget metadata, app icon, launch theme and notification resources.
+- Glance uses `RemoteViews` under the hood; that is the only widget path.
+- Kotlin-first. Java is allowed for interop but do not add Java-only code without a concrete reason.
+- Strings live in resources: English in `values/`, Russian in `values-ru/`.
+- TalkBack descriptions, 48dp touch targets and font scaling up to 200% are required.
+- No custom chart library; charts are drawn on Compose `Canvas`.
+
+## Background and surfaces
+
+- Periodic refresh uses one unique WorkManager request, default every 30 minutes.
+- No foreground service, no exact alarms and no background location.
+- Persistent notification is a regular ongoing notification on a low-importance channel.
+- Request `ACCESS_COARSE_LOCATION` only on explicit user action; never request background location.
+- Request `POST_NOTIFICATIONS` only when the user enables the notification in context, not at startup.
+
+## Code conventions
+
+- Spotless with ktlint (`ktlint_official` style, max line length 120); run `./gradlew spotlessApply` before committing.
+- Public API comments only when they explain non-obvious behavior.
+  Comments explain why, not what.
+- No dead code, unused dependencies or placeholder implementations.
+  Every added helper, flag or abstraction must justify its existence.
+- Prefer fakes in tests; use MockK only at Android SDK boundaries.
+- Store real API response samples in `src/test/resources/fixtures` for parser tests.
+- No API keys or secrets in tracked files; Open-Meteo requires no key.
+
+## Git
+
+- Default branch: `main`.
+- Conventional commits with a lowercase imperative subject only, no body.
+- Commits are signed; never commit unsigned or bypass signing.
+- Commit after each finished, verified step.
+- Do not push unless explicitly asked.
