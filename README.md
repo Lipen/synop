@@ -53,9 +53,11 @@ feature/surfaces/     widget, notification and WorkManager workers
 build-logic/          Gradle convention plugins
 ```
 
-## Build
+## Build, install and run
 
-Requirements: JDK 17 or newer, Android SDK with platform 37.2 and build-tools 37.0.0.
+Requirements: JDK 17 or newer, Android SDK with platform 37.2 and build-tools 37.0.0, and a phone on Android 10+ for install and run.
+
+Build the debug APK and run checks:
 
 ```bash
 ./gradlew assembleDebug
@@ -63,3 +65,24 @@ Requirements: JDK 17 or newer, Android SDK with platform 37.2 and build-tools 37
 ```
 
 The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+Install on a connected phone with USB debugging enabled:
+
+```bash
+./gradlew installDebug
+```
+
+Or install the built APK directly:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Launch the app from the command line:
+
+```bash
+adb shell am start -n dev.sapphiron.weather/.MainActivity
+```
+
+Without a cable, copy the APK to the phone, open it in the file manager and allow installation from that source.
+If `adb` is not in `PATH`, use `$ANDROID_HOME/platform-tools/adb`.

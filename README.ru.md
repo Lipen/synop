@@ -53,9 +53,11 @@ feature/surfaces/     виджет, уведомление и воркеры Wor
 build-logic/          Gradle convention-плагины
 ```
 
-## Сборка
+## Сборка, установка и запуск
 
-Требования: JDK 17 или новее, Android SDK с платформой 37.2 и build-tools 37.0.0.
+Требования: JDK 17 или новее, Android SDK с платформой 37.2 и build-tools 37.0.0, телефон на Android 10+ для установки и запуска.
+
+Собрать debug APK и прогнать проверки:
 
 ```bash
 ./gradlew assembleDebug
@@ -63,3 +65,24 @@ build-logic/          Gradle convention-плагины
 ```
 
 APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+
+Установить на подключённый телефон с включённой отладкой по USB:
+
+```bash
+./gradlew installDebug
+```
+
+Или поставить уже собранный APK напрямую:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Запустить приложение из командной строки:
+
+```bash
+adb shell am start -n dev.sapphiron.weather/.MainActivity
+```
+
+Без кабеля скопируй APK на телефон, открой его в проводнике и разреши установку из этого источника.
+Если `adb` не в `PATH`, используй `$ANDROID_HOME/platform-tools/adb`.

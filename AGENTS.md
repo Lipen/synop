@@ -33,8 +33,18 @@ Use the Gradle wrapper. Do not use a system Gradle installation.
 ```bash
 ./gradlew assembleDebug
 ./gradlew spotlessCheck testDebugUnitTest lintDebug
+./gradlew installDebug                 # install debug APK on a connected device
 ./gradlew connectedDebugAndroidTest   # when a device is attached
 ```
+
+Run the installed app:
+
+```bash
+adb shell am start -n dev.sapphiron.weather/.MainActivity
+```
+
+Or install the built APK directly: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+Use `$ANDROID_HOME/platform-tools/adb` when `adb` is not in `PATH`.
 
 Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 
