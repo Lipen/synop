@@ -100,6 +100,16 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 - Release builds use the local signing configuration, R8 and resource shrinking.
 - Version name and version code live in the application convention plugin.
 
+## Changelog
+
+- Maintain `CHANGELOG.md` following [Keep a Changelog 2.0](https://keepachangelog.com/en/2.0.0/).
+- Record user-visible changes under `## [Unreleased]` in the section that fits: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
+- Add the changelog entry in the same commit as the change it describes.
+- Do not list internal refactors, build chores, docs typos or test-only changes unless users notice them.
+- On release, move the `[Unreleased]` entries under `## [x.y.z] - YYYY-MM-DD`, then open a fresh empty `[Unreleased]` section.
+- Releases stay in the `0.x` line until `1.0.0` is explicitly planned.
+- Add comparison links at the bottom only when a public repository URL exists.
+
 ## Code conventions
 
 - Spotless with ktlint (`ktlint_official` style, max line length 120); run `./gradlew spotlessApply` before committing.
