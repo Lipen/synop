@@ -1,27 +1,29 @@
 # Weather
 
-Personal Android weather app for Saint Petersburg and Russia.
-No ads, no tracking, no accounts.
+> A quiet, offline-first weather app for Saint Petersburg.
+> No ads. No accounts. No tracking. Just the weather, always at hand.
 
-The repository is at the scaffold stage: the Gradle build, module structure, Compose shell and base theme are in place.
-Weather data and product features are being implemented next.
+## What it is
 
-## Planned features
+Open the app and know within a second what to wear and whether to take an umbrella.
+One snapshot drives the app, the home screen widget and the status bar notification, so the numbers never disagree.
 
-- Current conditions: temperature, feels-like, wind and gusts, humidity and dew point, pressure, cloud cover, precipitation.
-- Hourly forecast for 48 hours with temperature and precipitation chart.
-- 5-day forecast on the home screen.
-- Details: wind and direction, pressure, humidity and dew point, cloud cover, precipitation and probability.
-- Home screen widget in 2x2 and 4x2 sizes.
-- Compact persistent notification with an open action.
-- Multiple locations, manual city search and offline cache.
-- Russian and English.
+| | |
+|---|---|
+| **Forecast** | Current conditions, 48 hours hourly, 5 days daily |
+| **Details** | Wind, direction and gusts; pressure; humidity and dew point; cloud cover; precipitation and probability |
+| **Surfaces** | Home screen widget in 2x2 and 4x2 sizes; compact persistent notification |
+| **Offline** | The last snapshot stays available without a network; stale data is marked honestly |
+| **Data** | Open-Meteo `best_match`, CC BY 4.0, with visible attribution |
+| **Privacy** | No ads, no analytics, no accounts, no background location |
+| **Refresh** | Every 30 minutes in the background, pull to refresh, manual refresh from the widget |
+| **Languages** | Russian and English |
 
-## Data
+## Current state
 
-Forecast data comes from [Open-Meteo](https://open-meteo.com/) under CC BY 4.0.
-The headline series is Open-Meteo `best_match`.
-ECMWF IFS, DWD ICON-EU, MET Norway and ICON Global models are used to show model spread.
+The foundation is in place: a 9-module Gradle project, Kotlin 2.5, AGP 9.5, a Compose shell, Koin DI and the base theme.
+Build, lint, tests and formatting checks pass.
+Next up: the Open-Meteo data layer and the weather screens.
 
 ## Stack
 
@@ -40,7 +42,7 @@ ECMWF IFS, DWD ICON-EU, MET Norway and ICON Global models are used to show model
 
 ```text
 app/                  application entry point, DI setup, navigation host
-core/domain/          pure Kotlin domain models, repository interfaces, spread logic
+core/domain/          shared models, repository interfaces, freshness logic
 core/data/            Open-Meteo client, repositories, Room, DataStore
 core/designsystem/    design tokens, theme, icons, base components
 core/ui/              formatters and shared state components
