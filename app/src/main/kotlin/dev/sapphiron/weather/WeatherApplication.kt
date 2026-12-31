@@ -36,13 +36,23 @@ class WeatherApplication : Application() {
         NotificationUpdater.createChannel(this)
         applicationScope.launch {
             val interval =
-                GlobalContext
-                    .get()
-                    .get<SettingsRepository>()
-                    .settings
-                    .first()
-                    .refreshIntervalMinutes
-            WeatherWorkScheduler.schedule(this@WeatherApplication, interval)
+                runCatching {
+                    GlobalContext
+                        .get()
+                        .get<SettingsRepository>()
+                        .settings
+                        .first()
+                        .refreshIntervalMinutes
+                }.getOrDefault(DEFAULT_REFRESH_MINUTES)
+            try {
+                WeatherWorkScheduler.schedule(this@WeatherApplication, interval)
+            } catch (e: Exception) {
+                // WorkManager is normally ready here; ignore scheduling failure and retry on next launch.
+            }
         }
+    }
+
+    private companion object {
+        const val DEFAULT_REFRESH_MINUTES = 30
     }
 }

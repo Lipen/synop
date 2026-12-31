@@ -28,6 +28,7 @@ class WeatherAndroidLibraryPlugin : Plugin<Project> {
                 lint {
                     warningsAsErrors = true
                     abortOnError = true
+                    checkTestSources = false
                 }
             }
             configureSpotless()

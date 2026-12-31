@@ -1,6 +1,5 @@
 package dev.sapphiron.weather
 
-import dev.sapphiron.weather.core.data.db.AppDatabase
 import dev.sapphiron.weather.core.data.di.dataModule
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
 import dev.sapphiron.weather.domain.provider.WeatherProvider
@@ -57,8 +56,6 @@ class AppGraphTest {
                 assertEquals("Санкт-Петербург", primary?.name)
                 assertEquals("Europe/Moscow", primary?.timezone)
             } finally {
-                val database: AppDatabase = koinApplication.koin.get()
-                database.close()
                 stopKoin()
             }
         }

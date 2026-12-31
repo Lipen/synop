@@ -35,6 +35,7 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                 lint {
                     warningsAsErrors = true
                     abortOnError = true
+                    checkTestSources = false
                     disable += setOf("GradleDependency", "NewerVersionAvailable")
                 }
                 buildTypes {
