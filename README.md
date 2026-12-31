@@ -21,9 +21,8 @@ One snapshot drives the app, the home screen widget and the status bar notificat
 
 ## Current state
 
-The foundation is in place: a 9-module Gradle project, Kotlin 2.5, AGP 9.5, a Compose shell, Koin DI and the base theme.
+The app is functional: Open-Meteo data layer with an offline Room cache, weather home screen with current conditions, 48-hour hourly strip and chart, 5-day forecast and details, locations search and current location, settings, 2x2 and 4x2 home screen widgets, compact persistent notification and 30-minute background refresh.
 Build, lint, tests and formatting checks pass.
-Next up: the Open-Meteo data layer and the weather screens.
 
 ## Stack
 
