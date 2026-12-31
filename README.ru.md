@@ -27,12 +27,12 @@
 
 | Область | Выбор |
 |---|---|
-| Язык | Kotlin 2.4.21, байткод Java 17 |
+| Язык | Kotlin 2.5.0, байткод Java 17 |
 | Сборка | Gradle 9.9.4, AGP 9.5.3, version catalog, convention-плагины в build-logic |
-| SDK | compileSdk 37.2, targetSdk 37, minSdk 26 |
+| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 |
 | UI | Jetpack Compose (BOM 2026.12.00), Material 3, Navigation 3 |
-| DI | Hilt 2.61, KSP 2.3.16 |
-| Данные | Room, DataStore, Ktor Client, kotlinx.serialization |
+| DI | Koin 4.2.2 |
+| Данные | Room (KSP 2.3.16), DataStore, Ktor Client, kotlinx.serialization |
 | Фон | WorkManager, Glance |
 | Качество | Spotless + ktlint, Android Lint, JUnit 4 |
 

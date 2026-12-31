@@ -40,13 +40,12 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 
 ## Toolchain constraints
 
-- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 26. Do not lower `minSdk` without checking `java.time`, Glance and WorkManager usage.
-- Kotlin is pinned to 2.4.21 in `gradle/libs.versions.toml`.
-  Kotlin 2.5.0 exists, but Hilt 2.61 reads Kotlin metadata only up to 2.4.0.
-  Do not bump Kotlin without verifying Hilt first.
+- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29. Do not lower `minSdk` without checking Glance and WorkManager usage.
+- Kotlin 2.5.0 is the current stable version pinned in `gradle/libs.versions.toml`.
 - AGP 9.5.3 uses built-in Kotlin: never apply `org.jetbrains.kotlin.android`.
   Apply `org.jetbrains.kotlin.plugin.compose` in Compose modules and `org.jetbrains.kotlin.plugin.serialization` in data modules.
-- Annotation processing uses KSP2 only. Do not add kapt.
+- Dependency injection uses Koin 4.2.2: declare bindings in Koin `module { }` blocks, resolve ViewModels with `koinViewModel()` and obtain dependencies in workers and Glance through Koin.
+- Annotation processing uses KSP2 only, currently for Room. Do not add kapt.
 - Lint runs with `warningsAsErrors = true`.
   `GradleDependency` and `NewerVersionAvailable` are disabled because versions are managed manually in the catalog.
 

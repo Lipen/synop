@@ -19,7 +19,7 @@ class WeatherAndroidLibraryPlugin : Plugin<Project> {
                     }
                 }
                 defaultConfig {
-                    minSdk = 26
+                    minSdk = 29
                 }
                 compileOptions {
                     sourceCompatibility = JavaVersion.VERSION_17

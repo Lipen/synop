@@ -27,12 +27,12 @@ ECMWF IFS, DWD ICON-EU, MET Norway and ICON Global models are used to show model
 
 | Area | Choice |
 |---|---|
-| Language | Kotlin 2.4.21, Java 17 bytecode |
+| Language | Kotlin 2.5.0, Java 17 bytecode |
 | Build | Gradle 9.9.4, AGP 9.5.3, version catalog, build-logic convention plugins |
-| SDK | compileSdk 37.2, targetSdk 37, minSdk 26 |
+| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 |
 | UI | Jetpack Compose (BOM 2026.12.00), Material 3, Navigation 3 |
-| DI | Hilt 2.61, KSP 2.3.16 |
-| Data | Room, DataStore, Ktor Client, kotlinx.serialization |
+| DI | Koin 4.2.2 |
+| Data | Room (KSP 2.3.16), DataStore, Ktor Client, kotlinx.serialization |
 | Background | WorkManager, Glance |
 | Quality | Spotless + ktlint, Android Lint, JUnit 4 |
 

@@ -1,7 +1,5 @@
 plugins {
     id("weather.android.application")
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
 }
 
 dependencies {
@@ -12,6 +10,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
 
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
 }
