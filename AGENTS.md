@@ -54,14 +54,19 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 - Offline-first: UI and surfaces read from Room; network only updates the cache.
 - Unidirectional data flow: `ViewModel` exposes `StateFlow<UiState>`, UI sends events.
 - Single source of truth: Room for weather and locations, DataStore for settings.
+- Shared data models live in `core:domain` and are used by network parsing, Room and UI.
+  They may carry `@Serializable` and Room annotations; do not create duplicate DTO, entity and UI copies.
+  Data access is only through repository interfaces from `core:domain`.
+  Features must not use DAOs, Ktor or the database directly.
+- Room uses `fallbackToDestructiveMigration`: schema changes recreate the database, no migrations are written.
 - All domain timestamps are `Instant`.
-  Calendar fields of a daily forecast (`date`, `sunrise`, `sunset`) are local to the location timezone.
-- Internal units are metric SI: °C, m/s, hPa, mm, meters, degrees.
+  The daily forecast calendar field (`date`) is local to the location timezone.
+- Internal units are metric SI: °C, m/s, hPa, mm, degrees.
   Unit conversion happens only in formatters.
 - Weather provider is hidden behind `WeatherProvider`.
-  Open-Meteo DTOs stay in `core:data`; domain models never carry serialization or Room annotations.
-- Headline forecast series is Open-Meteo `best_match`.
-  Explicit models (`icon_eu`, `ecmwf_ifs`, `metno_seamless`, `icon_global`) are used only for the model spread card.
+  Raw Open-Meteo parsing stays internal to `core:data`.
+- Headline forecast series is Open-Meteo `best_match` (default when `models` is omitted).
+  Explicit models (`icon_eu`, `ecmwf_ifs`, `metno_seamless`, `icon_global`) are reserved for the deferred model spread feature in P1.
   Do not replace the headline with naive averaging.
 - Refresh goes through a single-flight `RefreshOrchestrator`; parallel refreshes for one location must collapse into one network request.
 - Forecast requests go to Open-Meteo only, with attribution to Open-Meteo (CC BY 4.0) visible in the app.
@@ -83,7 +88,17 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 - No foreground service, no exact alarms and no background location.
 - Persistent notification is a regular ongoing notification on a low-importance channel.
 - Request `ACCESS_COARSE_LOCATION` only on explicit user action; never request background location.
-- Request `POST_NOTIFICATIONS` only when the user enables the notification in context, not at startup.
+- The persistent notification is disabled by default.
+  Request `POST_NOTIFICATIONS` only when the user turns it on in settings, not at startup.
+- The app ships as a locally built, signed APK installed via adb or file transfer.
+  No automatic release publishing unless asked.
+
+## Versioning and releases
+
+- Use SemVer: `0.1.0`, `0.2.0`, ... up to `1.0.0`.
+- Increment `versionCode` by one per release build.
+- Release builds use the local signing configuration, R8 and resource shrinking.
+- Version name and version code live in the application convention plugin.
 
 ## Code conventions
 
