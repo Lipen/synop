@@ -1,0 +1,96 @@
+package dev.sapphiron.weather.core.data.repository
+
+import dev.sapphiron.weather.core.data.db.GeocodingCacheDao
+import dev.sapphiron.weather.core.data.db.GeocodingCacheEntity
+import dev.sapphiron.weather.core.data.db.LocationDao
+import dev.sapphiron.weather.domain.model.Location
+import dev.sapphiron.weather.domain.model.LocationSearchResult
+import dev.sapphiron.weather.domain.provider.GeocodingProvider
+import dev.sapphiron.weather.domain.repository.LocationsRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+
+class LocationsRepositoryImpl(
+    private val locationDao: LocationDao,
+    private val geocodingCacheDao: GeocodingCacheDao,
+    private val geocodingProvider: GeocodingProvider,
+    private val json: Json,
+    private val clock: Clock,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : LocationsRepository {
+    override fun observeLocations(): Flow<List<Location>> = locationDao.observeLocations()
+
+    override fun observePrimaryLocation(): Flow<Location?> = locationDao.observePrimaryLocation()
+
+    override suspend fun search(query: String): Result<List<LocationSearchResult>> =
+        withContext(ioDispatcher) {
+            val normalized = query.trim().lowercase()
+            if (normalized.length < MIN_QUERY_LENGTH) {
+                return@withContext Result.success(emptyList())
+            }
+            val now = clock.instant()
+            val cached = geocodingCacheDao.get(normalized, LANGUAGE)
+            if (cached != null && isCacheValid(cached.fetchedAt, now)) {
+                val decoded = decodeResults(cached.payload)
+                if (decoded != null) {
+                    return@withContext Result.success(decoded)
+                }
+            }
+            geocodingProvider.search(normalized, LANGUAGE).fold(
+                onSuccess = { results ->
+                    val sorted = results.sortedByDescending { it.countryCode == "RU" }
+                    geocodingCacheDao.upsert(
+                        GeocodingCacheEntity(
+                            query = normalized,
+                            language = LANGUAGE,
+                            fetchedAt = now.toEpochMilli(),
+                            payload =
+                                json.encodeToString(
+                                    ListSerializer(LocationSearchResult.serializer()),
+                                    sorted,
+                                ),
+                        ),
+                    )
+                    Result.success(sorted)
+                },
+                onFailure = { Result.failure(it) },
+            )
+        }
+
+    override suspend fun add(location: Location) {
+        withContext(ioDispatcher) { locationDao.upsert(location) }
+    }
+
+    override suspend fun remove(locationId: String) {
+        withContext(ioDispatcher) { locationDao.deleteById(locationId) }
+    }
+
+    override suspend fun setPrimary(locationId: String) {
+        withContext(ioDispatcher) { locationDao.setPrimary(locationId) }
+    }
+
+    private fun isCacheValid(
+        fetchedAtMillis: Long,
+        now: Instant,
+    ): Boolean = Duration.between(Instant.ofEpochMilli(fetchedAtMillis), now) < CACHE_TTL
+
+    private fun decodeResults(payload: String): List<LocationSearchResult>? =
+        try {
+            json.decodeFromString(ListSerializer(LocationSearchResult.serializer()), payload)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+
+    private companion object {
+        const val LANGUAGE = "ru"
+        const val MIN_QUERY_LENGTH = 2
+        val CACHE_TTL: Duration = Duration.ofDays(30)
+    }
+}

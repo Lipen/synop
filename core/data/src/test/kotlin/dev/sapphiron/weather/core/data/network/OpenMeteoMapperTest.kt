@@ -1,0 +1,71 @@
+package dev.sapphiron.weather.core.data.network
+
+import dev.sapphiron.weather.domain.model.Location
+import dev.sapphiron.weather.domain.model.WeatherCondition
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+
+class OpenMeteoMapperTest {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val location =
+        Location(
+            id = "default-spb",
+            name = "Санкт-Петербург",
+            country = "Россия",
+            admin1 = "Санкт-Петербург",
+            latitude = 59.9386,
+            longitude = 30.3141,
+            timezone = "Europe/Moscow",
+            isPrimary = true,
+            sortOrder = 0,
+        )
+
+    @Test
+    fun mapsForecastFixtureToSharedSnapshot() {
+        val response =
+            json.decodeFromString(
+                OpenMeteoResponse.serializer(),
+                resourceText("/fixtures/open_meteo_spb.json"),
+            )
+
+        val snapshot = response.toWeatherSnapshot(location, Instant.parse("2027-01-01T00:00:00Z"))
+
+        assertEquals("default-spb", snapshot.locationId)
+        assertEquals("best_match", snapshot.headlineModel)
+        assertEquals(WeatherCondition.DRIZZLE, snapshot.current.condition)
+        assertFalse(snapshot.current.isDay)
+        assertEquals(4.1, snapshot.current.temperatureC, 0.0001)
+        assertEquals(89, snapshot.current.humidityPercent)
+        assertEquals(999.0, snapshot.current.pressureHpa, 0.0001)
+
+        assertEquals(5, snapshot.daily.size)
+        assertEquals(LocalDate.parse("2027-01-01"), snapshot.daily.first().date)
+        assertTrue(snapshot.daily.all { it.tempMinC <= it.tempMaxC })
+        assertTrue(snapshot.hourly.size >= 48)
+        assertTrue(snapshot.hourly.all { it.time >= snapshot.current.time.minusSeconds(3600) })
+    }
+
+    @Test
+    fun mapsGeocodingFixtureAndPutsRussiaFirst() {
+        val response =
+            json.decodeFromString(
+                OpenMeteoGeocodingResponse.serializer(),
+                resourceText("/fixtures/geocoding_spb.json"),
+            )
+
+        val results = response.toSearchResults()
+
+        assertTrue(results.isNotEmpty())
+        assertEquals("RU", results.first().countryCode)
+        assertEquals("Санкт-Петербург", results.first().name)
+        assertEquals("Europe/Moscow", results.first().timezone)
+    }
+
+    private fun resourceText(path: String): String =
+        checkNotNull(javaClass.getResource(path)) { "Missing fixture $path" }.readText()
+}

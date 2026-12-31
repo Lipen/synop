@@ -1,0 +1,72 @@
+package dev.sapphiron.weather.domain.model
+
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+
+class WeatherSerializationTest {
+    @Test
+    fun roundTripsSnapshotWithInstantsAndLocalDates() {
+        val snapshot =
+            WeatherSnapshot(
+                locationId = "default-spb",
+                fetchedAt = Instant.parse("2027-01-01T01:30:00Z"),
+                headlineModel = "best_match",
+                current =
+                    CurrentWeather(
+                        time = Instant.parse("2027-01-01T01:30:00Z"),
+                        temperatureC = 4.1,
+                        feelsLikeC = -0.7,
+                        condition = WeatherCondition.DRIZZLE,
+                        isDay = false,
+                        humidityPercent = 89,
+                        dewPointC = 2.5,
+                        pressureHpa = 999.0,
+                        windMs = 6.0,
+                        windDirDeg = 170,
+                        windGustMs = 11.3,
+                        cloudCoverPercent = 100,
+                        precipitationMm = 0.03,
+                    ),
+                hourly =
+                    listOf(
+                        HourlyPoint(
+                            time = Instant.parse("2027-01-01T01:00:00Z"),
+                            temperatureC = 4.0,
+                            feelsLikeC = -0.8,
+                            condition = WeatherCondition.DRIZZLE,
+                            isDay = false,
+                            humidityPercent = 89,
+                            dewPointC = 2.4,
+                            pressureHpa = 999.0,
+                            precipProbabilityPercent = 40,
+                            precipMm = 0.1,
+                            windMs = 6.0,
+                            windDirDeg = 170,
+                            windGustMs = 11.0,
+                            cloudCoverPercent = 100,
+                        ),
+                    ),
+                daily =
+                    listOf(
+                        DailyForecast(
+                            date = LocalDate.parse("2027-01-01"),
+                            condition = WeatherCondition.DRIZZLE,
+                            tempMinC = 1.2,
+                            tempMaxC = 4.6,
+                            precipSumMm = 1.5,
+                            precipProbabilityMax = 60,
+                            windMaxMs = 8.0,
+                            windGustMaxMs = 14.0,
+                            windDirDeg = 170,
+                        ),
+                    ),
+            )
+        val json = Json { encodeDefaults = true }
+        val encoded = json.encodeToString(WeatherSnapshot.serializer(), snapshot)
+        val decoded = json.decodeFromString(WeatherSnapshot.serializer(), encoded)
+        assertEquals(snapshot, decoded)
+    }
+}
