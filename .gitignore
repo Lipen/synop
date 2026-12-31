@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration and secrets
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+*.code-workspace
+
+# OS
+.DS_Store
+
+# Tracked even when a global ignore file matches it
+!AGENTS.md
+
+# Screenshots and logs
+*.log
+captures/
