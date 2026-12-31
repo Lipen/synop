@@ -7,10 +7,13 @@ import dev.sapphiron.weather.core.data.network.OpenMeteoWeatherProvider
 import dev.sapphiron.weather.core.data.repository.LocationsRepositoryImpl
 import dev.sapphiron.weather.core.data.repository.RefreshOrchestrator
 import dev.sapphiron.weather.core.data.repository.WeatherRepositoryImpl
+import dev.sapphiron.weather.core.data.settings.SettingsRepositoryImpl
+import dev.sapphiron.weather.core.data.settings.settingsDataStore
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
 import dev.sapphiron.weather.domain.provider.WeatherProvider
 import dev.sapphiron.weather.domain.repository.LocationsRepository
 import dev.sapphiron.weather.domain.repository.WeatherRepository
+import dev.sapphiron.weather.domain.settings.SettingsRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -45,6 +48,7 @@ val dataModule =
         single { RefreshOrchestrator(get(), get(), get(), get(), get()) }
         single<WeatherRepository> { WeatherRepositoryImpl(get(), get(), get(), get()) }
         single<LocationsRepository> { LocationsRepositoryImpl(get(), get(), get(), get(), get()) }
+        single<SettingsRepository> { SettingsRepositoryImpl(androidContext().settingsDataStore) }
     }
 
 private fun createHttpClient(json: Json): HttpClient =

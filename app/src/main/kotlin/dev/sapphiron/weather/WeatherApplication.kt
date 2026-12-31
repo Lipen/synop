@@ -2,15 +2,47 @@ package dev.sapphiron.weather
 
 import android.app.Application
 import dev.sapphiron.weather.core.data.di.dataModule
+import dev.sapphiron.weather.domain.settings.SettingsRepository
+import dev.sapphiron.weather.feature.locations.locationsModule
+import dev.sapphiron.weather.feature.settings.settingsModule
+import dev.sapphiron.weather.feature.surfaces.notification.NotificationUpdater
+import dev.sapphiron.weather.feature.surfaces.surfacesModule
+import dev.sapphiron.weather.feature.surfaces.work.WeatherWorkScheduler
+import dev.sapphiron.weather.feature.weather.weatherModule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 
 class WeatherApplication : Application() {
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onCreate() {
         super.onCreate()
         startKoin {
             androidContext(this@WeatherApplication)
-            modules(dataModule)
+            modules(
+                dataModule,
+                weatherModule,
+                locationsModule,
+                settingsModule,
+                surfacesModule,
+            )
+        }
+        NotificationUpdater.createChannel(this)
+        applicationScope.launch {
+            val interval =
+                GlobalContext
+                    .get()
+                    .get<SettingsRepository>()
+                    .settings
+                    .first()
+                    .refreshIntervalMinutes
+            WeatherWorkScheduler.schedule(this@WeatherApplication, interval)
         }
     }
 }

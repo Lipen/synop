@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feels_like">Feels like %1$s</string>
+    <string name="hourly_forecast">Hourly forecast</string>
+    <string name="daily_forecast">5-day forecast</string>
+    <string name="details">Details</string>
+    <string name="refresh">Refresh</string>
+    <string name="loading_weather">Loading weather…</string>
+    <string name="error_title">No weather data</string>
+    <string name="error_body">Check your connection and try again.</string>
+    <string name="retry">Retry</string>
+    <string name="stale_data">Stale data</string>
+    <string name="not_updated_yet">Not updated yet</string>
+    <string name="detail_wind">Wind</string>
+    <string name="detail_wind_value">%1$s %2$s, gusts %3$s</string>
+    <string name="detail_pressure">Pressure</string>
+    <string name="detail_humidity">Humidity</string>
+    <string name="detail_humidity_value">%1$d%% · dew point %2$s</string>
+    <string name="detail_cloud">Cloud cover</string>
+    <string name="detail_precipitation">Precipitation</string>
+    <string name="detail_precipitation_value">%1$s · probability %2$d%%</string>
+    <string name="current_location">Current location</string>
+    <string name="precipitation_short">%1$d%%</string>
+</resources>

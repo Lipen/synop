@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Места</string>
+    <string name="search_hint">Поиск города</string>
+    <string name="searching">Ищем…</string>
+    <string name="use_my_location">Моё местоположение</string>
+    <string name="my_location">Моё местоположение</string>
+    <string name="primary_location">Основное</string>
+    <string name="make_primary">Сделать основным</string>
+    <string name="delete_location">Удалить</string>
+    <string name="location_permission_denied">Нет разрешения на геолокацию</string>
+    <string name="location_unavailable">Не удалось определить местоположение</string>
+    <string name="search_failed">Не удалось найти города</string>
+    <string name="no_search_results">Ничего не найдено</string>
+</resources>

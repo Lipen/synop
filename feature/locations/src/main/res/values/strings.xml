@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Locations</string>
+    <string name="search_hint">Search city</string>
+    <string name="searching">Searching…</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="my_location">Current location</string>
+    <string name="primary_location">Primary</string>
+    <string name="make_primary">Make primary</string>
+    <string name="delete_location">Delete</string>
+    <string name="location_permission_denied">Location permission denied</string>
+    <string name="location_unavailable">Could not determine your location</string>
+    <string name="search_failed">Could not search cities</string>
+    <string name="no_search_results">Nothing found</string>
+</resources>

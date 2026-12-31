@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Настройки</string>
+    <string name="section_units">Единицы измерения</string>
+    <string name="unit_temperature">Температура</string>
+    <string name="temperature_celsius">°C</string>
+    <string name="temperature_fahrenheit">°F</string>
+    <string name="unit_wind">Ветер</string>
+    <string name="unit_pressure">Давление</string>
+    <string name="unit_precipitation">Осадки</string>
+    <string name="section_appearance">Оформление</string>
+    <string name="theme_title">Тема</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="section_refresh">Фоновое обновление</string>
+    <string name="refresh_15">Каждые 15 минут</string>
+    <string name="refresh_30">Каждые 30 минут</string>
+    <string name="refresh_60">Каждый час</string>
+    <string name="refresh_180">Каждые 3 часа</string>
+    <string name="section_notifications">Уведомление</string>
+    <string name="notifications_enable">Постоянное уведомление</string>
+    <string name="notifications_hint">Компактная сводка в шторке. По умолчанию выключено.</string>
+    <string name="notification_permission_denied">Нет разрешения на уведомления</string>
+    <string name="section_sources">Источники данных</string>
+    <string name="sources_text">Open-Meteo, best_match, 5 дней. Данные: Open-Meteo (CC BY 4.0).</string>
+    <string name="section_about">О приложении</string>
+    <string name="about_text">Личное приложение погоды. Без рекламы, слежки и аккаунтов.</string>
+    <string name="version_format">Версия %1$s</string>
+</resources>

@@ -1,0 +1,164 @@
+package dev.sapphiron.weather.core.ui
+
+import android.content.Context
+import dev.sapphiron.weather.domain.model.WeatherCondition
+import dev.sapphiron.weather.domain.settings.PrecipUnit
+import dev.sapphiron.weather.domain.settings.PressureUnit
+import dev.sapphiron.weather.domain.settings.TemperatureUnit
+import dev.sapphiron.weather.domain.settings.WindUnit
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+object WeatherFormat {
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    fun condition(
+        context: Context,
+        condition: WeatherCondition,
+    ): String =
+        context.getString(
+            when (condition) {
+                WeatherCondition.CLEAR -> R.string.condition_clear
+                WeatherCondition.MAINLY_CLEAR -> R.string.condition_mainly_clear
+                WeatherCondition.PARTLY_CLOUDY -> R.string.condition_partly_cloudy
+                WeatherCondition.OVERCAST -> R.string.condition_overcast
+                WeatherCondition.FOG -> R.string.condition_fog
+                WeatherCondition.DRIZZLE -> R.string.condition_drizzle
+                WeatherCondition.FREEZING_DRIZZLE -> R.string.condition_freezing_drizzle
+                WeatherCondition.RAIN -> R.string.condition_rain
+                WeatherCondition.FREEZING_RAIN -> R.string.condition_freezing_rain
+                WeatherCondition.SNOW -> R.string.condition_snow
+                WeatherCondition.RAIN_SHOWERS -> R.string.condition_rain_showers
+                WeatherCondition.SNOW_SHOWERS -> R.string.condition_snow_showers
+                WeatherCondition.THUNDERSTORM -> R.string.condition_thunderstorm
+                WeatherCondition.UNKNOWN -> R.string.condition_unknown
+            },
+        )
+
+    fun temperatureShort(
+        celsius: Double,
+        unit: TemperatureUnit,
+    ): String {
+        val value = convertTemperature(celsius, unit)
+        return String.format(Locale.getDefault(), "%.0f°", value)
+    }
+
+    fun temperature(
+        context: Context,
+        celsius: Double,
+        unit: TemperatureUnit,
+    ): String {
+        val value = convertTemperature(celsius, unit)
+        val symbol =
+            context.getString(
+                if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
+            )
+        return String.format(Locale.getDefault(), "%.1f %s", value, symbol)
+    }
+
+    fun temperatureRange(
+        context: Context,
+        minC: Double,
+        maxC: Double,
+        unit: TemperatureUnit,
+    ): String {
+        val min = convertTemperature(minC, unit)
+        val max = convertTemperature(maxC, unit)
+        val symbol =
+            context.getString(
+                if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
+            )
+        return String.format(Locale.getDefault(), "%.0f…%.0f %s", min, max, symbol)
+    }
+
+    fun wind(
+        context: Context,
+        metersPerSecond: Double,
+        unit: WindUnit,
+    ): String {
+        val value =
+            when (unit) {
+                WindUnit.MS -> metersPerSecond
+                WindUnit.KMH -> metersPerSecond * 3.6
+                WindUnit.MPH -> metersPerSecond * 2.23694
+            }
+        val symbol =
+            context.getString(
+                when (unit) {
+                    WindUnit.MS -> R.string.unit_ms
+                    WindUnit.KMH -> R.string.unit_kmh
+                    WindUnit.MPH -> R.string.unit_mph
+                },
+            )
+        return String.format(Locale.getDefault(), "%.1f %s", value, symbol)
+    }
+
+    fun pressure(
+        context: Context,
+        hpa: Double,
+        unit: PressureUnit,
+    ): String {
+        val value = if (unit == PressureUnit.MMHG) hpa * 0.75006 else hpa
+        val symbol =
+            context.getString(
+                if (unit == PressureUnit.MMHG) R.string.unit_mmhg else R.string.unit_hpa,
+            )
+        return String.format(Locale.getDefault(), "%.0f %s", value, symbol)
+    }
+
+    fun precipitation(
+        context: Context,
+        millimeters: Double,
+        unit: PrecipUnit,
+    ): String {
+        val value = if (unit == PrecipUnit.INCH) millimeters / 25.4 else millimeters
+        val symbol =
+            context.getString(
+                if (unit == PrecipUnit.INCH) R.string.unit_inch else R.string.unit_mm,
+            )
+        return String.format(Locale.getDefault(), "%.1f %s", value, symbol)
+    }
+
+    fun windDirection(
+        context: Context,
+        degrees: Int,
+    ): String {
+        val directions = context.resources.getStringArray(R.array.wind_directions)
+        val normalized = ((degrees % 360) + 360) % 360
+        val index = ((normalized + 22) / 45) % directions.size
+        return directions[index]
+    }
+
+    fun time(
+        instant: Instant,
+        zone: ZoneId,
+    ): String = timeFormatter.format(instant.atZone(zone))
+
+    fun dayLabel(
+        context: Context,
+        date: LocalDate,
+        today: LocalDate,
+        zone: ZoneId,
+    ): String =
+        when (date) {
+            today -> context.getString(R.string.today)
+            today.plusDays(1) -> context.getString(R.string.tomorrow)
+            else -> DateTimeFormatter.ofPattern("EEE", Locale.getDefault()).format(date.atStartOfDay(zone))
+        }
+
+    fun updatedAt(
+        context: Context,
+        instant: Instant,
+        zone: ZoneId,
+    ): String = context.getString(R.string.updated_at, time(instant, zone))
+
+    fun dataAttribution(context: Context): String = context.getString(R.string.data_attribution)
+
+    private fun convertTemperature(
+        celsius: Double,
+        unit: TemperatureUnit,
+    ): Double = if (unit == TemperatureUnit.FAHRENHEIT) celsius * 9 / 5 + 32 else celsius
+}

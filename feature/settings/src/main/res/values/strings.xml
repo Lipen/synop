@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="section_units">Units</string>
+    <string name="unit_temperature">Temperature</string>
+    <string name="temperature_celsius">°C</string>
+    <string name="temperature_fahrenheit">°F</string>
+    <string name="unit_wind">Wind</string>
+    <string name="unit_pressure">Pressure</string>
+    <string name="unit_precipitation">Precipitation</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="section_refresh">Background refresh</string>
+    <string name="refresh_15">Every 15 minutes</string>
+    <string name="refresh_30">Every 30 minutes</string>
+    <string name="refresh_60">Every hour</string>
+    <string name="refresh_180">Every 3 hours</string>
+    <string name="section_notifications">Notification</string>
+    <string name="notifications_enable">Persistent notification</string>
+    <string name="notifications_hint">Compact weather summary in the status bar. Off by default.</string>
+    <string name="notification_permission_denied">Notification permission denied</string>
+    <string name="section_sources">Data sources</string>
+    <string name="sources_text">Open-Meteo, best_match, 5 days. Attribution: Open-Meteo (CC BY 4.0).</string>
+    <string name="section_about">About</string>
+    <string name="about_text">Personal weather app. No ads, no tracking, no accounts.</string>
+    <string name="version_format">Version %1$s</string>
+</resources>

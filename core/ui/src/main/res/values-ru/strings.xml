@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="condition_clear">Ясно</string>
+    <string name="condition_mainly_clear">Малооблачно</string>
+    <string name="condition_partly_cloudy">Переменная облачность</string>
+    <string name="condition_overcast">Пасмурно</string>
+    <string name="condition_fog">Туман</string>
+    <string name="condition_drizzle">Морось</string>
+    <string name="condition_freezing_drizzle">Ледяная морось</string>
+    <string name="condition_rain">Дождь</string>
+    <string name="condition_freezing_rain">Ледяной дождь</string>
+    <string name="condition_snow">Снег</string>
+    <string name="condition_rain_showers">Ливень</string>
+    <string name="condition_snow_showers">Ливневый снег</string>
+    <string name="condition_thunderstorm">Гроза</string>
+    <string name="condition_unknown">Погода без описания</string>
+
+    <string name="unit_celsius">°C</string>
+    <string name="unit_fahrenheit">°F</string>
+    <string name="unit_ms">м/с</string>
+    <string name="unit_kmh">км/ч</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_hpa">гПа</string>
+    <string name="unit_mmhg">мм рт. ст.</string>
+    <string name="unit_mm">мм</string>
+    <string name="unit_inch">дюйм</string>
+
+    <string name="updated_at">Обновлено в %1$s</string>
+    <string name="today">Сегодня</string>
+    <string name="tomorrow">Завтра</string>
+    <string name="data_attribution">Данные: Open-Meteo (CC BY 4.0)</string>
+
+    <string-array name="wind_directions">
+        <item>С</item>
+        <item>СВ</item>
+        <item>В</item>
+        <item>ЮВ</item>
+        <item>Ю</item>
+        <item>ЮЗ</item>
+        <item>З</item>
+        <item>СЗ</item>
+    </string-array>
+</resources>

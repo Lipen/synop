@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_name">Weather</string>
+    <string name="notification_channel_description">Current weather summary</string>
+    <string name="notification_feels">Feels %1$s</string>
+    <string name="notification_open">Open</string>
+    <string name="widget_open">Open app</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_no_data">Open the app to load weather</string>
+</resources>
