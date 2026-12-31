@@ -8,12 +8,12 @@ Weather data and product features are being implemented next.
 
 ## Planned features
 
-- Current conditions: temperature, feels-like, wind and gusts, humidity, pressure, cloud cover, precipitation.
+- Current conditions: temperature, feels-like, wind and gusts, humidity and dew point, pressure, cloud cover, precipitation.
 - Hourly forecast for 48 hours with temperature and precipitation chart.
-- 10-day forecast, with the first 7 days shown on the home screen.
-- Air quality (EAQI, PM2.5, PM10), UV index, sunrise and sunset.
+- 5-day forecast on the home screen.
+- Details: wind and direction, pressure, humidity and dew point, cloud cover, precipitation and probability.
 - Home screen widget in 2x2 and 4x2 sizes.
-- Persistent status notification with manual refresh.
+- Compact persistent notification with an open action.
 - Multiple locations, manual city search and offline cache.
 - Russian and English.
 
