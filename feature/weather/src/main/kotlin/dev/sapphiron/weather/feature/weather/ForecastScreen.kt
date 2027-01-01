@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.designsystem.SynopPageHeader
 import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
 import dev.sapphiron.weather.domain.settings.PrecipUnit

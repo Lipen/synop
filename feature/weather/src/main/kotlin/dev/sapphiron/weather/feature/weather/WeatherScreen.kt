@@ -117,6 +117,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.domain.model.CurrentWeather
 import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.Freshness
