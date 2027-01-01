@@ -45,6 +45,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.AppLanguage
 import dev.sapphiron.weather.core.ui.AppLocale
+import dev.sapphiron.weather.core.ui.SynopPageHeader
 import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
@@ -54,10 +55,14 @@ import dev.sapphiron.weather.domain.settings.WindUnit
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SettingsRoute(viewModel: SettingsViewModel = koinViewModel()) {
+fun SettingsRoute(
+    onBack: () -> Unit = {},
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
     SettingsScreen(
+        onBack = onBack,
         settings = settings,
         language = language,
         onTemperatureUnit = viewModel::setTemperatureUnit,
@@ -74,6 +79,7 @@ fun SettingsRoute(viewModel: SettingsViewModel = koinViewModel()) {
 @Composable
 fun SettingsScreen(
     settings: Settings,
+    onBack: () -> Unit = {},
     language: AppLanguage,
     onTemperatureUnit: (TemperatureUnit) -> Unit,
     onWindUnit: (WindUnit) -> Unit,
@@ -113,18 +119,11 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = stringResource(R.string.settings_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.settings_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        SynopPageHeader(
+            title = stringResource(R.string.settings_title),
+            subtitle = stringResource(R.string.settings_subtitle),
+            onBack = onBack,
+        )
 
         SettingsCard {
             SettingsSectionTitle(stringResource(R.string.section_units))

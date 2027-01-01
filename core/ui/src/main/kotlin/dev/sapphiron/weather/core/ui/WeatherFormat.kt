@@ -48,12 +48,9 @@ object WeatherFormat {
         signed: Boolean = false,
     ): String {
         val value = convertTemperature(celsius, unit)
-        if (signed) {
-            val rounded = Math.round(value)
-            val text = String.format(locale(context), "%d°", rounded)
-            return if (rounded > 0) "+$text" else text
-        }
-        return String.format(locale(context), "%.0f°", value)
+        val rounded = Math.round(value)
+        val text = String.format(locale(context), "%d°", rounded)
+        return if (signed && rounded > 0) "+$text" else text
     }
 
     fun temperatureTick(

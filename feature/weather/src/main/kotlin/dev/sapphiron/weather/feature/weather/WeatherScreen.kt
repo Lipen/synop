@@ -1,7 +1,6 @@
 package dev.sapphiron.weather.feature.weather
 
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -59,6 +58,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
@@ -115,6 +115,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
+import dev.sapphiron.weather.core.ui.SynopIcons
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
 import dev.sapphiron.weather.domain.model.CurrentWeather
@@ -141,6 +142,8 @@ import kotlin.math.roundToInt
 @Composable
 fun WeatherRoute(
     onOpenLocations: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenForecast: () -> Unit = {},
     onOpenDay: (LocalDate) -> Unit = {},
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
@@ -149,6 +152,8 @@ fun WeatherRoute(
         state = state,
         onRefresh = viewModel::refresh,
         onOpenLocations = onOpenLocations,
+        onOpenSettings = onOpenSettings,
+        onOpenForecast = onOpenForecast,
         onOpenDay = onOpenDay,
     )
 }
@@ -159,6 +164,8 @@ fun WeatherScreen(
     state: WeatherUiState,
     onRefresh: () -> Unit,
     onOpenLocations: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenForecast: () -> Unit = {},
     onOpenDay: (LocalDate) -> Unit = {},
 ) {
     val darkTheme =
@@ -221,6 +228,8 @@ fun WeatherScreen(
                             state = state,
                             onRefresh = onRefresh,
                             onOpenLocations = onOpenLocations,
+                            onOpenSettings = onOpenSettings,
+                            onOpenForecast = onOpenForecast,
                             onOpenDay = onOpenDay,
                             darkTheme = darkTheme,
                         )
@@ -414,6 +423,8 @@ private fun WeatherContent(
     state: WeatherUiState,
     onRefresh: () -> Unit,
     onOpenLocations: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenForecast: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     darkTheme: Boolean,
 ) {
@@ -423,6 +434,10 @@ private fun WeatherContent(
     val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
     val today = remember(snapshot.fetchedAt) { LocalDate.now(zone) }
     val current = snapshot.current
+    val forecastDays =
+        remember(snapshot.daily, today) {
+            snapshot.daily.filter { !it.date.isBefore(today) }.ifEmpty { snapshot.daily }
+        }
     val hours =
         remember(snapshot.hourly, today, zone) {
             val cutoff = today.plusDays(5).atStartOfDay(zone).toInstant()
@@ -510,6 +525,17 @@ private fun WeatherContent(
                 UpdatedAtText(instant = snapshot.fetchedAt, zone = zone)
             }
             RefreshButton(isRefreshing = state.isRefreshing, onClick = onRefresh)
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    imageVector = SynopIcons.Gear,
+                    contentDescription = stringResource(R.string.open_settings),
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -539,7 +565,7 @@ private fun WeatherContent(
 
         HeroCard(
             current = current,
-            day = snapshot.daily.firstOrNull(),
+            day = forecastDays.firstOrNull(),
             settings = settings,
             darkTheme = darkTheme,
         )
@@ -556,9 +582,18 @@ private fun WeatherContent(
             )
         }
 
-        SectionTitle(stringResource(R.string.daily_forecast))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SectionTitle(stringResource(R.string.daily_forecast), modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenForecast) {
+                Text(stringResource(R.string.forecast_full))
+            }
+        }
         DailyForecastCard(
-            days = snapshot.daily.take(5),
+            days = forecastDays.take(5),
             settings = settings,
             today = today,
             zone = zone,
@@ -925,9 +960,13 @@ private fun Banner(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text = text,
+        modifier = modifier,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
     )
@@ -1046,7 +1085,7 @@ private fun HourlyTrendCard(
                         date = selected.time.atZone(zone).toLocalDate(),
                         today = today,
                         zone = zone,
-                        fullWeekday = true,
+                        fullWeekday = false,
                     )
                 "$day, ${WeatherFormat.hourShort(context, selected.time, zone)}"
             }
@@ -1158,16 +1197,25 @@ private fun HourlyTrendCard(
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     Text(
-                        text = WeatherFormat.temperatureShort(context, selected.temperatureC, settings.temperatureUnit),
+                        text =
+                            WeatherFormat.temperatureExact(
+                                context,
+                                selected.temperatureC,
+                                settings.temperatureUnit,
+                            ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
-                    val probability = selected.precipProbabilityPercent?.takeIf { it > 0 }
+                    val probability =
+                        selected.precipProbabilityPercent?.takeIf { it > 0 }?.let {
+                            stringResource(R.string.precipitation_short, it)
+                        }
+                    val amount =
+                        selected.precipMm.takeIf { it > 0.0 }?.let {
+                            WeatherFormat.precipitation(context, it, settings.precipUnit)
+                        }
                     Text(
-                        text =
-                            probability?.let {
-                                stringResource(R.string.precipitation_short, it)
-                            } ?: "\u00A0",
+                        text = listOfNotNull(probability, amount).joinToString(" · ").ifEmpty { "\u00A0" },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -1476,7 +1524,7 @@ private fun DayBandRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         visible.forEach { (span, width) ->
-            val label = WeatherFormat.dayLabel(context, span.date, today, zone, fullWeekday = true)
+            val label = WeatherFormat.dayLabel(context, span.date, today, zone, fullWeekday = false)
             BoxWithConstraints(
                 modifier =
                     Modifier
@@ -1627,33 +1675,6 @@ private fun HourlyChartCanvas(
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val dayLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f)
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val markerLabelColor = MaterialTheme.colorScheme.inverseSurface
-    val markerLabelStyle =
-        MaterialTheme.typography.labelSmall.copy(
-            color = MaterialTheme.colorScheme.inverseOnSurface,
-            fontWeight = FontWeight.Bold,
-        )
-    val markerSecondaryLabelStyle =
-        MaterialTheme.typography.labelSmall.copy(
-            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.78f),
-        )
-    val textMeasurer = rememberTextMeasurer()
-    val markerLabelLayout =
-        remember(selectedTemperatureLabel, markerLabelStyle, textMeasurer) {
-            textMeasurer.measure(
-                text = AnnotatedString(selectedTemperatureLabel),
-                style = markerLabelStyle,
-                maxLines = 1,
-            )
-        }
-    val markerPrecipLayout =
-        remember(selectedPrecipitationLabel, markerSecondaryLabelStyle, textMeasurer) {
-            textMeasurer.measure(
-                text = AnnotatedString(selectedPrecipitationLabel),
-                style = markerSecondaryLabelStyle,
-                maxLines = 1,
-            )
-        }
     val chartDescription =
         stringResource(
             R.string.hourly_chart_a11y,
@@ -1879,54 +1900,6 @@ private fun HourlyChartCanvas(
                 strokeWidth = 1.dp.toPx(),
                 cap = StrokeCap.Round,
             )
-            val horizontalPadding = 5.dp.toPx()
-            val verticalPadding = 2.dp.toPx()
-            val lineGap = 1.dp.toPx()
-            val bubbleWidth =
-                maxOf(markerLabelLayout.size.width, markerPrecipLayout.size.width) +
-                    2f * horizontalPadding
-            val bubbleHeight =
-                markerLabelLayout.size.height +
-                    markerPrecipLayout.size.height +
-                    2f * verticalPadding +
-                    lineGap
-            val bubbleMargin = 2.dp.toPx()
-            val bubbleLeft =
-                (selectedX - bubbleWidth / 2f).coerceIn(
-                    bubbleMargin,
-                    (width - bubbleWidth - bubbleMargin).coerceAtLeast(bubbleMargin),
-                )
-            val aboveTop = selectedY - 7.dp.toPx() - bubbleHeight
-            val belowTop = selectedY + 7.dp.toPx()
-            val desiredTop =
-                when {
-                    aboveTop >= bubbleMargin -> aboveTop
-                    belowTop + bubbleHeight <= height - bubbleMargin -> belowTop
-                    else -> bubbleMargin
-                }
-            val bubbleTop =
-                desiredTop.coerceIn(
-                    bubbleMargin,
-                    (height - bubbleHeight - bubbleMargin).coerceAtLeast(bubbleMargin),
-                )
-            drawRoundRect(
-                color = markerLabelColor,
-                topLeft = Offset(bubbleLeft, bubbleTop),
-                size = Size(bubbleWidth, bubbleHeight),
-                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
-            )
-            drawText(
-                textLayoutResult = markerLabelLayout,
-                topLeft = Offset(bubbleLeft + horizontalPadding, bubbleTop + verticalPadding),
-            )
-            drawText(
-                textLayoutResult = markerPrecipLayout,
-                topLeft =
-                    Offset(
-                        bubbleLeft + horizontalPadding,
-                        bubbleTop + verticalPadding + markerLabelLayout.size.height + lineGap,
-                    ),
-            )
         }
     }
 }
@@ -1996,11 +1969,6 @@ private fun DailyForecastCard(
     onOpenDay: (LocalDate) -> Unit,
 ) {
     val context = LocalContext.current
-    var expandedDate by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = expandedDate != null) {
-        expandedDate = null
-    }
-
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
@@ -2009,238 +1977,95 @@ private fun DailyForecastCard(
     ) {
         Column(modifier = Modifier.padding(vertical = 4.dp)) {
             days.forEachIndexed { index, day ->
-                val dayKey = day.date.toString()
-                val expanded = expandedDate == dayKey
-                val containerColor by animateColorAsState(
-                    targetValue =
-                        if (expanded) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-                        } else {
-                            Color.Transparent
-                        },
-                    label = "dayRowColor",
-                )
-                val chevronRotation by animateFloatAsState(
-                    targetValue = if (expanded) 180f else 0f,
-                    animationSpec = tween(durationMillis = 220),
-                    label = "dayChevron",
-                )
-                Column(
+                Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(containerColor)
-                            .clickable(role = Role.Button) {
-                                expandedDate = if (expanded) null else dayKey
-                            },
+                            .clickable(role = Role.Button) { onOpenDay(day.date) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = true),
+                                text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = false),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = WeatherFormat.dateShort(context, day.date),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            WeatherIcon(
+                                condition = day.condition,
+                                isDay = true,
+                                modifier = Modifier.size(20.dp),
                             )
                             Text(
                                 text = WeatherFormat.condition(context, day.condition),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            val probability = day.precipProbabilityMax
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                DetailIcon(DetailIconKind.PRECIPITATION, Modifier.size(14.dp))
-                                if (probability != null) {
-                                    Text(
-                                        text = stringResource(R.string.precipitation_short, probability),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                    Text(
-                                        text = "·",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                Text(
-                                    text =
-                                        WeatherFormat.precipitation(
-                                            context,
-                                            day.precipSumMm,
-                                            settings.precipUnit,
-                                        ),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        }
+                        val probability =
+                            day.precipProbabilityMax?.let {
+                                stringResource(R.string.precipitation_short, it)
                             }
-                        }
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                        ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.daily_temp_max,
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            day.tempMaxC,
-                                            settings.temperatureUnit,
-                                        ),
-                                    ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text =
-                                    stringResource(
-                                        R.string.daily_temp_min,
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            day.tempMinC,
-                                            settings.temperatureUnit,
-                                        ),
-                                    ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        Canvas(modifier = Modifier.size(18.dp).rotate(chevronRotation)) {
-                            val strokeWidth = 2.dp.toPx()
-                            val chevron =
-                                Path().apply {
-                                    moveTo(size.width * 0.22f, size.height * 0.38f)
-                                    lineTo(size.width * 0.5f, size.height * 0.66f)
-                                    lineTo(size.width * 0.78f, size.height * 0.38f)
-                                }
-                            drawPath(
-                                path = chevron,
-                                color = chevronColor,
-                                style =
-                                    Stroke(
-                                        width = strokeWidth,
-                                        cap = StrokeCap.Round,
-                                        join = StrokeJoin.Round,
-                                    ),
-                            )
-                        }
+                        val precipitation =
+                            WeatherFormat.precipitation(context, day.precipSumMm, settings.precipUnit)
+                        Text(
+                            text = listOfNotNull(probability, precipitation).joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
                     }
-
-                    AnimatedVisibility(
-                        visible = expanded,
-                        enter = expandVertically(tween(260)) + fadeIn(tween(200)),
-                        exit = shrinkVertically(tween(220)) + fadeOut(tween(160)),
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
-                            val feelsMinC = day.feelsLikeMinC
-                            val feelsMaxC = day.feelsLikeMaxC
-                            val feelsSupporting =
-                                if (feelsMinC != null && feelsMaxC != null) {
-                                    stringResource(
-                                        R.string.daily_feels_range,
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            feelsMinC,
-                                            settings.temperatureUnit,
-                                        ),
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            feelsMaxC,
-                                            settings.temperatureUnit,
-                                        ),
-                                    )
-                                } else {
-                                    null
-                                }
-                            DailyDetailRow(
-                                icon = DetailIconKind.FEELS,
-                                title = stringResource(R.string.daily_temperature_title),
-                                value =
-                                    stringResource(
-                                        R.string.daily_temperature_value,
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            day.tempMinC,
-                                            settings.temperatureUnit,
-                                        ),
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            day.tempMaxC,
-                                            settings.temperatureUnit,
-                                        ),
-                                    ),
-                                supporting = feelsSupporting,
-                            )
-                            DailyDetailRow(
-                                icon = DetailIconKind.PRECIPITATION,
-                                title = stringResource(R.string.daily_precip_title),
-                                value =
-                                    stringResource(
-                                        R.string.daily_precip_value,
-                                        day.precipProbabilityMax?.let {
-                                            stringResource(R.string.precipitation_short, it)
-                                        } ?: "—",
-                                        WeatherFormat.precipitation(
-                                            context,
-                                            day.precipSumMm,
-                                            settings.precipUnit,
-                                        ),
-                                    ),
-                                supporting =
-                                    day.precipHours
-                                        ?.takeIf { it >= 1.0 }
-                                        ?.let { stringResource(R.string.daily_precip_hours, it.roundToInt()) },
-                            )
-                            DailyDetailRow(
-                                icon = DetailIconKind.WIND,
-                                title = stringResource(R.string.daily_wind_title),
-                                value =
-                                    stringResource(
-                                        R.string.daily_wind_value,
-                                        WeatherFormat.windDirection(context, day.windDirDeg),
-                                        WeatherFormat.wind(context, day.windMaxMs, settings.windUnit),
-                                    ),
-                                supporting =
-                                    stringResource(
-                                        R.string.daily_wind_gusts,
-                                        WeatherFormat.wind(context, day.windGustMaxMs, settings.windUnit),
-                                    ),
-                            )
-                            day.uvIndexMax?.let { uv ->
-                                DailyDetailRow(
-                                    icon = DetailIconKind.UV,
-                                    title = stringResource(R.string.uv_index),
-                                    value = uvValue(uv),
-                                    supporting = stringResource(uvLevel(uv).labelRes()),
-                                )
-                            }
-                            TextButton(
-                                onClick = { onOpenDay(day.date) },
-                                modifier = Modifier.align(Alignment.End),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            ) {
-                                Text(stringResource(R.string.daily_open_day))
-                            }
-                        }
+                        Text(
+                            text =
+                                WeatherFormat.temperatureShort(
+                                    context,
+                                    day.tempMaxC,
+                                    settings.temperatureUnit,
+                                ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text =
+                                WeatherFormat.temperatureShort(
+                                    context,
+                                    day.tempMinC,
+                                    settings.temperatureUnit,
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
+                    Icon(
+                        imageVector = SynopIcons.ChevronRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (index != days.lastIndex) {
                     HorizontalDivider(
@@ -2248,43 +2073,6 @@ private fun DailyForecastCard(
                         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DailyDetailRow(
-    icon: DetailIconKind,
-    title: String,
-    value: String,
-    supporting: String? = null,
-) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        DetailIcon(icon, Modifier.size(20.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            supporting?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
@@ -2372,7 +2160,10 @@ private fun DetailsGrid(state: WeatherUiState) {
             )
         }
         val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
-        val todayForecast = snapshot.daily.firstOrNull()
+        val today = remember(snapshot.fetchedAt) { LocalDate.now(zone) }
+        val todayForecast =
+            snapshot.daily.firstOrNull { it.date == today }
+                ?: snapshot.daily.firstOrNull { !it.date.isBefore(today) }
         val sunrise = todayForecast?.sunrise
         val sunset = todayForecast?.sunset
         val sunValue =

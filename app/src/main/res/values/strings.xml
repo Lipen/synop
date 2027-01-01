@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Synop</string>
-    <string name="tab_weather">Weather</string>
-    <string name="tab_days">Days</string>
-    <string name="tab_forecast">Forecast</string>
-    <string name="tab_locations">Locations</string>
-    <string name="tab_settings">Settings</string>
 </resources>

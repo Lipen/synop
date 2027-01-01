@@ -36,6 +36,7 @@
     <string name="coordinate_south">S</string>
     <string name="coordinate_east">E</string>
     <string name="coordinate_west">W</string>
+    <string name="back">Back</string>
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="data_attribution">Data: Open-Meteo (CC BY 4.0)</string>

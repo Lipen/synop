@@ -68,6 +68,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
+import dev.sapphiron.weather.core.ui.SynopPageHeader
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.model.CoordinateError
 import dev.sapphiron.weather.domain.model.CoordinateParseResult
@@ -98,9 +99,13 @@ private fun openAppSettings(context: Context) {
 }
 
 @Composable
-fun LocationsRoute(viewModel: LocationsViewModel = koinViewModel()) {
+fun LocationsRoute(
+    onBack: () -> Unit = {},
+    viewModel: LocationsViewModel = koinViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LocationsScreen(
+        onBack = onBack,
         state = state,
         onQueryChange = viewModel::onQueryChange,
         onClearSearch = viewModel::clearSearch,
@@ -114,6 +119,7 @@ fun LocationsRoute(viewModel: LocationsViewModel = koinViewModel()) {
 @Composable
 fun LocationsScreen(
     state: LocationsUiState,
+    onBack: () -> Unit = {},
     onQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
     onAddSearchResult: (LocationSearchResult) -> Unit,
@@ -198,10 +204,9 @@ fun LocationsScreen(
                 .padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = stringResource(R.string.locations_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+        SynopPageHeader(
+            title = stringResource(R.string.locations_title),
+            onBack = onBack,
         )
 
         OutlinedTextField(

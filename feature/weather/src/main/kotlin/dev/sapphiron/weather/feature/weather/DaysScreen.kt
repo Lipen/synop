@@ -74,6 +74,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sapphiron.weather.core.ui.SynopPageHeader
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
 import dev.sapphiron.weather.domain.model.DailyForecast
@@ -98,6 +99,7 @@ import kotlin.math.roundToInt
 fun DaysRoute(
     openDateKey: String? = null,
     onOpenDateConsumed: () -> Unit = {},
+    onBack: () -> Unit = {},
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,6 +108,7 @@ fun DaysRoute(
         onRefresh = viewModel::refresh,
         openDateKey = openDateKey,
         onOpenDateConsumed = onOpenDateConsumed,
+        onBack = onBack,
     )
 }
 
@@ -115,6 +118,7 @@ fun DaysScreen(
     onRefresh: () -> Unit,
     openDateKey: String? = null,
     onOpenDateConsumed: () -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -142,6 +146,7 @@ fun DaysScreen(
                     snapshot = snapshot,
                     openDateKey = openDateKey,
                     onOpenDateConsumed = onOpenDateConsumed,
+                    onBack = onBack,
                 )
             }
 
@@ -182,6 +187,7 @@ private fun DaysContent(
     snapshot: WeatherSnapshot,
     openDateKey: String?,
     onOpenDateConsumed: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val settings = state.settings
@@ -190,12 +196,13 @@ private fun DaysContent(
             runCatching { ZoneId.of(state.location?.timezone ?: DEFAULT_ZONE) }.getOrDefault(ZoneId.of(DEFAULT_ZONE))
         }
     val today =
-        remember(snapshot.current.time, zone) {
-            snapshot.current.time
-                .atZone(zone)
-                .toLocalDate()
+        remember(snapshot.fetchedAt, zone) {
+            LocalDate.now(zone)
         }
-    val days = snapshot.daily
+    val days =
+        remember(snapshot.daily, today) {
+            snapshot.daily.filter { !it.date.isBefore(today) }.ifEmpty { snapshot.daily }
+        }
     if (days.isEmpty()) {
         return
     }
@@ -323,13 +330,11 @@ private fun DaysContent(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (locationName.isNotEmpty()) {
-            Text(
-                text = locationName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        SynopPageHeader(
+            title = stringResource(R.string.days_page_title),
+            subtitle = locationName.takeIf { it.isNotEmpty() },
+            onBack = onBack,
+        )
         DaySelector(
             days = days,
             selectedDate = selectedDay.date,
@@ -460,7 +465,7 @@ private fun DaySelector(
             Column(
                 modifier =
                     Modifier
-                        .width(112.dp)
+                        .width(96.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .background(containerColor)
                         .selectable(
@@ -471,7 +476,7 @@ private fun DaySelector(
                 verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
                 Text(
-                    text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = true),
+                    text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = false),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,

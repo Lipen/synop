@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sapphiron.weather.core.ui.SynopPageHeader
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
 import dev.sapphiron.weather.domain.model.DailyForecast
@@ -77,10 +78,11 @@ import java.time.ZoneId
 @Composable
 fun ForecastRoute(
     onOpenDay: (LocalDate) -> Unit = {},
+    onBack: () -> Unit = {},
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ForecastScreen(state = state, onRefresh = viewModel::refresh, onOpenDay = onOpenDay)
+    ForecastScreen(state = state, onRefresh = viewModel::refresh, onOpenDay = onOpenDay, onBack = onBack)
 }
 
 @Composable
@@ -88,6 +90,7 @@ fun ForecastScreen(
     state: WeatherUiState,
     onRefresh: () -> Unit,
     onOpenDay: (LocalDate) -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -114,6 +117,7 @@ fun ForecastScreen(
                     state = state,
                     snapshot = snapshot,
                     onOpenDay = onOpenDay,
+                    onBack = onBack,
                 )
             }
 
@@ -153,6 +157,7 @@ private fun ForecastContent(
     state: WeatherUiState,
     snapshot: WeatherSnapshot,
     onOpenDay: (LocalDate) -> Unit,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val settings = state.settings
@@ -188,17 +193,10 @@ private fun ForecastContent(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (locationName.isNotEmpty()) {
-            Text(
-                text = locationName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            text = stringResource(R.string.forecast_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+        SynopPageHeader(
+            title = stringResource(R.string.forecast_title),
+            subtitle = locationName.takeIf { it.isNotEmpty() },
+            onBack = onBack,
         )
         ForecastRangeToggle(
             showFull = showFull,
@@ -568,7 +566,7 @@ private fun ForecastDayList(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = true),
+                                text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = false),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -614,18 +612,20 @@ private fun ForecastDayList(
                     ) {
                         Text(
                             text =
-                                stringResource(
-                                    R.string.daily_temp_max,
-                                    WeatherFormat.temperatureShort(context, day.tempMaxC, settings.temperatureUnit),
+                                WeatherFormat.temperatureShort(
+                                    context,
+                                    day.tempMaxC,
+                                    settings.temperatureUnit,
                                 ),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             text =
-                                stringResource(
-                                    R.string.daily_temp_min,
-                                    WeatherFormat.temperatureShort(context, day.tempMinC, settings.temperatureUnit),
+                                WeatherFormat.temperatureShort(
+                                    context,
+                                    day.tempMinC,
+                                    settings.temperatureUnit,
                                 ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

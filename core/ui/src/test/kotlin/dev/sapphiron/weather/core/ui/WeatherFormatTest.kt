@@ -38,6 +38,7 @@ class WeatherFormatTest {
         assertEquals("0°", WeatherFormat.temperatureShort(russian, -0.2, TemperatureUnit.CELSIUS, signed = true))
         assertEquals("-4°", WeatherFormat.temperatureShort(russian, -4.4, TemperatureUnit.CELSIUS, signed = true))
         assertEquals("3°", WeatherFormat.temperatureShort(russian, 3.2, TemperatureUnit.CELSIUS))
+        assertEquals("0°", WeatherFormat.temperatureShort(russian, -0.4, TemperatureUnit.CELSIUS))
     }
 
     @Test
