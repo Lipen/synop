@@ -2,8 +2,13 @@
 <resources>
     <string name="feels_like">Feels like\u00A0%1$s</string>
     <string name="hourly_forecast">Hourly forecast</string>
-    <string name="chart_title">48-hour trend</string>
-    <string name="chart_hint">Drag across the chart to inspect an hour</string>
+    <string name="chart_title">Temperature and precipitation</string>
+    <string name="chart_hint">Swipe to scroll 5 days, tap to pick an hour</string>
+    <string name="range_24">24 h</string>
+    <string name="range_48">48 h</string>
+    <string name="range_72">72 h</string>
+    <string name="hour_back">−1 h</string>
+    <string name="hour_forward">+1 h</string>
     <string name="now">Now</string>
     <string name="daily_forecast">5-day forecast</string>
     <string name="details">Details</string>

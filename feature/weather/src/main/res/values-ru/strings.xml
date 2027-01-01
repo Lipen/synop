@@ -2,8 +2,13 @@
 <resources>
     <string name="feels_like">Ощущается как\u00A0%1$s</string>
     <string name="hourly_forecast">Почасовой прогноз</string>
-    <string name="chart_title">Динамика на 48 часов</string>
-    <string name="chart_hint">Проведите по графику, чтобы выбрать час</string>
+    <string name="chart_title">Температура и осадки</string>
+    <string name="chart_hint">Свайп — прокрутка по 5 дням, касание — выбор часа</string>
+    <string name="range_24">24 ч</string>
+    <string name="range_48">48 ч</string>
+    <string name="range_72">72 ч</string>
+    <string name="hour_back">−1 ч</string>
+    <string name="hour_forward">+1 ч</string>
     <string name="now">Сейчас</string>
     <string name="daily_forecast">Прогноз на 5 дней</string>
     <string name="details">Детали</string>

@@ -23,3 +23,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redesigned settings and locations screens with grouped cards, segmented selectors, language system-language sublabels, and clearer controls.
 - Non-breaking spaces in units and labels, plus clearer precipitation and cloud details.
 - Shimmer loading skeleton for the weather screen, animated hero temperature and condition updates, refresh progress line and animated chart selection.
+- Six past hours on the hourly chart, 24/48/72-hour zoom with animated morphing and horizontal scrolling across the full forecast, plus −1 h/+1 h selection buttons.

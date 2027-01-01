@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -54,10 +56,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -91,9 +97,12 @@ import dev.sapphiron.weather.domain.model.HourlyPoint
 import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.ThemeMode
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -358,9 +367,25 @@ private fun WeatherContent(
     val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
     val today = remember(snapshot.fetchedAt) { LocalDate.now(zone) }
     val current = snapshot.current
-    var selectedHourIndex by rememberSaveable { mutableIntStateOf(0) }
     val hours = snapshot.hourly
+    val nowHour = current.time.truncatedTo(ChronoUnit.HOURS)
+    val nowIndex =
+        hours.indexOfFirst { !it.time.isBefore(nowHour) }.let { index ->
+            if (index == -1) hours.lastIndex.coerceAtLeast(0) else index
+        }
+    var selectedHourIndex by rememberSaveable { mutableIntStateOf(nowIndex) }
+    var manualHourSelection by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(nowIndex, hours.size) {
+        if (!manualHourSelection) {
+            selectedHourIndex = nowIndex
+        }
+        selectedHourIndex = selectedHourIndex.coerceIn(0, (hours.size - 1).coerceAtLeast(0))
+    }
     val safeSelectedHour = selectedHourIndex.coerceIn(0, (hours.size - 1).coerceAtLeast(0))
+    val selectHour: (Int) -> Unit = { index ->
+        selectedHourIndex = index
+        manualHourSelection = index != nowIndex
+    }
 
     Column(
         modifier =
@@ -449,11 +474,13 @@ private fun WeatherContent(
         SectionTitle(stringResource(R.string.hourly_forecast))
         if (hours.isNotEmpty()) {
             HourlyStrip(
-                hours = hours.take(24),
+                hours = hours.drop(nowIndex).take(24),
+                startIndex = nowIndex,
+                nowIndex = nowIndex,
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
-                onSelect = { selectedHourIndex = it },
+                onSelect = selectHour,
             )
         }
         if (hours.size >= 2) {
@@ -461,8 +488,10 @@ private fun WeatherContent(
                 hours = hours,
                 settings = settings,
                 zone = zone,
+                today = today,
+                nowIndex = nowIndex,
                 selectedIndex = safeSelectedHour,
-                onSelect = { selectedHourIndex = it },
+                onSelect = selectHour,
             )
         }
 
@@ -649,6 +678,8 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun HourlyStrip(
     hours: List<HourlyPoint>,
+    startIndex: Int,
+    nowIndex: Int,
     settings: Settings,
     zone: ZoneId,
     selectedIndex: Int,
@@ -662,7 +693,8 @@ private fun HourlyStrip(
                 .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        hours.forEachIndexed { index, hour ->
+        hours.forEachIndexed { localIndex, hour ->
+            val index = startIndex + localIndex
             val selected = index == selectedIndex
             val containerColor by animateColorAsState(
                 targetValue =
@@ -705,7 +737,7 @@ private fun HourlyStrip(
             ) {
                 Text(
                     text =
-                        if (index == 0) {
+                        if (index == nowIndex) {
                             stringResource(R.string.now)
                         } else {
                             WeatherFormat.time(hour.time, zone)
@@ -749,21 +781,105 @@ private fun HourlyTrendCard(
     hours: List<HourlyPoint>,
     settings: Settings,
     zone: ZoneId,
+    today: LocalDate,
+    nowIndex: Int,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
-    val safeIndex = selectedIndex.coerceIn(0, hours.lastIndex)
+    val lastIndex = hours.lastIndex
+    val safeIndex = selectedIndex.coerceIn(0, lastIndex)
     val selected = hours[safeIndex]
-    val minTemp = hours.minOf { it.temperatureC }
-    val maxTemp = hours.maxOf { it.temperatureC }
-    val midTemp = (minTemp + maxTemp) / 2.0
-    val selectedTime =
-        if (safeIndex == 0) {
-            stringResource(R.string.now)
-        } else {
-            WeatherFormat.time(selected.time, zone)
+    var rangeHours by rememberSaveable { mutableIntStateOf(24) }
+    var windowStart by remember { mutableFloatStateOf(0f) }
+    var windowSpan by remember { mutableFloatStateOf(24f) }
+
+    LaunchedEffect(rangeHours, safeIndex) {
+        val targetSpan = rangeHours.toFloat()
+        val maxStart = (hours.size - targetSpan).coerceAtLeast(0f)
+        var targetStart = windowStart.coerceIn(0f, maxStart)
+        val margin = 1.5f
+        if (safeIndex < targetStart + margin) {
+            targetStart = safeIndex - margin
+        } else if (safeIndex > targetStart + targetSpan - margin) {
+            targetStart = safeIndex - targetSpan + margin
         }
+        targetStart = targetStart.coerceIn(0f, maxStart)
+        val startAnimation = Animatable(windowStart)
+        val spanAnimation = Animatable(windowSpan)
+        coroutineScope {
+            launch {
+                spanAnimation.animateTo(
+                    targetValue = targetSpan,
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                ) {
+                    windowSpan = value
+                }
+            }
+            launch {
+                startAnimation.animateTo(
+                    targetValue = targetStart,
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                ) {
+                    windowStart = value
+                }
+            }
+        }
+    }
+
+    val viewportStart = windowStart
+    val viewportSpan = windowSpan
+    val firstVisible =
+        kotlin.math
+            .floor(viewportStart)
+            .toInt()
+            .coerceIn(0, lastIndex)
+    val lastVisible =
+        kotlin.math
+            .ceil(viewportStart + viewportSpan)
+            .toInt()
+            .coerceIn(0, lastIndex)
+    val rawMin =
+        remember(hours, firstVisible, lastVisible) {
+            hours.subList(firstVisible, lastVisible + 1).minOf { it.temperatureC }.toFloat()
+        }
+    val rawMax =
+        remember(hours, firstVisible, lastVisible) {
+            hours.subList(firstVisible, lastVisible + 1).maxOf { it.temperatureC }.toFloat()
+        }
+    val minTemp by animateFloatAsState(
+        targetValue = rawMin,
+        animationSpec = tween(durationMillis = 320),
+        label = "chartMinTemp",
+    )
+    val maxTemp by animateFloatAsState(
+        targetValue = rawMax,
+        animationSpec = tween(durationMillis = 320),
+        label = "chartMaxTemp",
+    )
+    val midTemp = (minTemp + maxTemp) / 2f
+    val selectedTime =
+        when {
+            safeIndex == nowIndex -> {
+                stringResource(R.string.now)
+            }
+
+            selected.time.atZone(zone).toLocalDate() == today -> {
+                WeatherFormat.time(selected.time, zone)
+            }
+
+            else -> {
+                val day = WeatherFormat.dayLabel(context, selected.time.atZone(zone).toLocalDate(), today, zone)
+                "$day ${WeatherFormat.time(selected.time, zone)}"
+            }
+        }
+    val xLabels =
+        (0..4)
+            .map { step ->
+                (viewportStart + viewportSpan * step / 4f)
+                    .roundToInt()
+                    .coerceIn(0, lastIndex)
+            }.distinct()
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -823,6 +939,27 @@ private fun HourlyTrendCard(
             }
 
             Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                HourlyRangeButton(
+                    label = stringResource(R.string.range_24),
+                    selected = rangeHours == 24,
+                    onClick = { rangeHours = 24 },
+                )
+                HourlyRangeButton(
+                    label = stringResource(R.string.range_48),
+                    selected = rangeHours == 48,
+                    onClick = { rangeHours = 48 },
+                )
+                HourlyRangeButton(
+                    label = stringResource(R.string.range_72),
+                    selected = rangeHours == 72,
+                    onClick = { rangeHours = 72 },
+                )
+            }
+
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -831,22 +968,37 @@ private fun HourlyTrendCard(
                     horizontalAlignment = Alignment.End,
                 ) {
                     Column(
-                        modifier = Modifier.height(112.dp),
+                        modifier = Modifier.height(104.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                         horizontalAlignment = Alignment.End,
                     ) {
                         Text(
-                            text = WeatherFormat.temperatureShort(context, maxTemp, settings.temperatureUnit),
+                            text =
+                                WeatherFormat.temperatureAxis(
+                                    context,
+                                    maxTemp.toDouble(),
+                                    settings.temperatureUnit,
+                                ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = WeatherFormat.temperatureShort(context, midTemp, settings.temperatureUnit),
+                            text =
+                                WeatherFormat.temperatureAxis(
+                                    context,
+                                    midTemp.toDouble(),
+                                    settings.temperatureUnit,
+                                ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = WeatherFormat.temperatureShort(context, minTemp, settings.temperatureUnit),
+                            text =
+                                WeatherFormat.temperatureAxis(
+                                    context,
+                                    minTemp.toDouble(),
+                                    settings.temperatureUnit,
+                                ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -857,6 +1009,11 @@ private fun HourlyTrendCard(
                     hours = hours,
                     selectedIndex = safeIndex,
                     onSelect = onSelect,
+                    windowStart = windowStart,
+                    windowSpan = windowSpan,
+                    onViewportStartChange = { windowStart = it },
+                    minTemp = minTemp,
+                    maxTemp = maxTemp,
                     modifier =
                         Modifier
                             .weight(1f)
@@ -864,11 +1021,6 @@ private fun HourlyTrendCard(
                 )
             }
 
-            val xLabels =
-                remember(hours) {
-                    listOf(0, hours.size / 4, hours.size / 2, (hours.size * 3) / 4, hours.lastIndex)
-                        .distinct()
-                }
             Row(
                 modifier =
                     Modifier
@@ -885,23 +1037,88 @@ private fun HourlyTrendCard(
                 }
             }
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(width = 10.dp, height = 4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.tertiary),
-                )
-                Text(
-                    text = stringResource(R.string.detail_precipitation),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(width = 10.dp, height = 4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.tertiary),
+                    )
+                    Text(
+                        text = stringResource(R.string.detail_precipitation),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = { onSelect((safeIndex - 1).coerceAtLeast(0)) },
+                    enabled = safeIndex > 0,
+                    modifier = Modifier.height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                ) {
+                    Text(stringResource(R.string.hour_back), style = MaterialTheme.typography.labelLarge)
+                }
+                TextButton(
+                    onClick = { onSelect((safeIndex + 1).coerceAtMost(lastIndex)) },
+                    enabled = safeIndex < lastIndex,
+                    modifier = Modifier.height(48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                ) {
+                    Text(stringResource(R.string.hour_forward), style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun HourlyRangeButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val containerColor by animateColorAsState(
+        targetValue =
+            if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+            },
+        label = "rangeButtonColor",
+    )
+    val contentColor =
+        if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    Box(
+        modifier =
+            Modifier
+                .height(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(containerColor)
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                ).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+        )
     }
 }
 
@@ -910,6 +1127,11 @@ private fun HourlyChartCanvas(
     hours: List<HourlyPoint>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
+    windowStart: Float,
+    windowSpan: Float,
+    onViewportStartChange: (Float) -> Unit,
+    minTemp: Float,
+    maxTemp: Float,
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -917,6 +1139,9 @@ private fun HourlyChartCanvas(
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val surfaceColor = MaterialTheme.colorScheme.surface
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentOnViewportStartChange by rememberUpdatedState(onViewportStartChange)
+    val currentWindowStart by rememberUpdatedState(windowStart)
+    val currentWindowSpan by rememberUpdatedState(windowSpan)
     val animatedSelectedIndex by animateFloatAsState(
         targetValue = selectedIndex.coerceIn(0, hours.lastIndex).toFloat(),
         animationSpec = spring(dampingRatio = 0.85f, stiffness = 450f),
@@ -932,17 +1157,17 @@ private fun HourlyChartCanvas(
                     if (width <= 0f) {
                         return@awaitEachGesture
                     }
-
-                    fun indexAtX(x: Float): Int =
-                        ((x / width) * hours.lastIndex).roundToInt().coerceIn(0, hours.lastIndex)
-
                     var dragging = false
+                    var dragBaseStart = currentWindowStart
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) {
                             if (!dragging && !change.isConsumed) {
-                                currentOnSelect(indexAtX(change.position.x))
+                                val tappedHour =
+                                    currentWindowStart +
+                                        (change.position.x / width) * currentWindowSpan
+                                currentOnSelect(tappedHour.roundToInt().coerceIn(0, hours.lastIndex))
                             }
                             break
                         }
@@ -955,9 +1180,14 @@ private fun HourlyChartCanvas(
                             kotlin.math.abs(dx) >= kotlin.math.abs(dy)
                         ) {
                             dragging = true
+                            dragBaseStart = currentWindowStart
                         }
                         if (dragging) {
-                            currentOnSelect(indexAtX(change.position.x))
+                            val span = currentWindowSpan
+                            val maxStart = (hours.size - span).coerceAtLeast(0f)
+                            val newStart =
+                                (dragBaseStart - dx * span / width).coerceIn(0f, maxStart)
+                            currentOnViewportStartChange(newStart)
                             change.consume()
                         } else if (kotlin.math.abs(dy) > viewConfiguration.touchSlop &&
                             kotlin.math.abs(dy) > kotlin.math.abs(dx)
@@ -976,17 +1206,28 @@ private fun HourlyChartCanvas(
         val topPadding = 8.dp.toPx()
         val chartBottom = height * 0.68f
         val lineBottom = chartBottom - 8.dp.toPx()
-        val temps = hours.map { it.temperatureC.toFloat() }
-        val minTemp = temps.minOrNull() ?: 0f
-        val maxTemp = temps.maxOrNull() ?: 0f
-        val hasRange = maxTemp - minTemp >= 0.05f
+        val start = windowStart
+        val span = windowSpan.coerceAtLeast(1f)
+        val end = start + span
+        val lastIndex = hours.lastIndex
+        val firstVisible =
+            kotlin.math
+                .floor(start)
+                .toInt()
+                .coerceIn(0, lastIndex)
+        val lastVisible =
+            kotlin.math
+                .ceil(end)
+                .toInt()
+                .coerceIn(0, lastIndex)
+        val tempSpan = maxTemp - minTemp
 
-        fun xOf(index: Int): Float = width * index / (hours.size - 1)
+        fun xOfHour(hour: Float): Float = ((hour - start) / span) * width
 
         fun yOf(temp: Float): Float {
             val ratio =
-                if (hasRange) {
-                    (temp - minTemp) / (maxTemp - minTemp)
+                if (tempSpan > 0.05f) {
+                    ((temp - minTemp) / tempSpan).coerceIn(0f, 1f)
                 } else {
                     0.5f
                 }
@@ -1003,91 +1244,104 @@ private fun HourlyChartCanvas(
             )
         }
 
-        val maxPrecip = max(0.2f, hours.maxOfOrNull { it.precipMm.toFloat() } ?: 0f)
+        val maxPrecip =
+            max(
+                0.2f,
+                hours
+                    .subList(firstVisible, lastVisible + 1)
+                    .maxOfOrNull { it.precipMm.toFloat() } ?: 0f,
+            )
         val barHeightMax = height - chartBottom - 2.dp.toPx()
-        hours.forEachIndexed { index, hour ->
-            val value = hour.precipMm.toFloat()
+        for (index in firstVisible..lastVisible) {
+            val value = hours[index].precipMm.toFloat()
             if (value > 0f) {
                 val barHeight = (value / maxPrecip) * barHeightMax
                 if (barHeight > 1f) {
+                    val x = xOfHour(index.toFloat())
                     drawRect(
                         color = tertiary.copy(alpha = 0.45f),
-                        topLeft = Offset(xOf(index) - 1.5.dp.toPx(), height - barHeight),
+                        topLeft = Offset(x - 1.5.dp.toPx(), height - barHeight),
                         size = Size(3.dp.toPx(), barHeight),
                     )
                 }
             }
         }
 
-        val linePath = Path()
-        hours.forEachIndexed { index, hour ->
-            val x = xOf(index)
-            val y = yOf(hour.temperatureC.toFloat())
-            if (index == 0) {
-                linePath.moveTo(x, y)
-            } else {
-                linePath.lineTo(x, y)
+        if (lastVisible > firstVisible) {
+            val linePath = Path()
+            for (index in firstVisible..lastVisible) {
+                val x = xOfHour(index.toFloat())
+                val y = yOf(hours[index].temperatureC.toFloat())
+                if (index == firstVisible) {
+                    linePath.moveTo(x, y)
+                } else {
+                    linePath.lineTo(x, y)
+                }
             }
+            val fillPath =
+                Path().apply {
+                    addPath(linePath)
+                    lineTo(xOfHour(lastVisible.toFloat()), lineBottom)
+                    lineTo(xOfHour(firstVisible.toFloat()), lineBottom)
+                    close()
+                }
+            drawPath(
+                path = fillPath,
+                brush =
+                    Brush.verticalGradient(
+                        colors = listOf(primary.copy(alpha = 0.28f), primary.copy(alpha = 0f)),
+                        startY = topPadding,
+                        endY = lineBottom,
+                    ),
+            )
+            drawPath(
+                path = linePath,
+                color = primary,
+                style =
+                    Stroke(
+                        width = 2.5.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+            )
         }
-        val fillPath =
-            Path().apply {
-                addPath(linePath)
-                lineTo(xOf(hours.lastIndex), lineBottom)
-                lineTo(xOf(0), lineBottom)
-                close()
-            }
-        drawPath(
-            path = fillPath,
-            brush =
-                Brush.verticalGradient(
-                    colors = listOf(primary.copy(alpha = 0.28f), primary.copy(alpha = 0f)),
-                    startY = topPadding,
-                    endY = lineBottom,
-                ),
-        )
-        drawPath(
-            path = linePath,
-            color = primary,
-            style =
-                Stroke(
-                    width = 2.5.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
-        )
 
-        val selectedPosition = animatedSelectedIndex.coerceIn(0f, hours.lastIndex.toFloat())
+        val selectedPosition = animatedSelectedIndex.coerceIn(0f, lastIndex.toFloat())
         val lower =
             kotlin.math
                 .floor(selectedPosition)
                 .toInt()
-                .coerceIn(0, hours.lastIndex)
+                .coerceIn(0, lastIndex)
         val upper =
             kotlin.math
                 .ceil(selectedPosition)
                 .toInt()
-                .coerceIn(0, hours.lastIndex)
+                .coerceIn(0, lastIndex)
         val fraction = selectedPosition - kotlin.math.floor(selectedPosition)
-        val selectedTemp = temps[lower] + (temps[upper] - temps[lower]) * fraction
-        val selectedX = xOf(lower) + (xOf(upper) - xOf(lower)) * fraction
-        val selectedY = yOf(selectedTemp)
-        drawLine(
-            color = primary.copy(alpha = 0.45f),
-            start = Offset(selectedX, 0f),
-            end = Offset(selectedX, lineBottom),
-            strokeWidth = 1.5.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-        drawCircle(
-            color = surfaceColor,
-            radius = 6.dp.toPx(),
-            center = Offset(selectedX, selectedY),
-        )
-        drawCircle(
-            color = primary,
-            radius = 4.dp.toPx(),
-            center = Offset(selectedX, selectedY),
-        )
+        val selectedTemp =
+            hours[lower].temperatureC.toFloat() +
+                (hours[upper].temperatureC.toFloat() - hours[lower].temperatureC.toFloat()) * fraction
+        if (selectedPosition >= start - 0.5f && selectedPosition <= end + 0.5f) {
+            val selectedX = xOfHour(selectedPosition).coerceIn(0f, width)
+            val selectedY = yOf(selectedTemp)
+            drawLine(
+                color = primary.copy(alpha = 0.45f),
+                start = Offset(selectedX, 0f),
+                end = Offset(selectedX, lineBottom),
+                strokeWidth = 1.5.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+            drawCircle(
+                color = surfaceColor,
+                radius = 6.dp.toPx(),
+                center = Offset(selectedX, selectedY),
+            )
+            drawCircle(
+                color = primary,
+                radius = 4.dp.toPx(),
+                center = Offset(selectedX, selectedY),
+            )
+        }
     }
 }
 

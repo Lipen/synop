@@ -49,6 +49,15 @@ object WeatherFormat {
         return String.format(locale(context), "%.0f°", value)
     }
 
+    fun temperatureAxis(
+        context: Context,
+        celsius: Double,
+        unit: TemperatureUnit,
+    ): String {
+        val value = convertTemperature(celsius, unit)
+        return String.format(locale(context), "%.1f°", value)
+    }
+
     fun temperature(
         context: Context,
         celsius: Double,

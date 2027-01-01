@@ -13,14 +13,18 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
+private const val HISTORY_HOURS = 6
+
 internal fun OpenMeteoResponse.toWeatherSnapshot(
     location: Location,
     fetchedAt: Instant,
 ): WeatherSnapshot {
     val zone = ZoneId.of(location.timezone)
     val currentTime = parseLocalDateTime(current.time, zone)
+    val currentHour = currentTime.truncatedTo(ChronoUnit.HOURS)
+    val currentDate = currentTime.atZone(zone).toLocalDate()
     val hourlyPoints = mapHourly(zone)
-    val dailyPoints = mapDaily()
+    val dailyPoints = mapDaily().filter { !it.date.isBefore(currentDate) }.take(5)
     return WeatherSnapshot(
         locationId = location.id,
         fetchedAt = fetchedAt,
@@ -41,7 +45,10 @@ internal fun OpenMeteoResponse.toWeatherSnapshot(
                 cloudCoverPercent = current.cloudCover,
                 precipitationMm = current.precipitation,
             ),
-        hourly = hourlyPoints.filter { !it.time.isBefore(currentTime.truncatedTo(ChronoUnit.HOURS)) },
+        hourly =
+            hourlyPoints.filter {
+                !it.time.isBefore(currentHour.minusSeconds(HISTORY_HOURS * 3600L))
+            },
         daily = dailyPoints,
     )
 }

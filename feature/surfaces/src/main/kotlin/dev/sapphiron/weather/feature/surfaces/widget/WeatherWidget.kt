@@ -42,6 +42,7 @@ import dev.sapphiron.weather.feature.surfaces.notification.NotificationUpdater
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 class WeatherWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode =
@@ -175,15 +176,21 @@ private fun WidgetContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.End,
             ) {
-                snapshot.hourly.take(3).forEach { hour ->
-                    Text(
-                        text = "${WeatherFormat.time(
-                            hour.time,
-                            zone,
-                        )}  ${WeatherFormat.temperatureShort(context, hour.temperatureC, settings.temperatureUnit)}",
-                        style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 12.sp),
-                    )
-                }
+                snapshot.hourly
+                    .filter { !it.time.isBefore(snapshot.current.time.truncatedTo(ChronoUnit.HOURS)) }
+                    .take(3)
+                    .forEach { hour ->
+                        val temperature =
+                            WeatherFormat.temperatureShort(
+                                context,
+                                hour.temperatureC,
+                                settings.temperatureUnit,
+                            )
+                        Text(
+                            text = "${WeatherFormat.time(hour.time, zone)}  $temperature",
+                            style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 12.sp),
+                        )
+                    }
                 Text(
                     text = context.getString(R.string.widget_refresh),
                     modifier =

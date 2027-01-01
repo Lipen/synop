@@ -47,7 +47,13 @@ class OpenMeteoMapperTest {
         assertEquals(LocalDate.parse("2027-01-01"), snapshot.daily.first().date)
         assertTrue(snapshot.daily.all { it.tempMinC <= it.tempMaxC })
         assertTrue(snapshot.hourly.size >= 48)
-        assertTrue(snapshot.hourly.all { it.time >= snapshot.current.time.minusSeconds(3600) })
+        assertTrue(
+            snapshot.hourly
+                .first()
+                .time
+                .isBefore(snapshot.current.time),
+        )
+        assertTrue(snapshot.hourly.all { !it.time.isBefore(snapshot.current.time.minusSeconds(6 * 3600L + 3600)) })
     }
 
     @Test

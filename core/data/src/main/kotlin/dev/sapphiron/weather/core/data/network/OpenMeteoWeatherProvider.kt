@@ -26,6 +26,7 @@ class OpenMeteoWeatherProvider(
                     parameter("daily", DAILY_FIELDS)
                     parameter("timezone", location.timezone)
                     parameter("forecast_days", request.forecastDays)
+                    parameter("past_days", 1)
                     parameter("wind_speed_unit", "ms")
                 }
             if (!response.status.isSuccess()) {
