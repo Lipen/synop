@@ -6,9 +6,31 @@ Synop is released from `master` by a manually dispatched GitHub Actions workflow
 
 - `VERSION` holds the release version in `X.Y.Z` form. Releases stay in `0.x` until 1.0 is explicitly planned.
 - `just bump [patch|minor|major]` (default `minor`) raises `VERSION`, moves the `[Unreleased]` changelog entries under the new version with today's date, and commits `chore: release vX.Y.Z`. A `major` bump is refused while the project is `0.x`.
+- Pick the bump by the change itself: `patch` for fixes and small polish without new behaviour, `minor` for new features and noticeable interface changes, `major` only when 1.0 is planned.
 - Local builds use `<VERSION>-dev` as `versionName` and `versionCode` 1000.
-- Release builds use `versionName` from `VERSION` and `versionCode = 1000 + GitHub Actions run number`, so every release installs over local builds and increases monotonically.
-- Tags are `vX.Y.Z` and are created by CI together with the GitHub Release.
+- Release builds use `versionName` from `VERSION` and `versionCode = 1000 + GitHub Actions run number`, so every release installs over local builds and increases monotonically. Installing a local build over a release is a downgrade and Android will refuse it.
+- Release tags are `vX.Y.Z`, annotated, created by CI together with the GitHub Release; they are not GPG-signed.
+
+## First-time setup
+
+1. Create the repository and push `master`: `gh repo create <owner>/<repo> --source=. --remote=origin --push`, then set `master` as the default branch on GitHub.
+2. Create the release keystore once, outside the repository:
+
+   ```bash
+   keytool -genkeypair -v -keystore ~/.android/synop-release.jks \
+     -alias synop -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+3. Add the four repository secrets listed under [Signing](#signing), for example:
+
+   ```bash
+   base64 -w0 ~/.android/synop-release.jks | gh secret set RELEASE_KEYSTORE_BASE64
+   gh secret set RELEASE_KEYSTORE_PASSWORD
+   gh secret set RELEASE_KEY_ALIAS --body synop
+   gh secret set RELEASE_KEY_PASSWORD
+   ```
+
+   Keep the keystore and passwords safe: losing the key means future releases cannot update an installed app.
 
 ## Local builds
 

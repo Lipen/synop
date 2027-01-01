@@ -110,6 +110,7 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 - Use SemVer: `0.1.0`, `0.2.0`, ... up to `1.0.0`.
 - `VERSION` at the repository root is the single source of truth.
 - `just bump [patch|minor|major]` (default `minor`) raises `VERSION`, moves `[Unreleased]` changelog entries under the new version and commits `chore: release vX.Y.Z`; `major` is refused while the project is `0.x`.
+- Choose the bump by the change: `patch` for fixes and small polish, `minor` (default) for features and noticeable UI changes.
 - Local builds use `<VERSION>-dev` as `versionName` and `versionCode` 1000.
 - Release builds are dispatched from `master`; CI uses `versionName` from `VERSION` and `versionCode = 1000 + GITHUB_RUN_NUMBER`, creates the `vX.Y.Z` tag and publishes the GitHub Release.
 - Release builds use R8 and resource shrinking, signed from repository secrets when present.
