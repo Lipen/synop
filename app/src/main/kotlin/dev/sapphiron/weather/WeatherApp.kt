@@ -109,7 +109,7 @@ fun WeatherApp() {
         }
 
         fun selectTab(tab: AppTab) {
-            if (current == tab.screen) {
+            if (backStack.lastOrNull() == tab.screen) {
                 return
             }
             backStack.clear()
