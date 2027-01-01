@@ -68,3 +68,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hourly list on `Days` no longer keeps the selected hour expanded: rows stay collapsed until tapped, each row has a rotating chevron, tapping a row toggles its details and selects the hour, and selecting an hour on a chart collapses the open row.
 - Persistent notification now has a real expanded view: collapsed card keeps the compact `Feels like` / wind / precipitation lines, while the expanded card shows a smaller condition icon, temperature, condition and labelled details for feels-like, wind with direction, gusts, pressure, humidity and precipitation.
 - Daily forecast rows label the day range as `до 4°` / `от 2°` (`up to 4°` / `from 2°`) instead of `макс`/`мин`.
+- Hourly list rows on `Days` no longer show a chevron: tapping a row expands or collapses its details, only one row stays expanded, and the expanded state resets when the tab is opened again or the day changes.
