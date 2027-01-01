@@ -44,4 +44,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Locations now show exact coordinates in search results, saved places, and the active card for both device location and fixed places; removed explanatory mode hints.
 - Device location lookup now times out after 4 seconds with a last-known fallback and shows a `Locating…` state in the button instead of hanging silently.
 - Hourly chart now has a precipitation scale on the right, units in the legend, and selected-point labels with both exact temperature and precipitation amount.
-- Day charts are interactive with value/time labels and a current-time line for today; the hourly list is now compact with only the selected hour expanding, synced with both charts; percentage ranges use `86%…91%`.
+- Day charts are interactive with value/time labels and a current-time line for today (temperature and pressure curves, precipitation bars); the hourly list is now compact with only the selected hour expanding, synced with all charts; percentage ranges use `86%…91%`.

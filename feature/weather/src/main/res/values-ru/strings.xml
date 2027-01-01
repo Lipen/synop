@@ -47,6 +47,7 @@
     <string name="days_wind_supporting">%1$s · порывы %2$s</string>
     <string name="days_temperature_chart">Температура по часам</string>
     <string name="days_pressure_chart">Давление по часам · %1$s</string>
+    <string name="days_precipitation_chart">Осадки по часам · %1$s</string>
     <string name="days_hourly_title">По часам</string>
     <string name="days_hour_metrics">%1$s · влажность %2$d%% · %3$s</string>
     <string name="days_hour_precip_wind">Осадки %1$s · %2$s · ветер %3$s</string>

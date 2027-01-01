@@ -73,6 +73,7 @@ import dev.sapphiron.weather.core.ui.WeatherIcon
 import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.HourlyPoint
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
+import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
@@ -250,6 +251,14 @@ private fun DaysContent(
                 onSelect = { selectedHourIndex = it },
             )
             DayPressureChart(
+                detail = detail,
+                settings = settings,
+                zone = zone,
+                selectedIndex = safeSelectedHour,
+                nowFraction = nowFraction,
+                onSelect = { selectedHourIndex = it },
+            )
+            DayPrecipitationChart(
                 detail = detail,
                 settings = settings,
                 zone = zone,
@@ -627,6 +636,57 @@ private fun DayPressureChart(
 }
 
 @Composable
+private fun DayPrecipitationChart(
+    detail: DayDetail,
+    settings: Settings,
+    zone: ZoneId,
+    selectedIndex: Int,
+    nowFraction: Float?,
+    onSelect: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val unit = settings.precipUnit
+    val values =
+        remember(detail.hours, unit) {
+            detail.hours.map {
+                if (unit == PrecipUnit.INCH) it.precipMm.toFloat() / 25.4f else it.precipMm.toFloat()
+            }
+        }
+    val axisMax = remember(values) { nicePrecipitationAxisMax(values.max()) }
+    val points =
+        remember(detail.hours, zone, unit, context) {
+            detail.hours.map { hour ->
+                val local = hour.time.atZone(zone)
+                DayChartPoint(
+                    fraction = (local.hour + local.minute / 60f) / 24f,
+                    value = if (unit == PrecipUnit.INCH) hour.precipMm.toFloat() / 25.4f else hour.precipMm.toFloat(),
+                    valueLabel = WeatherFormat.precipitation(context, hour.precipMm, unit),
+                    timeLabel = WeatherFormat.hourShort(context, hour.time, zone),
+                )
+            }
+        }
+    val tickFactor = if (unit == PrecipUnit.INCH) 25.4f else 1f
+    DayChartCard(
+        title = stringResource(R.string.days_precipitation_chart, WeatherFormat.precipitationUnit(context, unit)),
+        yLabels =
+            listOf(
+                WeatherFormat.precipitationTick(context, (axisMax * tickFactor).toDouble(), unit),
+                WeatherFormat.precipitationTick(context, (axisMax * tickFactor / 2f).toDouble(), unit),
+                WeatherFormat.precipitationTick(context, 0.0, unit),
+            ),
+        points = points,
+        axisMin = 0f,
+        axisMax = axisMax,
+        lineColor = MaterialTheme.colorScheme.secondary,
+        fillColor = MaterialTheme.colorScheme.secondary,
+        selectedIndex = selectedIndex,
+        nowFraction = nowFraction,
+        bars = true,
+        onSelect = onSelect,
+    )
+}
+
+@Composable
 private fun DayChartCard(
     title: String,
     yLabels: List<String>,
@@ -637,6 +697,7 @@ private fun DayChartCard(
     fillColor: Color,
     selectedIndex: Int,
     nowFraction: Float?,
+    bars: Boolean = false,
     onSelect: (Int) -> Unit,
 ) {
     if (points.isEmpty()) {
@@ -795,7 +856,23 @@ private fun DayChartCard(
                                 ),
                         )
                     }
-                    if (points.size >= 2) {
+                    if (bars) {
+                        val barWidth =
+                            minOf(12.dp.toPx(), size.width / 24f * 0.55f)
+                                .coerceAtLeast(2.dp.toPx())
+                        val barRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                        points.forEachIndexed { index, point ->
+                            val barTop = yOf(point.value)
+                            if (bottom - barTop > 1f) {
+                                drawRoundRect(
+                                    color = lineColor.copy(alpha = if (index == safeSelected) 0.95f else 0.45f),
+                                    topLeft = Offset(xOf(point.fraction) - barWidth / 2f, barTop),
+                                    size = Size(barWidth, bottom - barTop),
+                                    cornerRadius = barRadius,
+                                )
+                            }
+                        }
+                    } else if (points.size >= 2) {
                         val xs = FloatArray(points.size) { index -> xOf(points[index].fraction) }
                         val ys = FloatArray(points.size) { index -> yOf(points[index].value) }
                         val linePath = monotoneSmoothPath(xs, ys, closeToY = null)
@@ -829,16 +906,18 @@ private fun DayChartCard(
                         strokeWidth = 1.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
-                    drawCircle(
-                        color = surfaceColor,
-                        radius = 5.5.dp.toPx(),
-                        center = Offset(selectedX, selectedY),
-                    )
-                    drawCircle(
-                        color = lineColor,
-                        radius = 3.5.dp.toPx(),
-                        center = Offset(selectedX, selectedY),
-                    )
+                    if (!bars || selectedPoint.value > 0f) {
+                        drawCircle(
+                            color = surfaceColor,
+                            radius = 5.5.dp.toPx(),
+                            center = Offset(selectedX, selectedY),
+                        )
+                        drawCircle(
+                            color = lineColor,
+                            radius = 3.5.dp.toPx(),
+                            center = Offset(selectedX, selectedY),
+                        )
+                    }
                     val horizontalPadding = 5.dp.toPx()
                     val verticalPadding = 2.dp.toPx()
                     val lineGap = 1.dp.toPx()
@@ -1079,6 +1158,33 @@ private fun niceLinearAxis(
     val requiredStep = maxOf(max - center, center - min)
     val step = maxOf(1f, ceil(requiredStep - 0.001f))
     return LinearAxis(center - step, center + step)
+}
+
+private fun nicePrecipitationAxisMax(max: Float): Float {
+    if (max <= 0f) {
+        return 1f
+    }
+    var scaled = max
+    var scale = 1f
+    while (scaled < 1f) {
+        scaled *= 10f
+        scale /= 10f
+    }
+    while (scaled > 10f) {
+        scaled /= 10f
+        scale *= 10f
+    }
+    val nice =
+        when {
+            scaled <= 1f -> 1f
+            scaled <= 2f -> 2f
+            scaled <= 3f -> 3f
+            scaled <= 4f -> 4f
+            scaled <= 5f -> 5f
+            scaled <= 8f -> 8f
+            else -> 10f
+        }
+    return nice * scale
 }
 
 private fun temperatureDisplay(
