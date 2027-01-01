@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,7 +30,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sapphiron.weather.core.ui.LocationModeIcon
 import dev.sapphiron.weather.domain.model.CoordinateError
 import dev.sapphiron.weather.domain.model.CoordinateParseResult
 import dev.sapphiron.weather.domain.model.Location
@@ -128,6 +132,11 @@ fun LocationsScreen(
             )
         }
 
+        state.locations.firstOrNull { it.isPrimary }?.let { active ->
+            ActiveLocationCard(location = active)
+        }
+
+        val hasDeviceLocation = state.locations.any { it.id == "current" }
         FilledTonalButton(
             onClick = {
                 val granted =
@@ -148,7 +157,14 @@ fun LocationsScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
         ) {
             Text(
-                text = stringResource(R.string.use_my_location),
+                text =
+                    stringResource(
+                        if (hasDeviceLocation) {
+                            R.string.refresh_my_location
+                        } else {
+                            R.string.use_my_location
+                        },
+                    ),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -336,6 +352,108 @@ private fun CoordinateError.messageRes(): Int =
         CoordinateError.SAME_AXIS -> R.string.coordinates_error_same_axis
     }
 
+private fun locationSubtitle(
+    name: String,
+    admin1: String?,
+    country: String?,
+): String =
+    listOfNotNull(admin1, country)
+        .filterNot { it.equals(name, ignoreCase = true) }
+        .distinct()
+        .joinToString(", ")
+
+@Composable
+private fun locationModeLabel(isCurrent: Boolean): String =
+    stringResource(
+        if (isCurrent) {
+            R.string.location_mode_device
+        } else {
+            R.string.location_mode_fixed
+        },
+    )
+
+@Composable
+private fun ActiveLocationCard(location: Location) {
+    val isCurrent = location.id == "current"
+    val title =
+        if (isCurrent) {
+            stringResource(R.string.my_location)
+        } else {
+            location.name
+        }
+    val subtitle = locationSubtitle(location.name, location.admin1, location.country)
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f),
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                LocationModeIcon(
+                    isCurrent = isCurrent,
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.active_location_title),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (subtitle.isNotEmpty()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                    )
+                }
+                Text(
+                    text = locationModeLabel(isCurrent),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(
+                    text =
+                        stringResource(
+                            if (isCurrent) {
+                                R.string.location_mode_device_hint
+                            } else {
+                                R.string.location_mode_fixed_hint
+                            },
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun LocationRow(
     location: Location,
@@ -344,6 +462,7 @@ private fun LocationRow(
 ) {
     val shape = RoundedCornerShape(20.dp)
     val isPrimary = location.isPrimary
+    val isCurrent = location.id == "current"
     val containerColor =
         if (isPrimary) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)
@@ -362,6 +481,12 @@ private fun LocationRow(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         }
+    val iconContainerColor =
+        if (isPrimary) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+        } else {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+        }
     Row(
         modifier =
             Modifier
@@ -370,27 +495,48 @@ private fun LocationRow(
                 .background(containerColor)
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                    color =
+                        if (isPrimary) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                        } else {
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                        },
                     shape = shape,
-                ).clickable(enabled = !isPrimary, onClick = onSetPrimary)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                ).selectable(
+                    selected = isPrimary,
+                    enabled = !isPrimary,
+                    role = Role.RadioButton,
+                    onClick = onSetPrimary,
+                ).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        RadioButton(
-            selected = isPrimary,
-            onClick = onSetPrimary,
-            enabled = !isPrimary,
-        )
-        Column(
+        Box(
             modifier =
                 Modifier
-                    .weight(1f)
-                    .padding(start = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(iconContainerColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            LocationModeIcon(
+                isCurrent = isCurrent,
+                modifier = Modifier.size(20.dp),
+                tint =
+                    if (isPrimary) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text =
-                    if (location.id == "current") {
+                    if (isCurrent) {
                         stringResource(R.string.my_location)
                     } else {
                         location.name
@@ -399,10 +545,7 @@ private fun LocationRow(
                 fontWeight = FontWeight.SemiBold,
                 color = contentColor,
             )
-            val subtitle =
-                listOfNotNull(location.admin1, location.country)
-                    .distinct()
-                    .joinToString(", ")
+            val subtitle = locationSubtitle(location.name, location.admin1, location.country)
             if (subtitle.isNotEmpty()) {
                 Text(
                     text = subtitle,
@@ -411,10 +554,32 @@ private fun LocationRow(
                 )
             }
             if (isPrimary) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.active_badge),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Text(
+                        text = locationModeLabel(isCurrent),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = subtitleColor,
+                    )
+                }
+            } else {
                 Text(
-                    text = stringResource(R.string.primary_location),
+                    text = locationModeLabel(isCurrent),
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = subtitleColor,
                 )
             }
@@ -457,10 +622,7 @@ private fun SearchResultRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
             )
-            val subtitle =
-                listOfNotNull(result.admin1, result.country)
-                    .distinct()
-                    .joinToString(", ")
+            val subtitle = locationSubtitle(result.name, result.admin1, result.country)
             if (subtitle.isNotEmpty()) {
                 Text(
                     text = subtitle,

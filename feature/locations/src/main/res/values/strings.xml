@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Locations</string>
-    <string name="locations_subtitle">Saved places and search</string>
+    <string name="locations_subtitle">Active place, saved locations and search</string>
+    <string name="active_location_title">Active location</string>
+    <string name="location_mode_device">Device location</string>
+    <string name="location_mode_fixed">Fixed place</string>
+    <string name="location_mode_device_hint">Detected from this device. Refresh to update coordinates.</string>
+    <string name="location_mode_fixed_hint">Weather stays on this fixed place.</string>
+    <string name="active_badge">Active</string>
+    <string name="refresh_my_location">Refresh device location</string>
     <string name="saved_places_title">Saved places</string>
     <string name="search_hint">City or coordinates</string>
     <string name="clear_search">Clear search</string>
