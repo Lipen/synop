@@ -137,6 +137,50 @@ class LocationsRepositoryTest {
         }
 
     @Test
+    fun plainNumberSearchUsesNameGeocodingNotReverseGeocoding() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                val geocodingProvider =
+                    FakeGeocodingProvider(
+                        Result.success(
+                            listOf(
+                                LocationSearchResult(
+                                    id = 1,
+                                    name = "Berlin",
+                                    country = "Germany",
+                                    admin1 = "Berlin",
+                                    latitude = 52.52,
+                                    longitude = 13.405,
+                                    timezone = "Europe/Berlin",
+                                    countryCode = "DE",
+                                ),
+                            ),
+                        ),
+                    )
+                val reverseProvider = FakeReverseGeocodingProvider()
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = db.locationDao(),
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = geocodingProvider,
+                        reverseGeocodingProvider = reverseProvider,
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+
+                val results = repository.search("10117").getOrThrow()
+
+                assertEquals("Berlin", results.single().name)
+                assertEquals(listOf("10117"), geocodingProvider.queries)
+                assertEquals(emptyList<Pair<Double, Double>>(), reverseProvider.calls)
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
     fun shortQueryDoesNotHitNetwork() =
         runTest {
             val db = buildDatabase(context, null)

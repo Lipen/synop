@@ -36,6 +36,8 @@ object CoordinateParser {
         Regex("^[0-9\\s.,;+\\-°º'\"′″NnSsEeWwСсЮюВвЗз]+$")
     private val COMMA_PAIR =
         Regex("^([+-]?\\d+)\\s*,\\s*([+-]?\\d+)$")
+    private val LONE_NUMBER =
+        Regex("^[+-]?(?:\\d+(?:[.,]\\d+)?|\\.\\d+)$")
     private val RUS_NORTH =
         Regex("(?iu)(?<![\\p{L}])с\\.?\\s*ш\\.?(?![\\p{L}])")
     private val RUS_SOUTH =
@@ -52,7 +54,7 @@ object CoordinateParser {
         }
         val compactPair = COMMA_PAIR.replace(trimmed, "$1 $2")
         val normalized = normalizeDirections(compactPair)
-        if (!looksLikeCoordinates(normalized)) {
+        if (LONE_NUMBER.matches(normalized) || !looksLikeCoordinates(normalized)) {
             return CoordinateParseResult.NotCoordinates
         }
         val cursor = Cursor(normalized)

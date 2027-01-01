@@ -44,13 +44,22 @@ class CoordinateParserTest {
     }
 
     @Test
-    fun reportsIncompleteInput() {
-        assertInvalid("30", CoordinateError.INCOMPLETE)
-        assertInvalid("30 ", CoordinateError.INCOMPLETE)
-        assertInvalid("N 59", CoordinateError.INCOMPLETE)
-        assertInvalid("59.94N", CoordinateError.INCOMPLETE)
+    fun plainSingleNumbersFallThroughToNameSearch() {
+        assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse("197755"))
+        assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse("10117"))
+        assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse("30"))
+        assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse("59.94"))
+        assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse("-33.87"))
         assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse(""))
         assertEquals(CoordinateParseResult.NotCoordinates, CoordinateParser.parse("   "))
+    }
+
+    @Test
+    fun reportsIncompleteMarkedInput() {
+        assertInvalid("30°", CoordinateError.INCOMPLETE)
+        assertInvalid("59.94N", CoordinateError.INCOMPLETE)
+        assertInvalid("N 59", CoordinateError.INCOMPLETE)
+        assertInvalid("N59", CoordinateError.INCOMPLETE)
     }
 
     @Test
