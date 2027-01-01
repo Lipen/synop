@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -389,80 +390,94 @@ private fun DayPage(
             }
         }
 
+    val sectionGap = Modifier.padding(bottom = 12.dp)
     LazyColumn(
         state = rememberLazyListState(),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") {
-            DayHeader(detail = detail, today = today, zone = zone, context = context)
+            Box(sectionGap) {
+                DayHeader(detail = detail, today = today, zone = zone, context = context)
+            }
         }
         item(key = "metrics") {
-            DayMetricsGrid(detail = detail, settings = settings)
+            Box(sectionGap) {
+                DayMetricsGrid(detail = detail, settings = settings)
+            }
         }
         if (detail.hours.isNotEmpty()) {
             item(key = "plan") {
-                DayPlanCard(detail = detail, settings = settings, zone = zone)
+                Box(sectionGap) {
+                    DayPlanCard(detail = detail, settings = settings, zone = zone)
+                }
             }
         }
         if (detail.hours.size >= 2) {
             val atNow = isToday && safeSelectedHour == defaultHourIndex
             val resetToNow = { selectHour(defaultHourIndex) }
             item(key = "temp-chart") {
-                DayTemperatureChart(
-                    hours = chartHours,
-                    dayStart = dayStart,
-                    settings = settings,
-                    zone = zone,
-                    selectedIndex = safeSelectedHour,
-                    nowFraction = nowFraction,
-                    domainStart = domainStart,
-                    domainEnd = domainEnd,
-                    atNow = atNow,
-                    onResetToNow = resetToNow,
-                    onSelect = selectHour,
-                )
+                Box(sectionGap) {
+                    DayTemperatureChart(
+                        hours = chartHours,
+                        dayStart = dayStart,
+                        settings = settings,
+                        zone = zone,
+                        selectedIndex = safeSelectedHour,
+                        nowFraction = nowFraction,
+                        domainStart = domainStart,
+                        domainEnd = domainEnd,
+                        atNow = atNow,
+                        onResetToNow = resetToNow,
+                        onSelect = selectHour,
+                    )
+                }
             }
             item(key = "precip-chart") {
-                DayPrecipitationChart(
-                    hours = chartHours,
-                    dayStart = dayStart,
-                    settings = settings,
-                    zone = zone,
-                    selectedIndex = safeSelectedHour,
-                    nowFraction = nowFraction,
-                    domainStart = domainStart,
-                    domainEnd = domainEnd,
-                    atNow = atNow,
-                    onResetToNow = resetToNow,
-                    onSelect = selectHour,
-                )
+                Box(sectionGap) {
+                    DayPrecipitationChart(
+                        hours = chartHours,
+                        dayStart = dayStart,
+                        settings = settings,
+                        zone = zone,
+                        selectedIndex = safeSelectedHour,
+                        nowFraction = nowFraction,
+                        domainStart = domainStart,
+                        domainEnd = domainEnd,
+                        atNow = atNow,
+                        onResetToNow = resetToNow,
+                        onSelect = selectHour,
+                    )
+                }
             }
             item(key = "pressure-chart") {
-                DayPressureChart(
-                    hours = chartHours,
-                    dayStart = dayStart,
-                    settings = settings,
-                    zone = zone,
-                    selectedIndex = safeSelectedHour,
-                    nowFraction = nowFraction,
-                    domainStart = domainStart,
-                    domainEnd = domainEnd,
-                    atNow = atNow,
-                    onResetToNow = resetToNow,
-                    onSelect = selectHour,
-                )
+                Box(sectionGap) {
+                    DayPressureChart(
+                        hours = chartHours,
+                        dayStart = dayStart,
+                        settings = settings,
+                        zone = zone,
+                        selectedIndex = safeSelectedHour,
+                        nowFraction = nowFraction,
+                        domainStart = domainStart,
+                        domainEnd = domainEnd,
+                        atNow = atNow,
+                        onResetToNow = resetToNow,
+                        onSelect = selectHour,
+                    )
+                }
             }
         }
         val listSelectedIndex =
             detail.hours.indexOfFirst { it.time == chartHours.getOrNull(safeSelectedHour)?.time }
         item(key = "hourly-title") {
-            Text(
-                text = stringResource(R.string.days_hourly_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
+            Box(sectionGap) {
+                Text(
+                    text = stringResource(R.string.days_hourly_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         }
         if (detail.hours.isNotEmpty()) {
             val firstHour =
@@ -473,25 +488,29 @@ private fun DayPage(
                     .hour
             if (firstHour > 0) {
                 item(key = "partial-note") {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.days_partial_hours,
-                                WeatherFormat.hourShort(context, firstHour),
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Box(sectionGap) {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.days_partial_hours,
+                                    WeatherFormat.hourShort(context, firstHour),
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            item(key = "hourly-list") {
-                DayHoursList(
-                    hours = detail.hours,
+            itemsIndexed(detail.hours, key = { _, hour -> hour.time.toEpochMilli() }) { index, hour ->
+                val millis = hour.time.toEpochMilli()
+                DayHourRow(
+                    hour = hour,
                     settings = settings,
                     zone = zone,
-                    selectedIndex = listSelectedIndex,
-                    expandedMillis = expandedHourMillis,
-                    onClick = toggleHour,
+                    selected = index == listSelectedIndex,
+                    expanded = expandedHourMillis == millis,
+                    showDivider = index != detail.hours.lastIndex,
+                    onClick = { toggleHour(index) },
                 )
             }
         }
@@ -1418,121 +1437,118 @@ private fun DayChartCard(
 }
 
 @Composable
-private fun DayHoursList(
-    hours: List<HourlyPoint>,
+private fun DayHourRow(
+    hour: HourlyPoint,
     settings: Settings,
     zone: ZoneId,
-    selectedIndex: Int,
-    expandedMillis: Long?,
-    onClick: (Int) -> Unit,
+    selected: Boolean,
+    expanded: Boolean,
+    showDivider: Boolean,
+    onClick: () -> Unit,
 ) {
     val context = LocalContext.current
+    val containerColor by animateColorAsState(
+        targetValue =
+            if (selected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+            } else {
+                Color.Transparent
+            },
+        label = "hourRowColor",
+    )
     Column {
-        hours.forEachIndexed { index, hour ->
-            val selected = index == selectedIndex
-            val expanded = expandedMillis == hour.time.toEpochMilli()
-            val containerColor by animateColorAsState(
-                targetValue =
-                    if (selected) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
-                    } else {
-                        Color.Transparent
-                    },
-                label = "hourRowColor",
-            )
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(containerColor)
-                        .clickable { onClick(index) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(containerColor)
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = WeatherFormat.hourShort(context, hour.time, zone),
-                        modifier = Modifier.width(42.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color =
-                            if (selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                    WeatherIcon(
-                        condition = hour.condition,
-                        isDay = hour.isDay,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Text(
-                        text = WeatherFormat.condition(context, hour.condition),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = WeatherFormat.temperatureShort(context, hour.temperatureC, settings.temperatureUnit),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically(tween(220)) + fadeIn(tween(160)),
-                    exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
-                ) {
-                    val probability =
-                        hour.precipProbabilityPercent?.let {
-                            stringResource(R.string.precipitation_short, it)
-                        } ?: "—"
-                    Column(
-                        modifier = Modifier.padding(top = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.days_hour_metrics,
-                                    stringResource(
-                                        R.string.feels_like,
-                                        WeatherFormat.temperatureShort(
-                                            context,
-                                            hour.feelsLikeC,
-                                            settings.temperatureUnit,
-                                        ),
-                                    ),
-                                    hour.humidityPercent,
-                                    WeatherFormat.pressure(context, hour.pressureHpa, settings.pressureUnit),
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text =
-                                stringResource(
-                                    R.string.days_hour_precip_wind,
-                                    probability,
-                                    WeatherFormat.precipitation(context, hour.precipMm, settings.precipUnit),
-                                    WeatherFormat.wind(context, hour.windMs, settings.windUnit),
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            if (index != hours.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
+                Text(
+                    text = WeatherFormat.hourShort(context, hour.time, zone),
+                    modifier = Modifier.width(42.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+                WeatherIcon(
+                    condition = hour.condition,
+                    isDay = hour.isDay,
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = WeatherFormat.condition(context, hour.condition),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                )
+                Text(
+                    text = WeatherFormat.temperatureShort(context, hour.temperatureC, settings.temperatureUnit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                 )
             }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(tween(220)) + fadeIn(tween(160)),
+                exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+            ) {
+                val probability =
+                    hour.precipProbabilityPercent?.let {
+                        stringResource(R.string.precipitation_short, it)
+                    } ?: "—"
+                Column(
+                    modifier = Modifier.padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.days_hour_metrics,
+                                stringResource(
+                                    R.string.feels_like,
+                                    WeatherFormat.temperatureShort(
+                                        context,
+                                        hour.feelsLikeC,
+                                        settings.temperatureUnit,
+                                    ),
+                                ),
+                                hour.humidityPercent,
+                                WeatherFormat.pressure(context, hour.pressureHpa, settings.pressureUnit),
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.days_hour_precip_wind,
+                                probability,
+                                WeatherFormat.precipitation(context, hour.precipMm, settings.precipUnit),
+                                WeatherFormat.wind(context, hour.windMs, settings.windUnit),
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 10.dp),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
+            )
         }
     }
 }
