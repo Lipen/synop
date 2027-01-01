@@ -7,7 +7,7 @@ Synop is a personal, side-loaded Android app. Releases are built from signed tag
 - All public releases stay in `0.x` for now. Do not cut `1.0` until the core loop has been stable for several real weeks.
 - Tags use `v0.<minor>.<patch>`, optionally with a pre-release suffix, for example `v0.5.0` or `v0.5.0-rc1`.
 - `versionName` is derived from the tag without `v`; local builds default to `0.5.0-dev`.
-- `versionCode` is the GitHub Actions run number for tagged builds and `5` locally, so every release gets a larger code.
+- `versionCode` is `1000 + GitHub Actions run number` for tagged builds and `5` locally, so tagged releases always install over local test builds and increase monotonically.
 - Keep `CHANGELOG.md` updated under `Unreleased`; move entries under the release version before tagging.
 
 ## Local builds
