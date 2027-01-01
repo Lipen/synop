@@ -34,6 +34,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -93,11 +94,14 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1140,7 +1144,14 @@ private fun HourlyTrendCard(
             }
 
             else -> {
-                val day = WeatherFormat.dayLabel(context, selected.time.atZone(zone).toLocalDate(), today, zone)
+                val day =
+                    WeatherFormat.dayLabel(
+                        context = context,
+                        date = selected.time.atZone(zone).toLocalDate(),
+                        today = today,
+                        zone = zone,
+                        fullWeekday = true,
+                    )
                 "$day, ${WeatherFormat.hourShort(context, selected.time, zone)}"
             }
         }
@@ -1477,6 +1488,12 @@ private fun DayBandRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val labelStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    val textMeasurer = rememberTextMeasurer()
     val windowEnd = windowStart + windowSpan
     val visible =
         spans.mapNotNull { span ->
@@ -1490,20 +1507,33 @@ private fun DayBandRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         visible.forEach { (span, width) ->
-            Box(
+            val label = WeatherFormat.dayLabel(context, span.date, today, zone, fullWeekday = true)
+            BoxWithConstraints(
                 modifier =
                     Modifier
                         .weight(width)
                         .clipToBounds(),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = WeatherFormat.dayLabel(context, span.date, today, zone),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                val density = LocalDensity.current
+                val availableWidth = with(density) { maxWidth.toPx() - 8.dp.toPx() }
+                val labelWidth =
+                    remember(label, labelStyle, textMeasurer) {
+                        textMeasurer
+                            .measure(
+                                text = AnnotatedString(label),
+                                style = labelStyle,
+                                maxLines = 1,
+                            ).size.width
+                            .toFloat()
+                    }
+                if (labelWidth <= availableWidth) {
+                    Text(
+                        text = label,
+                        style = labelStyle,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -1864,7 +1894,7 @@ private fun DailyForecastCard(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                text = WeatherFormat.dayLabel(context, day.date, today, zone),
+                                text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = true),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
                             )

@@ -160,11 +160,27 @@ object WeatherFormat {
         date: LocalDate,
         today: LocalDate,
         zone: ZoneId,
+        fullWeekday: Boolean = false,
     ): String =
         when (date) {
-            today -> context.getString(R.string.today)
-            today.plusDays(1) -> context.getString(R.string.tomorrow)
-            else -> DateTimeFormatter.ofPattern("EEE", locale(context)).format(date.atStartOfDay(zone))
+            today -> {
+                context.getString(R.string.today)
+            }
+
+            today.plusDays(1) -> {
+                context.getString(R.string.tomorrow)
+            }
+
+            else -> {
+                val locale = locale(context)
+                val pattern = if (fullWeekday) "EEEE" else "EEE"
+                DateTimeFormatter
+                    .ofPattern(pattern, locale)
+                    .format(date.atStartOfDay(zone))
+                    .replaceFirstChar { character ->
+                        if (character.isLowerCase()) character.titlecase(locale) else character.toString()
+                    }
+            }
         }
 
     fun updatedAt(
