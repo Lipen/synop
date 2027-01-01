@@ -56,11 +56,6 @@ object NotificationUpdater {
         val currentHour =
             snapshot.hourly.firstOrNull { it.time == hour }
                 ?: snapshot.hourly.firstOrNull { !it.time.isBefore(hour) }
-        val feelsLike =
-            localizedContext.getString(
-                R.string.notification_feels,
-                WeatherFormat.temperature(localizedContext, current.feelsLikeC, settings.temperatureUnit),
-            )
         val wind = WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit)
         val precipitation =
             buildString {
@@ -71,7 +66,17 @@ object NotificationUpdater {
                     append('%')
                 }
             }
+        val feelsLikeValue =
+            WeatherFormat.temperature(localizedContext, current.feelsLikeC, settings.temperatureUnit)
+        val feelsLike = localizedContext.getString(R.string.notification_feels, feelsLikeValue)
         val summary = listOf(feelsLike, wind, precipitation).joinToString(" · ")
+        val windWithDirection =
+            listOf(
+                wind,
+                WeatherFormat.windDirection(localizedContext, current.windDirDeg),
+            ).joinToString(", ")
+        val gusts = WeatherFormat.wind(localizedContext, current.windGustMs, settings.windUnit)
+        val pressure = WeatherFormat.pressure(localizedContext, current.pressureHpa, settings.pressureUnit)
         ensureChannel(localizedContext)
         val launchIntent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -94,6 +99,37 @@ object NotificationUpdater {
                 setTextViewText(R.id.notification_precip, precipitation)
                 setOnClickPendingIntent(R.id.notification_root, pendingIntent)
             }
+        val expandedViews =
+            RemoteViews(localizedContext.packageName, R.layout.notification_weather_expanded).apply {
+                setImageViewResource(R.id.notification_expanded_icon, icon)
+                setTextViewText(R.id.notification_expanded_temperature, temperature)
+                setTextViewText(R.id.notification_expanded_condition, condition)
+                setTextViewText(
+                    R.id.notification_expanded_feels,
+                    localizedContext.getString(R.string.notification_detail_feels, feelsLikeValue),
+                )
+                setTextViewText(
+                    R.id.notification_expanded_wind,
+                    localizedContext.getString(R.string.notification_detail_wind, windWithDirection),
+                )
+                setTextViewText(
+                    R.id.notification_expanded_gusts,
+                    localizedContext.getString(R.string.notification_detail_gusts, gusts),
+                )
+                setTextViewText(
+                    R.id.notification_expanded_pressure,
+                    localizedContext.getString(R.string.notification_detail_pressure, pressure),
+                )
+                setTextViewText(
+                    R.id.notification_expanded_humidity,
+                    localizedContext.getString(R.string.notification_detail_humidity, "${current.humidityPercent}%"),
+                )
+                setTextViewText(
+                    R.id.notification_expanded_precip,
+                    localizedContext.getString(R.string.notification_detail_precip, precipitation),
+                )
+                setOnClickPendingIntent(R.id.notification_expanded_root, pendingIntent)
+            }
         val notification =
             NotificationCompat
                 .Builder(localizedContext, CHANNEL_ID)
@@ -102,7 +138,7 @@ object NotificationUpdater {
                 .setContentText(summary)
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(views)
-                .setCustomBigContentView(views)
+                .setCustomBigContentView(expandedViews)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

@@ -3,6 +3,12 @@
     <string name="notification_channel_name">Погода</string>
     <string name="notification_channel_description">Краткая сводка текущей погоды</string>
     <string name="notification_feels">Ощущается %1$s</string>
+    <string name="notification_detail_feels">Ощущается: %1$s</string>
+    <string name="notification_detail_wind">Ветер: %1$s</string>
+    <string name="notification_detail_gusts">Порывы: %1$s</string>
+    <string name="notification_detail_pressure">Давление: %1$s</string>
+    <string name="notification_detail_humidity">Влажность: %1$s</string>
+    <string name="notification_detail_precip">Осадки: %1$s</string>
     <string name="widget_open">Открыть приложение</string>
     <string name="widget_refresh">Обновить</string>
     <string name="widget_no_data">Откройте приложение, чтобы загрузить погоду</string>

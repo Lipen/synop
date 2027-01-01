@@ -3,6 +3,12 @@
     <string name="notification_channel_name">Weather</string>
     <string name="notification_channel_description">Current weather summary</string>
     <string name="notification_feels">Feels like %1$s</string>
+    <string name="notification_detail_feels">Feels like: %1$s</string>
+    <string name="notification_detail_wind">Wind: %1$s</string>
+    <string name="notification_detail_gusts">Gusts: %1$s</string>
+    <string name="notification_detail_pressure">Pressure: %1$s</string>
+    <string name="notification_detail_humidity">Humidity: %1$s</string>
+    <string name="notification_detail_precip">Precipitation: %1$s</string>
     <string name="widget_open">Open app</string>
     <string name="widget_refresh">Refresh</string>
     <string name="widget_no_data">Open the app to load weather</string>
