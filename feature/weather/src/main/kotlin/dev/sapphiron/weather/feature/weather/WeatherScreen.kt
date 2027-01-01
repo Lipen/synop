@@ -2117,7 +2117,6 @@ private fun DailyForecastCard(
                                             settings.precipUnit,
                                         ),
                                     ),
-                                supporting = stringResource(R.string.daily_precip_hint),
                             )
                             DailyDetailRow(
                                 icon = DetailIconKind.WIND,

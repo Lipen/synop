@@ -16,7 +16,6 @@
     <string name="daily_temperature_value">from %1$s to %2$s</string>
     <string name="daily_precip_title">Precipitation</string>
     <string name="daily_precip_value">%1$s · %2$s</string>
-    <string name="daily_precip_hint">Probability is the chance of any precipitation. Amount is the total for the day.</string>
     <string name="daily_wind_title">Wind</string>
     <string name="daily_wind_value">%1$s, %2$s</string>
     <string name="daily_wind_gusts">Gusts: %1$s</string>

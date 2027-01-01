@@ -16,7 +16,6 @@
     <string name="daily_temperature_value">от %1$s до %2$s</string>
     <string name="daily_precip_title">Осадки</string>
     <string name="daily_precip_value">%1$s · %2$s</string>
-    <string name="daily_precip_hint">Вероятность — шанс, что осадки будут. Количество — сколько выпадет за сутки.</string>
     <string name="daily_wind_title">Ветер</string>
     <string name="daily_wind_value">%1$s, %2$s</string>
     <string name="daily_wind_gusts">Порывы: %1$s</string>
