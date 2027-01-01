@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Charts have a `Now` / `Сейчас` reset: it sits in the hourly chart controls row and replaces the `Now` legend in today's day chart headers; tapping returns the selection to the current hour without shifting the layout.
 - Day charts start at the first available hour instead of leaving the earlier part of the day blank; the x-axis labels follow the visible range.
 - The ongoing notification uses the temperature number as its small icon (visible in the status bar) and bolds the condition and parameter labels in the expanded view.
+- Days charts for today extend into the next morning so the visible range is at least 12 hours ahead of now, with a dashed midnight divider and the now line kept inside the range.
 - UV index: current value and level in the details grid, daily maximum and level in the 5-day forecast and in the Days metric grid.
 - Expanded 5-day rows now include feels-like range, hours with precipitation and UV index, plus a `More in Days` button that opens the selected day on the Days tab.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.

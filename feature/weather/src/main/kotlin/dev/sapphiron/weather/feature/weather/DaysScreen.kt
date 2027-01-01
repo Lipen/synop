@@ -83,6 +83,8 @@ import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
 import org.koin.androidx.compose.koinViewModel
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -209,6 +211,27 @@ private fun DaysContent(
     val selectedDay = days.firstOrNull { it.date.toString() == selectedDateKey } ?: days.first()
     val selectedHours = hourlyByDate[selectedDay.date].orEmpty()
     val detail = remember(selectedDay, selectedHours) { buildDayDetail(selectedDay, selectedHours) }
+    val isToday = selectedDay.date == today
+    val chartHours =
+        remember(detail.hours, hourlyByDate, selectedDay.date, today, snapshot.current.time, zone) {
+            if (selectedDay.date != today) {
+                detail.hours
+            } else {
+                val nowLocal = snapshot.current.time.atZone(zone)
+                val nowHour = nowLocal.hour + nowLocal.minute / 60f + nowLocal.second / 3600f
+                val endHour = dayChartEndHour(nowHour)
+                val nextHours =
+                    if (endHour > 24f) {
+                        hourlyByDate[selectedDay.date.plusDays(1)].orEmpty().filter { hour ->
+                            val local = hour.time.atZone(zone)
+                            (24f + local.hour + local.minute / 60f) <= endHour
+                        }
+                    } else {
+                        emptyList()
+                    }
+                detail.hours + nextHours
+            }
+        }
     val defaultHourIndex =
         remember(selectedDay.date, selectedHours, today, snapshot.current.time, zone) {
             if (selectedHours.isEmpty()) {
@@ -229,11 +252,11 @@ private fun DaysContent(
         }
     var selectedHourMillis by rememberSaveable(selectedDay.date.toString()) { mutableStateOf<Long?>(null) }
     var expandedHourMillis by remember(selectedDay.date) { mutableStateOf<Long?>(null) }
-    val selectedHourIndex = nearestHourIndex(detail.hours, selectedHourMillis) ?: defaultHourIndex
-    val safeSelectedHour = selectedHourIndex.coerceIn(0, (detail.hours.size - 1).coerceAtLeast(0))
+    val selectedHourIndex = nearestHourIndex(chartHours, selectedHourMillis) ?: defaultHourIndex
+    val safeSelectedHour = selectedHourIndex.coerceIn(0, (chartHours.size - 1).coerceAtLeast(0))
     val selectHour: (Int) -> Unit = { index ->
         selectedHourMillis =
-            detail.hours
+            chartHours
                 .getOrNull(index)
                 ?.time
                 ?.toEpochMilli()
@@ -248,14 +271,28 @@ private fun DaysContent(
         expandedHourMillis = if (expandedHourMillis == millis) null else millis
         selectedHourMillis = millis
     }
+    val dayStart =
+        remember(selectedDay.date, zone) {
+            selectedDay.date.atStartOfDay(zone).toInstant()
+        }
     val domainStart =
-        remember(detail.hours, zone) {
-            detail.hours
+        remember(chartHours, dayStart, zone) {
+            chartHours
                 .firstOrNull()
                 ?.time
                 ?.atZone(zone)
                 ?.let { local -> (local.hour + local.minute / 60f) / 24f }
                 ?: 0f
+        }
+    val domainEnd =
+        remember(selectedDay.date, today, snapshot.current.time, zone) {
+            if (selectedDay.date == today) {
+                val local = snapshot.current.time.atZone(zone)
+                val nowHour = local.hour + local.minute / 60f + local.second / 3600f
+                dayChartEndHour(nowHour) / 24f
+            } else {
+                1f
+            }
         }
     val nowFraction =
         remember(selectedDay.date, today, snapshot.current.time, zone) {
@@ -304,43 +341,50 @@ private fun DaysContent(
             DayPlanCard(detail = detail, settings = settings, zone = zone)
         }
         if (detail.hours.size >= 2) {
-            val isToday = selectedDay.date == today
             val atNow = isToday && safeSelectedHour == defaultHourIndex
             val resetToNow = { selectHour(defaultHourIndex) }
             DayTemperatureChart(
-                detail = detail,
+                hours = chartHours,
+                dayStart = dayStart,
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
                 domainStart = domainStart,
+                domainEnd = domainEnd,
                 atNow = atNow,
                 onResetToNow = resetToNow,
                 onSelect = selectHour,
             )
             DayPrecipitationChart(
-                detail = detail,
+                hours = chartHours,
+                dayStart = dayStart,
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
                 domainStart = domainStart,
+                domainEnd = domainEnd,
                 atNow = atNow,
                 onResetToNow = resetToNow,
                 onSelect = selectHour,
             )
             DayPressureChart(
-                detail = detail,
+                hours = chartHours,
+                dayStart = dayStart,
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
                 domainStart = domainStart,
+                domainEnd = domainEnd,
                 atNow = atNow,
                 onResetToNow = resetToNow,
                 onSelect = selectHour,
             )
         }
+        val listSelectedIndex =
+            detail.hours.indexOfFirst { it.time == chartHours.getOrNull(safeSelectedHour)?.time }
         Text(
             text = stringResource(R.string.days_hourly_title),
             style = MaterialTheme.typography.titleLarge,
@@ -364,7 +408,7 @@ private fun DaysContent(
                 hours = detail.hours,
                 settings = settings,
                 zone = zone,
-                selectedIndex = safeSelectedHour,
+                selectedIndex = listSelectedIndex,
                 expandedMillis = expandedHourMillis,
                 onClick = toggleHour,
             )
@@ -749,20 +793,35 @@ private fun DayMetricCard(
     }
 }
 
-private fun dayChartAxisHours(domainStart: Float): List<Int> {
+internal const val DAY_CHART_MIN_HORIZON_HOURS = 12f
+
+internal fun dayChartEndHour(nowHour: Float): Float = maxOf(24f, ceil(nowHour + DAY_CHART_MIN_HORIZON_HOURS))
+
+private fun dayHourFraction(
+    dayStart: Instant,
+    time: Instant,
+): Float = Duration.between(dayStart, time).toMinutes() / (24f * 60f)
+
+private fun dayChartAxisHours(
+    domainStart: Float,
+    domainEnd: Float,
+): List<Int> {
     val startHour = domainStart * 24f
-    if (startHour <= 0.001f) {
+    val endHour = domainEnd * 24f
+    if (startHour <= 0.001f && abs(endHour - 24f) < 0.001f) {
         return listOf(0, 6, 12, 18, 24)
     }
-    val span = 24f - startHour
+    val span = (endHour - startHour).coerceAtLeast(1f)
     val intervals =
         when {
+            span >= 18f -> 5
             span >= 10f -> 4
             span >= 6f -> 3
             else -> 2
         }
     return (0..intervals)
         .map { index -> (startHour + span * index / intervals).roundToInt() }
+        .map { hour -> if (hour == 24) 24 else hour % 24 }
         .distinct()
 }
 
@@ -775,12 +834,14 @@ private data class DayChartPoint(
 
 @Composable
 private fun DayTemperatureChart(
-    detail: DayDetail,
+    hours: List<HourlyPoint>,
+    dayStart: Instant,
     settings: Settings,
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
     domainStart: Float,
+    domainEnd: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
@@ -788,18 +849,17 @@ private fun DayTemperatureChart(
     val context = LocalContext.current
     val unit = settings.temperatureUnit
     val axis =
-        remember(detail.hours, unit) {
-            val temps = detail.hours.map { it.temperatureC.toFloat() }
+        remember(hours, unit) {
+            val temps = hours.map { it.temperatureC.toFloat() }
             niceTemperatureAxis(temps.min(), temps.max(), unit)
         }
     val axisMin = temperatureDisplay(axis.minC, unit)
     val axisMax = temperatureDisplay(axis.maxC, unit)
     val points =
-        remember(detail.hours, zone, unit, context) {
-            detail.hours.map { hour ->
-                val local = hour.time.atZone(zone)
+        remember(hours, dayStart, zone, unit, context) {
+            hours.map { hour ->
                 DayChartPoint(
-                    fraction = (local.hour + local.minute / 60f) / 24f,
+                    fraction = dayHourFraction(dayStart, hour.time),
                     value = temperatureDisplay(hour.temperatureC.toFloat(), unit),
                     valueLabel = WeatherFormat.temperatureExact(context, hour.temperatureC, unit),
                     timeLabel = WeatherFormat.hourShort(context, hour.time, zone),
@@ -822,6 +882,7 @@ private fun DayTemperatureChart(
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
         domainStart = domainStart,
+        domainEnd = domainEnd,
         atNow = atNow,
         onResetToNow = onResetToNow,
         onSelect = onSelect,
@@ -830,26 +891,27 @@ private fun DayTemperatureChart(
 
 @Composable
 private fun DayPressureChart(
-    detail: DayDetail,
+    hours: List<HourlyPoint>,
+    dayStart: Instant,
     settings: Settings,
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
     domainStart: Float,
+    domainEnd: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val unit = settings.pressureUnit
-    val values = remember(detail.hours, unit) { detail.hours.map { pressureDisplay(it.pressureHpa.toFloat(), unit) } }
+    val values = remember(hours, unit) { hours.map { pressureDisplay(it.pressureHpa.toFloat(), unit) } }
     val axis = remember(values) { niceLinearAxis(values.min(), values.max()) }
     val points =
-        remember(detail.hours, zone, unit, context) {
-            detail.hours.map { hour ->
-                val local = hour.time.atZone(zone)
+        remember(hours, dayStart, zone, unit, context) {
+            hours.map { hour ->
                 DayChartPoint(
-                    fraction = (local.hour + local.minute / 60f) / 24f,
+                    fraction = dayHourFraction(dayStart, hour.time),
                     value = pressureDisplay(hour.pressureHpa.toFloat(), unit),
                     valueLabel = WeatherFormat.pressure(context, hour.pressureHpa, unit),
                     timeLabel = WeatherFormat.hourShort(context, hour.time, zone),
@@ -872,6 +934,7 @@ private fun DayPressureChart(
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
         domainStart = domainStart,
+        domainEnd = domainEnd,
         atNow = atNow,
         onResetToNow = onResetToNow,
         onSelect = onSelect,
@@ -880,12 +943,14 @@ private fun DayPressureChart(
 
 @Composable
 private fun DayPrecipitationChart(
-    detail: DayDetail,
+    hours: List<HourlyPoint>,
+    dayStart: Instant,
     settings: Settings,
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
     domainStart: Float,
+    domainEnd: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
@@ -893,18 +958,17 @@ private fun DayPrecipitationChart(
     val context = LocalContext.current
     val unit = settings.precipUnit
     val values =
-        remember(detail.hours, unit) {
-            detail.hours.map {
+        remember(hours, unit) {
+            hours.map {
                 if (unit == PrecipUnit.INCH) it.precipMm.toFloat() / 25.4f else it.precipMm.toFloat()
             }
         }
     val axisMax = remember(values) { nicePrecipitationAxisMax(values.max()) }
     val points =
-        remember(detail.hours, zone, unit, context) {
-            detail.hours.map { hour ->
-                val local = hour.time.atZone(zone)
+        remember(hours, dayStart, zone, unit, context) {
+            hours.map { hour ->
                 DayChartPoint(
-                    fraction = (local.hour + local.minute / 60f) / 24f,
+                    fraction = dayHourFraction(dayStart, hour.time),
                     value = if (unit == PrecipUnit.INCH) hour.precipMm.toFloat() / 25.4f else hour.precipMm.toFloat(),
                     valueLabel = WeatherFormat.precipitation(context, hour.precipMm, unit),
                     timeLabel = WeatherFormat.hourShort(context, hour.time, zone),
@@ -928,6 +992,7 @@ private fun DayPrecipitationChart(
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
         domainStart = domainStart,
+        domainEnd = domainEnd,
         atNow = atNow,
         onResetToNow = onResetToNow,
         bars = true,
@@ -947,6 +1012,7 @@ private fun DayChartCard(
     selectedIndex: Int,
     nowFraction: Float?,
     domainStart: Float,
+    domainEnd: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     bars: Boolean = false,
@@ -957,6 +1023,7 @@ private fun DayChartCard(
     }
     val context = LocalContext.current
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val midnightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
     val surfaceColor = MaterialTheme.colorScheme.surface
     val markerBackground = MaterialTheme.colorScheme.inverseSurface
     val nowColor = MaterialTheme.colorScheme.secondary
@@ -968,9 +1035,9 @@ private fun DayChartCard(
     val textMeasurer = rememberTextMeasurer()
     val safeSelected = selectedIndex.coerceIn(0, points.lastIndex)
     val selectedPoint = points[safeSelected]
-    val domainSpan = (1f - domainStart).coerceAtLeast(0.0001f)
+    val domainSpan = (domainEnd - domainStart).coerceAtLeast(0.0001f)
     val selectedFraction = ((selectedPoint.fraction - domainStart) / domainSpan).coerceIn(0f, 1f)
-    val axisHours = remember(domainStart) { dayChartAxisHours(domainStart) }
+    val axisHours = remember(domainStart, domainEnd) { dayChartAxisHours(domainStart, domainEnd) }
     val markerValueLayout =
         remember(selectedPoint.valueLabel, markerValueStyle, textMeasurer) {
             textMeasurer.measure(
@@ -1113,7 +1180,21 @@ private fun DayChartCard(
                             strokeWidth = 1.dp.toPx(),
                         )
                     }
-                    if (nowFraction != null && nowFraction >= domainStart) {
+                    if (domainStart < 1f && domainEnd > 1f) {
+                        val midnightX = xOf(1f)
+                        drawLine(
+                            color = midnightColor,
+                            start = Offset(midnightX, top),
+                            end = Offset(midnightX, bottom),
+                            strokeWidth = 1.dp.toPx(),
+                            pathEffect =
+                                PathEffect.dashPathEffect(
+                                    intervals = floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
+                                    phase = 0f,
+                                ),
+                        )
+                    }
+                    if (nowFraction != null && nowFraction >= domainStart && nowFraction <= domainEnd) {
                         val nowX = xOf(nowFraction)
                         drawLine(
                             color = nowColor.copy(alpha = 0.55f),

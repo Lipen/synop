@@ -17,6 +17,14 @@ class DaysLogicTest {
     private val zone = ZoneOffset.UTC
 
     @Test
+    fun todayChartExtendsToAtLeastTwelveHoursAhead() {
+        assertEquals(34f, dayChartEndHour(22f), 0.0001f)
+        assertEquals(24f, dayChartEndHour(6f), 0.0001f)
+        assertEquals(36f, dayChartEndHour(23.5f), 0.0001f)
+        assertEquals(35f, dayChartEndHour(22.6f), 0.0001f)
+    }
+
+    @Test
     fun nearestHourIndexFollowsTimeAfterDataWindowShift() {
         val hours = (0 until 4).map { hour -> hourAt(hour) }
         assertEquals(0, nearestHourIndex(hours, base.toEpochMilli()))
