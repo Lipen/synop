@@ -12,6 +12,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import java.time.Instant
 
 class OpenMeteoWeatherProvider(
     private val client: HttpClient,

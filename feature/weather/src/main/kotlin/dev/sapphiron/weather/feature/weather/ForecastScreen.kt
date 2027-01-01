@@ -174,7 +174,13 @@ private fun ForecastContent(
         remember(snapshot.fetchedAt, zone) {
             LocalDate.now(zone)
         }
-    val days = remember(snapshot.daily) { snapshot.daily.take(15) }
+    val days =
+        remember(snapshot.daily, today) {
+            snapshot.daily
+                .filter { !it.date.isBefore(today) }
+                .ifEmpty { snapshot.daily }
+                .take(15)
+        }
     if (days.isEmpty()) {
         return
     }
