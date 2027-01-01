@@ -79,6 +79,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
@@ -93,6 +94,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -523,19 +525,6 @@ private fun WeatherContent(
             darkTheme = darkTheme,
         )
 
-        SectionTitle(stringResource(R.string.hourly_forecast))
-        if (hours.isNotEmpty()) {
-            HourlyStrip(
-                hours = hours.drop(nowIndex).take(24),
-                startIndex = nowIndex,
-                nowIndex = nowIndex,
-                today = today,
-                settings = settings,
-                zone = zone,
-                selectedIndex = safeSelectedHour,
-                onSelect = selectHour,
-            )
-        }
         if (hours.size >= 2) {
             HourlyTrendCard(
                 hours = hours,
@@ -906,155 +895,6 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun HourlyStrip(
-    hours: List<HourlyPoint>,
-    startIndex: Int,
-    nowIndex: Int,
-    today: LocalDate,
-    settings: Settings,
-    zone: ZoneId,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val context = LocalContext.current
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        hours.forEachIndexed { localIndex, hour ->
-            val index = startIndex + localIndex
-            val date = hour.time.atZone(zone).toLocalDate()
-            val previousDate =
-                if (localIndex > 0) {
-                    hours[localIndex - 1].time.atZone(zone).toLocalDate()
-                } else {
-                    null
-                }
-            if (previousDate != null && previousDate != date) {
-                HourlyStripDayDivider(
-                    label = WeatherFormat.dayLabel(context, date, today, zone),
-                )
-            }
-            val selected = index == selectedIndex
-            val containerColor by animateColorAsState(
-                targetValue =
-                    if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                    },
-                label = "hourCardColor",
-            )
-            val contentColor =
-                if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
-            val shape = RoundedCornerShape(20.dp)
-            Column(
-                modifier =
-                    Modifier
-                        .width(74.dp)
-                        .clip(shape)
-                        .background(containerColor)
-                        .border(
-                            width = 1.dp,
-                            color =
-                                if (selected) {
-                                    Color.Transparent
-                                } else {
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
-                                },
-                            shape = shape,
-                        ).selectable(
-                            selected = selected,
-                            role = Role.RadioButton,
-                            onClick = { onSelect(index) },
-                        ).padding(horizontal = 4.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text =
-                        if (index == nowIndex) {
-                            stringResource(R.string.now)
-                        } else {
-                            WeatherFormat.hourShort(context, hour.time, zone)
-                        },
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = contentColor.copy(alpha = 0.82f),
-                )
-                WeatherIcon(
-                    condition = hour.condition,
-                    isDay = hour.isDay,
-                    modifier = Modifier.size(28.dp),
-                )
-                Text(
-                    text = WeatherFormat.temperatureShort(context, hour.temperatureC, settings.temperatureUnit),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = contentColor,
-                )
-                val probability = hour.precipProbabilityPercent
-                if (probability != null && probability > 0) {
-                    Text(
-                        text = stringResource(R.string.precipitation_short, probability),
-                        style = MaterialTheme.typography.labelSmall,
-                        color =
-                            if (selected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                    )
-                } else {
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HourlyStripDayDivider(label: String) {
-    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
-    Column(
-        modifier = Modifier.width(58.dp).height(106.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-        )
-        Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
-            val x = size.width / 2f
-            drawLine(
-                color = lineColor,
-                start = Offset(x, 0f),
-                end = Offset(x, size.height),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect =
-                    PathEffect.dashPathEffect(
-                        intervals = floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
-                        phase = 0f,
-                    ),
-            )
-        }
-    }
-}
-
-@Composable
 private fun HourlyTrendCard(
     hours: List<HourlyPoint>,
     settings: Settings,
@@ -1170,6 +1010,17 @@ private fun HourlyTrendCard(
                     .roundToInt()
                     .coerceIn(0, lastIndex)
             }.distinct()
+    val xAxisLabels = xLabels.map { index -> WeatherFormat.hourShort(context, hours[index].time, zone) }
+    val selectedAxisLabel =
+        if (safeIndex == nowIndex) {
+            stringResource(R.string.now)
+        } else {
+            WeatherFormat.hourShort(context, selected.time, zone)
+        }
+    val selectedFraction = ((safeIndex - viewportStart) / viewportSpan).coerceIn(0f, 1f)
+    val selectedVisible =
+        safeIndex.toFloat() >= viewportStart - 0.5f &&
+            safeIndex.toFloat() <= viewportStart + viewportSpan + 0.5f
     val dayBoundaries =
         remember(hours, zone) {
             val baseTime = hours.first().time
@@ -1236,7 +1087,7 @@ private fun HourlyTrendCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.chart_title),
+                        text = stringResource(R.string.hourly_forecast),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -1258,13 +1109,24 @@ private fun HourlyTrendCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = selectedTime,
+                Column(
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = selectedTime,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = WeatherFormat.condition(context, selected.condition),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
                 Text(
                     text = WeatherFormat.temperatureShort(context, selected.temperatureC, settings.temperatureUnit),
                     style = MaterialTheme.typography.titleMedium,
@@ -1384,22 +1246,16 @@ private fun HourlyTrendCard(
                 )
             }
 
-            Row(
+            ChartAxisRow(
+                labels = xAxisLabels,
+                selectedFraction = selectedFraction,
+                selectedLabel = selectedAxisLabel,
+                selectedVisible = selectedVisible,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(start = 54.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                xLabels.forEach { index ->
-                    Text(
-                        text = WeatherFormat.hourShort(context, hours[index].time, zone),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1572,6 +1428,68 @@ private fun DayBandRow(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ChartAxisRow(
+    labels: List<String>,
+    selectedFraction: Float,
+    selectedLabel: String,
+    selectedVisible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                labels.forEach { label ->
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.alpha(if (selectedVisible) 1f else 0f),
+            ) {
+                Text(
+                    text = selectedLabel,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val labelsRow =
+            measurables.first().measure(
+                constraints.copy(
+                    minWidth = constraints.maxWidth,
+                    maxWidth = constraints.maxWidth,
+                ),
+            )
+        val selectedChip = measurables.last().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val width = constraints.maxWidth
+        val height = maxOf(labelsRow.height, selectedChip.height)
+        layout(width, height) {
+            labelsRow.placeRelative(0, (height - labelsRow.height) / 2)
+            val x =
+                (width * selectedFraction - selectedChip.width / 2f)
+                    .roundToInt()
+                    .coerceIn(0, (width - selectedChip.width).coerceAtLeast(0))
+            selectedChip.placeRelative(x, (height - selectedChip.height) / 2)
         }
     }
 }
@@ -1825,6 +1743,13 @@ private fun HourlyChartCanvas(
                 color = primary,
                 radius = 4.dp.toPx(),
                 center = Offset(selectedX, selectedY),
+            )
+            drawLine(
+                color = primary.copy(alpha = 0.35f),
+                start = Offset(selectedX, lineBottom),
+                end = Offset(selectedX, height),
+                strokeWidth = 1.dp.toPx(),
+                cap = StrokeCap.Round,
             )
             val horizontalPadding = 5.dp.toPx()
             val verticalPadding = 2.dp.toPx()
