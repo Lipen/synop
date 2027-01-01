@@ -9,10 +9,11 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,10 +34,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,16 +53,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -72,6 +76,8 @@ import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+
+private const val CURRENT_LOCATION_ID = "current"
 
 private fun Context.findActivity(): Activity? =
     when (this) {
@@ -123,6 +129,9 @@ fun LocationsScreen(
     var permissionBlocked by remember { mutableStateOf(false) }
     var isLocating by remember { mutableStateOf(false) }
 
+    val deviceLocation = state.locations.firstOrNull { it.id == CURRENT_LOCATION_ID }
+    val savedPlaces = state.locations.filterNot { it.id == CURRENT_LOCATION_ID }
+
     fun loadCurrentLocation() {
         if (isLocating) {
             return
@@ -161,172 +170,91 @@ fun LocationsScreen(
             }
         }
 
+    fun requestLocation() {
+        if (isLocating) {
+            return
+        }
+        val granted =
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            permissionBlocked = false
+            permissionMessage = null
+            loadCurrentLocation()
+        } else if (permissionBlocked) {
+            openAppSettings(context)
+        } else {
+            permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
+
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = stringResource(R.string.locations_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.locations_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(
+            text = stringResource(R.string.locations_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+        )
 
-        state.locations.firstOrNull { it.isPrimary }?.let { active ->
-            ActiveLocationCard(location = active)
-        }
-
-        val hasDeviceLocation = state.locations.any { it.id == "current" }
-        FilledTonalButton(
-            onClick = {
-                if (isLocating) {
-                    return@FilledTonalButton
-                }
-                val granted =
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                    ) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    permissionBlocked = false
-                    permissionMessage = null
-                    loadCurrentLocation()
-                } else if (permissionBlocked) {
-                    openAppSettings(context)
-                } else {
-                    permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                }
-            },
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-        ) {
-            if (isLocating) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
-                    color = LocalContentColor.current,
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.locating),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            } else {
-                Text(
-                    text =
-                        stringResource(
-                            if (hasDeviceLocation) {
-                                R.string.refresh_my_location
-                            } else {
-                                R.string.use_my_location
-                            },
-                        ),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-        permissionMessage?.let { message ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(message),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f),
-                )
-                if (permissionBlocked) {
-                    TextButton(onClick = { openAppSettings(context) }) {
-                        Text(stringResource(R.string.location_permission_settings))
-                    }
-                }
-            }
-        }
-
-        if (state.locations.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.saved_places_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.locations.forEach { location ->
-                    LocationRow(
-                        location = location,
-                        onSetPrimary = { onSetPrimary(location) },
-                        onRemove = { onRemove(location) },
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(2.dp))
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(20.dp),
-            label = { Text(stringResource(R.string.search_hint)) },
-            supportingText = { Text(stringResource(R.string.coordinates_hint)) },
+            shape = RoundedCornerShape(16.dp),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.search_hint),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
             trailingIcon =
                 if (state.query.isNotEmpty()) {
                     {
-                        val clearColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        val clearDescription = stringResource(R.string.clear_search)
-                        IconButton(
-                            onClick = onClearSearch,
-                            modifier =
-                                Modifier.semantics {
-                                    contentDescription = clearDescription
-                                },
-                        ) {
-                            Canvas(modifier = Modifier.size(18.dp)) {
-                                val strokeWidth = 2.dp.toPx()
-                                drawLine(
-                                    color = clearColor,
-                                    start = Offset(size.width * 0.25f, size.height * 0.25f),
-                                    end = Offset(size.width * 0.75f, size.height * 0.75f),
-                                    strokeWidth = strokeWidth,
-                                    cap = StrokeCap.Round,
-                                )
-                                drawLine(
-                                    color = clearColor,
-                                    start = Offset(size.width * 0.75f, size.height * 0.25f),
-                                    end = Offset(size.width * 0.25f, size.height * 0.75f),
-                                    strokeWidth = strokeWidth,
-                                    cap = StrokeCap.Round,
-                                )
-                            }
+                        IconButton(onClick = onClearSearch) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.clear_search),
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 } else {
                     null
                 },
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                    unfocusedBorderColor = Color.Transparent,
+                ),
         )
+
         CoordinateFeedback(state.coordinateInput)
         if (state.isSearching) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                 Text(
                     text = stringResource(R.string.searching),
                     style = MaterialTheme.typography.bodySmall,
@@ -350,17 +278,73 @@ fun LocationsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            state.results.forEach { result ->
-                SearchResultRow(
-                    result = result,
-                    onClick = {
-                        focusManager.clearFocus()
-                        onAddSearchResult(result)
-                    },
+        if (state.results.isNotEmpty()) {
+            SearchResultsCard(
+                results = state.results,
+                onAdd = { result ->
+                    focusManager.clearFocus()
+                    onAddSearchResult(result)
+                },
+            )
+        }
+
+        DeviceLocationCard(
+            location = deviceLocation,
+            isLocating = isLocating,
+            onActivate = { deviceLocation?.let(onSetPrimary) },
+            onLocate = ::requestLocation,
+        )
+        permissionMessage?.let { message ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(message),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
                 )
+                if (permissionBlocked) {
+                    TextButton(onClick = { openAppSettings(context) }) {
+                        Text(stringResource(R.string.location_permission_settings))
+                    }
+                }
             }
         }
+
+        if (savedPlaces.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.saved_places_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column {
+                    savedPlaces.forEachIndexed { index, location ->
+                        if (index > 0) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
+                                modifier = Modifier.padding(start = 54.dp),
+                            )
+                        }
+                        SavedPlaceRow(
+                            location = location,
+                            isActive = location.isPrimary && deviceLocation?.isPrimary != true,
+                            onSelect = { onSetPrimary(location) },
+                            onRemove = { onRemove(location) },
+                        )
+                    }
+                }
+            }
+        }
+
         Text(
             text = stringResource(R.string.geocoding_attribution),
             style = MaterialTheme.typography.labelSmall,
@@ -368,8 +352,397 @@ fun LocationsScreen(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp),
+                    .padding(top = 6.dp),
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun DeviceLocationCard(
+    location: Location?,
+    isLocating: Boolean,
+    onActivate: () -> Unit,
+    onLocate: () -> Unit,
+) {
+    val context = LocalContext.current
+    val isActive = location?.isPrimary == true
+    val shape = RoundedCornerShape(24.dp)
+    val containerColor =
+        if (isActive) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.56f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+        }
+    val contentColor =
+        if (isActive) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    val borderColor =
+        if (isActive) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        } else {
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+        }
+    val subtitleColor =
+        if (isActive) {
+            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    val iconTint =
+        if (isActive) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Surface(
+        shape = shape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .clickable(
+                    enabled = location != null && !isActive && !isLocating,
+                    role = Role.RadioButton,
+                    onClick = onActivate,
+                ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isActive) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                } else {
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+                                },
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LocationModeIcon(
+                        isCurrent = true,
+                        modifier = Modifier.size(22.dp),
+                        tint = iconTint,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.my_location),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (location != null) {
+                        Text(
+                            text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subtitleColor,
+                        )
+                    }
+                }
+                RadioIndicator(selected = isActive)
+            }
+
+            if (location == null) {
+                FilledTonalButton(
+                    onClick = onLocate,
+                    enabled = !isLocating,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                ) {
+                    if (isLocating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = LocalContentColor.current,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.locating))
+                    } else {
+                        Text(
+                            text = stringResource(R.string.use_my_location),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isActive) {
+                        ActiveStatus()
+                    }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = onLocate,
+                        enabled = !isLocating,
+                        modifier = Modifier.height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                    ) {
+                        if (isLocating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                color = LocalContentColor.current,
+                                strokeWidth = 2.dp,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.locating),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_refresh),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.refresh_coordinates),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveStatus() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+        )
+        Text(
+            text = stringResource(R.string.active_now),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun SavedPlaceRow(
+    location: Location,
+    isActive: Boolean,
+    onSelect: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val context = LocalContext.current
+    val subtitle = locationSubtitle(location.name, location.admin1, location.country)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    if (isActive) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                    } else {
+                        Color.Transparent
+                    },
+                ).selectable(
+                    selected = isActive,
+                    onClick = onSelect,
+                    role = Role.RadioButton,
+                ).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioIndicator(selected = isActive)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = location.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val detail =
+                if (subtitle.isNotEmpty()) {
+                    subtitle
+                } else {
+                    WeatherFormat.coordinates(context, location.latitude, location.longitude)
+                }
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (isActive) {
+                Text(
+                    text = stringResource(R.string.active_now),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        IconButton(
+            onClick = onRemove,
+            modifier = Modifier.size(48.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_delete),
+                contentDescription = stringResource(R.string.delete_location),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RadioIndicator(selected: Boolean) {
+    val primary = MaterialTheme.colorScheme.primary
+    val idle = MaterialTheme.colorScheme.outline
+    val dotScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(durationMillis = 180),
+        label = "radioDot",
+    )
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val stroke = 1.8.dp.toPx()
+        drawCircle(
+            color = if (selected) primary else idle.copy(alpha = 0.7f),
+            radius = size.minDimension / 2f - stroke / 2f,
+            style = Stroke(width = stroke),
+        )
+        if (dotScale > 0f) {
+            drawCircle(
+                color = primary,
+                radius = size.minDimension * 0.27f * dotScale,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsCard(
+    results: List<LocationSearchResult>,
+    onAdd: (LocationSearchResult) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column {
+            results.forEachIndexed { index, result ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
+                        modifier = Modifier.padding(start = 58.dp),
+                    )
+                }
+                SearchResultRow(result = result, onClick = { onAdd(result) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultRow(
+    result: LocationSearchResult,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val subtitle = locationSubtitle(result.name, result.admin1, result.country)
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            LocationModeIcon(
+                isCurrent = false,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = result.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                text = WeatherFormat.coordinates(context, result.latitude, result.longitude),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                maxLines = 1,
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_add),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -413,8 +786,8 @@ private fun CoordinateFeedback(input: CoordinateParseResult) {
 @Composable
 private fun FeedbackBanner(
     text: String,
-    container: androidx.compose.ui.graphics.Color,
-    content: androidx.compose.ui.graphics.Color,
+    container: Color,
+    content: Color,
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -449,287 +822,3 @@ private fun locationSubtitle(
         .filterNot { it.equals(name, ignoreCase = true) }
         .distinct()
         .joinToString(", ")
-
-@Composable
-private fun locationModeLabel(isCurrent: Boolean): String =
-    stringResource(
-        if (isCurrent) {
-            R.string.location_mode_device
-        } else {
-            R.string.location_mode_fixed
-        },
-    )
-
-@Composable
-private fun ActiveLocationCard(location: Location) {
-    val context = LocalContext.current
-    val isCurrent = location.id == "current"
-    val title =
-        if (isCurrent) {
-            stringResource(R.string.my_location)
-        } else {
-            location.name
-        }
-    val subtitle = locationSubtitle(location.name, location.admin1, location.country)
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f),
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                LocationModeIcon(
-                    isCurrent = isCurrent,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.active_location_title),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
-                )
-                if (subtitle.isNotEmpty()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
-                    )
-                }
-                Text(
-                    text = locationModeLabel(isCurrent),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LocationRow(
-    location: Location,
-    onSetPrimary: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    val context = LocalContext.current
-    val shape = RoundedCornerShape(20.dp)
-    val isPrimary = location.isPrimary
-    val isCurrent = location.id == "current"
-    val containerColor =
-        if (isPrimary) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
-        }
-    val contentColor =
-        if (isPrimary) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-    val subtitleColor =
-        if (isPrimary) {
-            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
-    val iconContainerColor =
-        if (isPrimary) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-        } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
-        }
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(containerColor)
-                .border(
-                    width = 1.dp,
-                    color =
-                        if (isPrimary) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
-                        },
-                    shape = shape,
-                ).selectable(
-                    selected = isPrimary,
-                    enabled = !isPrimary,
-                    role = Role.RadioButton,
-                    onClick = onSetPrimary,
-                ).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(iconContainerColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            LocationModeIcon(
-                isCurrent = isCurrent,
-                modifier = Modifier.size(20.dp),
-                tint =
-                    if (isPrimary) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text =
-                    if (isCurrent) {
-                        stringResource(R.string.my_location)
-                    } else {
-                        location.name
-                    },
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
-            )
-            Text(
-                text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
-                style = MaterialTheme.typography.bodySmall,
-                color = subtitleColor,
-            )
-            val subtitle = locationSubtitle(location.name, location.admin1, location.country)
-            if (subtitle.isNotEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = subtitleColor,
-                )
-            }
-            if (isPrimary) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.active_badge),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    Text(
-                        text = locationModeLabel(isCurrent),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = subtitleColor,
-                    )
-                }
-            } else {
-                Text(
-                    text = locationModeLabel(isCurrent),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = subtitleColor,
-                )
-            }
-        }
-        if (!isPrimary) {
-            TextButton(onClick = onRemove) {
-                Text(stringResource(R.string.delete_location))
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchResultRow(
-    result: LocationSearchResult,
-    onClick: () -> Unit,
-) {
-    val context = LocalContext.current
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f))
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
-                    shape = shape,
-                ).clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = result.name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = WeatherFormat.coordinates(context, result.latitude, result.longitude),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val subtitle = locationSubtitle(result.name, result.admin1, result.country)
-            if (subtitle.isNotEmpty()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Text(
-            text = "+",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-        )
-    }
-}

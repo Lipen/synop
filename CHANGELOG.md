@@ -55,3 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Renamed the product to Synop / «Синоп» with a custom isobar launcher icon, linear tab icons, a unified teal/copper palette and atmospheric background gradients.
 - Pre-1.0 versioning (`0.5.0-dev` locally, `v0.x.y` tags), optional release signing via environment secrets, GitHub Actions CI with debug APK artifact and a tagged GitHub Release workflow publishing the APK and checksum.
 - Public `docs/RELEASE.md` release process and screenshots in the README.
+- New indigo/copper palette and blue atmospheric gradients replace the teal scheme; launcher background and widget colors follow the same palette.
+- Clean custom bottom tab bar with equal segments, animated capsule indicator, one-line labels, and a set of filled Material tab icons.
+- Rebuilt Places screen: `My location` is a permanent, non-deletable card separate from saved places; active mode is shown by radio indicator and `In use`; saved places use compact rows with delete icons; deleting the active saved place falls back to device location or the next saved place; search field with leading icon, inline results card and unit-tested fallback logic.
+- Persistent notification no longer shows `Updated at …`; it uses a condition-specific monochrome icon (sun, moon, cloud, rain, snow, thunderstorm), a readable `Feels like · Precipitation · Wind` summary and an expandable BigTextStyle body.

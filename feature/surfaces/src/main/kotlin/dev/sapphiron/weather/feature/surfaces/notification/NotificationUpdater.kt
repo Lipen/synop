@@ -14,13 +14,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.core.ui.WeatherFormat
-import dev.sapphiron.weather.domain.repository.LocationsRepository
+import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.repository.WeatherRepository
 import dev.sapphiron.weather.domain.settings.SettingsRepository
 import dev.sapphiron.weather.feature.surfaces.R
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
-import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 object NotificationUpdater {
     const val CHANNEL_ID = "weather_ongoing"
@@ -41,10 +41,6 @@ object NotificationUpdater {
             manager.cancel(NOTIFICATION_ID)
             return
         }
-        val location = koin.get<LocationsRepository>().observePrimaryLocation().first()
-        val zone =
-            runCatching { ZoneId.of(location?.timezone ?: "Europe/Moscow") }
-                .getOrDefault(ZoneId.of("Europe/Moscow"))
         val current = snapshot.current
         val title =
             "${WeatherFormat.temperatureShort(
@@ -52,11 +48,28 @@ object NotificationUpdater {
                 current.temperatureC,
                 settings.temperatureUnit,
             )} · ${WeatherFormat.condition(localizedContext, current.condition)}"
-        val body =
-            localizedContext.getString(
-                R.string.notification_feels,
-                WeatherFormat.temperatureShort(localizedContext, current.feelsLikeC, settings.temperatureUnit),
-            ) + " · " + WeatherFormat.updatedAt(localizedContext, snapshot.fetchedAt, zone)
+        val hour = current.time.truncatedTo(ChronoUnit.HOURS)
+        val currentHour =
+            snapshot.hourly.firstOrNull { it.time == hour }
+                ?: snapshot.hourly.firstOrNull { !it.time.isBefore(hour) }
+        val summary =
+            buildList {
+                add(
+                    localizedContext.getString(
+                        R.string.notification_feels,
+                        WeatherFormat.temperature(localizedContext, current.feelsLikeC, settings.temperatureUnit),
+                    ),
+                )
+                currentHour?.precipProbabilityPercent?.takeIf { it > 0 }?.let { probability ->
+                    add(localizedContext.getString(R.string.notification_precip, probability))
+                }
+                add(
+                    localizedContext.getString(
+                        R.string.notification_wind,
+                        WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit),
+                    ),
+                )
+            }.joinToString(" · ")
         ensureChannel(localizedContext)
         val launchIntent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -72,9 +85,10 @@ object NotificationUpdater {
         val notification =
             NotificationCompat
                 .Builder(localizedContext, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_weather)
+                .setSmallIcon(notificationIcon(current.condition, current.isDay))
                 .setContentTitle(title)
-                .setContentText(body)
+                .setContentText(summary)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(summary))
                 .setContentIntent(pendingIntent)
                 .addAction(0, localizedContext.getString(R.string.notification_open), pendingIntent)
                 .setOngoing(true)
@@ -110,6 +124,39 @@ object NotificationUpdater {
             }
         manager.createNotificationChannel(channel)
     }
+
+    private fun notificationIcon(
+        condition: WeatherCondition,
+        isDay: Boolean,
+    ): Int =
+        when (condition) {
+            WeatherCondition.CLEAR, WeatherCondition.MAINLY_CLEAR -> {
+                if (isDay) R.drawable.ic_stat_clear else R.drawable.ic_stat_night
+            }
+
+            WeatherCondition.PARTLY_CLOUDY -> {
+                if (isDay) R.drawable.ic_stat_weather else R.drawable.ic_stat_night
+            }
+
+            WeatherCondition.DRIZZLE, WeatherCondition.FREEZING_DRIZZLE,
+            WeatherCondition.RAIN, WeatherCondition.FREEZING_RAIN,
+            WeatherCondition.RAIN_SHOWERS,
+            -> {
+                R.drawable.ic_stat_rain
+            }
+
+            WeatherCondition.SNOW, WeatherCondition.SNOW_SHOWERS -> {
+                R.drawable.ic_stat_snow
+            }
+
+            WeatherCondition.THUNDERSTORM -> {
+                R.drawable.ic_stat_thunder
+            }
+
+            WeatherCondition.OVERCAST, WeatherCondition.FOG, WeatherCondition.UNKNOWN -> {
+                R.drawable.ic_stat_weather
+            }
+        }
 
     private fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

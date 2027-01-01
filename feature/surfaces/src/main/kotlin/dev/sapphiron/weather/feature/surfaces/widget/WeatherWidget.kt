@@ -84,7 +84,7 @@ private fun WidgetContent(
     val background =
         GlanceModifier
             .fillMaxSize()
-            .background(ColorProvider(Color(0xFFEAF3FA)))
+            .background(ColorProvider(Color(0xFFEEF1F9)))
             .padding(12.dp)
             .clickable(actionStartActivity(ComponentName(context.packageName, "dev.sapphiron.weather.MainActivity")))
     if (snapshot == null) {
@@ -95,7 +95,7 @@ private fun WidgetContent(
         ) {
             Text(
                 text = context.getString(R.string.widget_no_data),
-                style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 13.sp),
+                style = TextStyle(color = ColorProvider(Color(0xFF1C2233)), fontSize = 13.sp),
             )
         }
         return
@@ -116,18 +116,18 @@ private fun WidgetContent(
                 text = "${emoji(current.condition)} $temperature",
                 style =
                     TextStyle(
-                        color = ColorProvider(Color(0xFF1B2B3A)),
+                        color = ColorProvider(Color(0xFF1C2233)),
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                     ),
             )
             Text(
                 text = condition,
-                style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 13.sp),
+                style = TextStyle(color = ColorProvider(Color(0xFF1C2233)), fontSize = 13.sp),
             )
             Text(
                 text = "$feels · $updated",
-                style = TextStyle(color = ColorProvider(Color(0xFF4A5A6A)), fontSize = 11.sp),
+                style = TextStyle(color = ColorProvider(Color(0xFF56607A)), fontSize = 11.sp),
             )
         }
     } else {
@@ -144,18 +144,18 @@ private fun WidgetContent(
                     text = "${emoji(current.condition)} $temperature",
                     style =
                         TextStyle(
-                            color = ColorProvider(Color(0xFF1B2B3A)),
+                            color = ColorProvider(Color(0xFF1C2233)),
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold,
                         ),
                 )
                 Text(
                     text = condition,
-                    style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 13.sp),
+                    style = TextStyle(color = ColorProvider(Color(0xFF1C2233)), fontSize = 13.sp),
                 )
                 Text(
                     text = "$feels · $updated",
-                    style = TextStyle(color = ColorProvider(Color(0xFF4A5A6A)), fontSize = 11.sp),
+                    style = TextStyle(color = ColorProvider(Color(0xFF56607A)), fontSize = 11.sp),
                 )
                 snapshot.daily.firstOrNull()?.let { day ->
                     val range =
@@ -168,7 +168,7 @@ private fun WidgetContent(
                     val probability = day.precipProbabilityMax?.let { " · $it%" }.orEmpty()
                     Text(
                         text = "$range$probability",
-                        style = TextStyle(color = ColorProvider(Color(0xFF4A5A6A)), fontSize = 11.sp),
+                        style = TextStyle(color = ColorProvider(Color(0xFF56607A)), fontSize = 11.sp),
                     )
                 }
             }
@@ -188,7 +188,7 @@ private fun WidgetContent(
                             )
                         Text(
                             text = "${WeatherFormat.time(hour.time, zone)}  $temperature",
-                            style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 12.sp),
+                            style = TextStyle(color = ColorProvider(Color(0xFF1C2233)), fontSize = 12.sp),
                         )
                     }
                 Text(
@@ -199,7 +199,7 @@ private fun WidgetContent(
                             .clickable(actionRunCallback<RefreshAction>()),
                     style =
                         TextStyle(
-                            color = ColorProvider(Color(0xFF2E6FAD)),
+                            color = ColorProvider(Color(0xFF3A4E8C)),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         ),

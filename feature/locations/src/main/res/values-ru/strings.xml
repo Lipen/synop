@@ -1,19 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Места</string>
-    <string name="locations_subtitle">Активное место, сохранённые места и поиск</string>
-    <string name="active_location_title">Активная локация</string>
-    <string name="location_mode_device">Геолокация устройства</string>
-    <string name="location_mode_fixed">Фиксированное место</string>
-    <string name="active_badge">Активно</string>
-    <string name="refresh_my_location">Обновить местоположение</string>
+    <string name="my_location">Моё местоположение</string>
+    <string name="active_now">Используется</string>
+    <string name="refresh_coordinates">Обновить координаты</string>
     <string name="locating">Определяем…</string>
     <string name="saved_places_title">Сохранённые места</string>
     <string name="search_hint">Город или координаты</string>
     <string name="clear_search">Очистить поиск</string>
-    <string name="coordinates_hint">Широта долгота, например 60 30 или 59.94N 30.31E</string>
-    <string name="coordinates_parsed">Распознано: широта %1$.4f°, долгота %2$.4f°</string>
-    <string name="coordinates_error_incomplete">Введите обе координаты: широту и долготу. Например, 60 30.</string>
+    <string name="coordinates_parsed">Координаты: %1$.4f°, %2$.4f°</string>
+    <string name="coordinates_error_incomplete">Введите обе координаты: широту и долготу. Например 60 30.</string>
     <string name="coordinates_error_invalid_format">Не удалось разобрать координаты. Примеры: 60 30, -33.87 151.21, 59.94N 30.31E, 59°56′19″N 30°18′50″E.</string>
     <string name="coordinates_error_latitude">Широта должна быть от -90 до 90.</string>
     <string name="coordinates_error_longitude">Долгота должна быть от -180 до 180.</string>
@@ -21,10 +17,7 @@
     <string name="coordinates_error_same_axis">Нужны обе оси: N/S для широты и E/W для долготы.</string>
     <string name="geocoding_attribution">Поиск городов: Open-Meteo. Координаты: OpenStreetMap.</string>
     <string name="searching">Ищем…</string>
-    <string name="use_my_location">Моё местоположение</string>
-    <string name="my_location">Моё местоположение</string>
-    <string name="primary_location">Основное</string>
-    <string name="make_primary">Сделать основным</string>
+    <string name="use_my_location">Определить местоположение</string>
     <string name="delete_location">Удалить</string>
     <string name="location_permission_denied">Нет разрешения на геолокацию</string>
     <string name="location_permission_settings">Открыть настройки</string>

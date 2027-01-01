@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="locations_title">Locations</string>
-    <string name="locations_subtitle">Active place, saved locations and search</string>
-    <string name="active_location_title">Active location</string>
-    <string name="location_mode_device">Device location</string>
-    <string name="location_mode_fixed">Fixed place</string>
-    <string name="active_badge">Active</string>
-    <string name="refresh_my_location">Refresh device location</string>
+    <string name="locations_title">Places</string>
+    <string name="my_location">My location</string>
+    <string name="active_now">In use</string>
+    <string name="refresh_coordinates">Refresh coordinates</string>
     <string name="locating">Locating…</string>
     <string name="saved_places_title">Saved places</string>
     <string name="search_hint">City or coordinates</string>
     <string name="clear_search">Clear search</string>
-    <string name="coordinates_hint">Latitude longitude, e.g. 60 30 or 59.94N 30.31E</string>
-    <string name="coordinates_parsed">Parsed: latitude %1$.4f°, longitude %2$.4f°</string>
+    <string name="coordinates_parsed">Coordinates: %1$.4f°, %2$.4f°</string>
     <string name="coordinates_error_incomplete">Enter both coordinates: latitude and longitude. Example: 60 30.</string>
     <string name="coordinates_error_invalid_format">Could not parse coordinates. Examples: 60 30, -33.87 151.21, 59.94N 30.31E, 59°56′19″N 30°18′50″E.</string>
     <string name="coordinates_error_latitude">Latitude must be between -90 and 90.</string>
@@ -22,9 +18,6 @@
     <string name="geocoding_attribution">City search by Open-Meteo. Coordinates by OpenStreetMap.</string>
     <string name="searching">Searching…</string>
     <string name="use_my_location">Use my location</string>
-    <string name="my_location">Current location</string>
-    <string name="primary_location">Primary</string>
-    <string name="make_primary">Make primary</string>
     <string name="delete_location">Delete</string>
     <string name="location_permission_denied">Location permission denied</string>
     <string name="location_permission_settings">Open settings</string>
