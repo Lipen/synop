@@ -4,6 +4,7 @@
     <string name="locations_subtitle">Сохранённые места и поиск</string>
     <string name="saved_places_title">Сохранённые места</string>
     <string name="search_hint">Город или координаты</string>
+    <string name="clear_search">Очистить поиск</string>
     <string name="coordinates_hint">Широта долгота, например 60 30 или 59.94N 30.31E</string>
     <string name="coordinates_parsed">Распознано: широта %1$.4f°, долгота %2$.4f°</string>
     <string name="coordinates_error_incomplete">Введите обе координаты: широту и долготу. Например, 60 30.</string>

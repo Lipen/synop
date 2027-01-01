@@ -4,6 +4,7 @@
     <string name="locations_subtitle">Saved places and search</string>
     <string name="saved_places_title">Saved places</string>
     <string name="search_hint">City or coordinates</string>
+    <string name="clear_search">Clear search</string>
     <string name="coordinates_hint">Latitude longitude, e.g. 60 30 or 59.94N 30.31E</string>
     <string name="coordinates_parsed">Parsed: latitude %1$.4f°, longitude %2$.4f°</string>
     <string name="coordinates_error_incomplete">Enter both coordinates: latitude and longitude. Example: 60 30.</string>

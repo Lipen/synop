@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -38,8 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,6 +64,7 @@ fun LocationsRoute(viewModel: LocationsViewModel = koinViewModel()) {
     LocationsScreen(
         state = state,
         onQueryChange = viewModel::onQueryChange,
+        onClearSearch = viewModel::clearSearch,
         onAddSearchResult = viewModel::addSearchResult,
         onAddCurrentLocation = viewModel::addCurrentLocation,
         onSetPrimary = viewModel::setPrimary,
@@ -69,6 +76,7 @@ fun LocationsRoute(viewModel: LocationsViewModel = koinViewModel()) {
 fun LocationsScreen(
     state: LocationsUiState,
     onQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
     onAddSearchResult: (LocationSearchResult) -> Unit,
     onAddCurrentLocation: (Double, Double) -> Unit,
     onSetPrimary: (Location) -> Unit,
@@ -179,6 +187,40 @@ fun LocationsScreen(
             shape = RoundedCornerShape(20.dp),
             label = { Text(stringResource(R.string.search_hint)) },
             supportingText = { Text(stringResource(R.string.coordinates_hint)) },
+            trailingIcon =
+                if (state.query.isNotEmpty()) {
+                    {
+                        val clearColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        val clearDescription = stringResource(R.string.clear_search)
+                        IconButton(
+                            onClick = onClearSearch,
+                            modifier =
+                                Modifier.semantics {
+                                    contentDescription = clearDescription
+                                },
+                        ) {
+                            Canvas(modifier = Modifier.size(18.dp)) {
+                                val strokeWidth = 2.dp.toPx()
+                                drawLine(
+                                    color = clearColor,
+                                    start = Offset(size.width * 0.25f, size.height * 0.25f),
+                                    end = Offset(size.width * 0.75f, size.height * 0.75f),
+                                    strokeWidth = strokeWidth,
+                                    cap = StrokeCap.Round,
+                                )
+                                drawLine(
+                                    color = clearColor,
+                                    start = Offset(size.width * 0.75f, size.height * 0.25f),
+                                    end = Offset(size.width * 0.25f, size.height * 0.75f),
+                                    strokeWidth = strokeWidth,
+                                    cap = StrokeCap.Round,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    null
+                },
         )
         CoordinateFeedback(state.coordinateInput)
         if (state.isSearching) {

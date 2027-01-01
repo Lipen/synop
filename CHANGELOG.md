@@ -27,3 +27,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Monotone cubic smoothing for the temperature curve, one-decimal axis labels, and Today/Tomorrow/weekday labels in the hourly strip and on the chart axis.
 - Expandable daily forecast rows with animated details, weekly temperature-range bars, explicit precipitation probability and daily amount explanation, and wind/gust details.
 - Dashed vertical midnight separators on the hourly chart and a discoverability hint above the expandable daily forecast.
+- Cross-screen navigation improvements: location title opens Locations, Back from a secondary tab returns to Weather, Back collapses an expanded day, and per-tab state is preserved.
+- Clear-search action, duplicate-place reuse when adding search results, and a Retry action on the weather error banner.

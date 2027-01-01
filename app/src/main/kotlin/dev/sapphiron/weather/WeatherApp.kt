@@ -1,5 +1,6 @@
 package dev.sapphiron.weather
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -58,6 +60,11 @@ fun WeatherApp() {
                     ),
             ) { mutableStateListOf(AppTab.Weather) }
         val current = backStack.lastOrNull() ?: AppTab.Weather
+        val tabStateHolder = rememberSaveableStateHolder()
+        BackHandler(enabled = current != AppTab.Weather) {
+            backStack.clear()
+            backStack.add(AppTab.Weather)
+        }
         Scaffold(
             bottomBar = {
                 NavigationBar {
@@ -90,10 +97,25 @@ fun WeatherApp() {
                     },
                     entryProvider = { key ->
                         NavEntry(key) {
-                            when (key) {
-                                AppTab.Weather -> WeatherRoute()
-                                AppTab.Locations -> LocationsRoute()
-                                AppTab.Settings -> SettingsRoute()
+                            tabStateHolder.SaveableStateProvider(key.name) {
+                                when (key) {
+                                    AppTab.Weather -> {
+                                        WeatherRoute(
+                                            onOpenLocations = {
+                                                backStack.clear()
+                                                backStack.add(AppTab.Locations)
+                                            },
+                                        )
+                                    }
+
+                                    AppTab.Locations -> {
+                                        LocationsRoute()
+                                    }
+
+                                    AppTab.Settings -> {
+                                        SettingsRoute()
+                                    }
+                                }
                             }
                         }
                     },

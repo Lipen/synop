@@ -1,5 +1,6 @@
 package dev.sapphiron.weather.feature.weather
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -113,9 +114,12 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 @Composable
-fun WeatherRoute(viewModel: WeatherViewModel = koinViewModel()) {
+fun WeatherRoute(
+    onOpenLocations: () -> Unit = {},
+    viewModel: WeatherViewModel = koinViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    WeatherScreen(state = state, onRefresh = viewModel::refresh)
+    WeatherScreen(state = state, onRefresh = viewModel::refresh, onOpenLocations = onOpenLocations)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +127,7 @@ fun WeatherRoute(viewModel: WeatherViewModel = koinViewModel()) {
 fun WeatherScreen(
     state: WeatherUiState,
     onRefresh: () -> Unit,
+    onOpenLocations: () -> Unit = {},
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -174,6 +179,7 @@ fun WeatherScreen(
                         WeatherContent(
                             state = state,
                             onRefresh = onRefresh,
+                            onOpenLocations = onOpenLocations,
                             darkTheme = darkTheme,
                         )
                     }
@@ -365,6 +371,7 @@ private fun ErrorContent(onRetry: () -> Unit) {
 private fun WeatherContent(
     state: WeatherUiState,
     onRefresh: () -> Unit,
+    onOpenLocations: () -> Unit,
     darkTheme: Boolean,
 ) {
     val context = LocalContext.current
@@ -410,16 +417,39 @@ private fun WeatherContent(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
-                    text =
-                        if (state.location?.id == "current") {
-                            stringResource(R.string.current_location)
-                        } else {
-                            state.location?.name ?: stringResource(R.string.error_title)
-                        },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
+                Row(
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(role = Role.Button, onClick = onOpenLocations),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text =
+                            if (state.location?.id == "current") {
+                                stringResource(R.string.current_location)
+                            } else {
+                                state.location?.name ?: stringResource(R.string.error_title)
+                            },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    Canvas(modifier = Modifier.size(18.dp)) {
+                        val chevron =
+                            Path().apply {
+                                moveTo(size.width * 0.34f, size.height * 0.24f)
+                                lineTo(size.width * 0.66f, size.height * 0.5f)
+                                lineTo(size.width * 0.34f, size.height * 0.76f)
+                            }
+                        drawPath(
+                            path = chevron,
+                            color = chevronColor,
+                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                        )
+                    }
+                }
                 Text(
                     text = WeatherFormat.updatedAt(context, snapshot.fetchedAt, zone),
                     style = MaterialTheme.typography.bodySmall,
@@ -460,6 +490,8 @@ private fun WeatherContent(
                 text = stringResource(R.string.error_body),
                 container = MaterialTheme.colorScheme.errorContainer,
                 content = MaterialTheme.colorScheme.onErrorContainer,
+                actionLabel = stringResource(R.string.retry),
+                onAction = onRefresh,
             )
         }
         if (state.freshness == Freshness.STALE || state.freshness == Freshness.OLD) {
@@ -665,6 +697,8 @@ private fun Banner(
     text: String,
     container: Color,
     content: Color,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -672,11 +706,26 @@ private fun Banner(
         contentColor = content,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = text,
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (actionLabel != null && onAction != null) {
+                TextButton(onClick = onAction) {
+                    Text(
+                        text = actionLabel,
+                        color = content,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1484,6 +1533,9 @@ private fun DailyForecastCard(
 ) {
     val context = LocalContext.current
     var expandedDate by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = expandedDate != null) {
+        expandedDate = null
+    }
     val weekMin = days.minOfOrNull { it.tempMinC } ?: 0.0
     val weekMax = days.maxOfOrNull { it.tempMaxC } ?: 0.0
 

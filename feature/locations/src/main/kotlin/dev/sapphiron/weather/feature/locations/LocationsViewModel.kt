@@ -116,10 +116,24 @@ class LocationsViewModel(
 
     fun addSearchResult(result: LocationSearchResult) {
         viewModelScope.launch {
+            val id = "geo-${result.id ?: "${result.latitude}-${result.longitude}"}"
+            val existing =
+                uiState.value.locations.firstOrNull { location ->
+                    location.id == id ||
+                        (
+                            kotlin.math.abs(location.latitude - result.latitude) < 1e-4 &&
+                                kotlin.math.abs(location.longitude - result.longitude) < 1e-4
+                        )
+                }
+            if (existing != null) {
+                locationsRepository.setPrimary(existing.id)
+                clearSearch()
+                return@launch
+            }
             val nextOrder = (uiState.value.locations.maxOfOrNull { it.sortOrder } ?: -1) + 1
             val location =
                 Location(
-                    id = "geo-${result.id ?: "${result.latitude}-${result.longitude}"}",
+                    id = id,
                     name = result.name,
                     country = result.country,
                     admin1 = result.admin1,
