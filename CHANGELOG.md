@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Selecting a search result now dismisses the keyboard; permanent location permission denial shows an «Open settings» action and the location button opens app settings instead of relaunching a blocked permission request.
 - TalkBack descriptions for hourly and day charts include the selected time and values; header location names ellipsize at 200% font scale and bottom navigation labels stay on one line.
 - Hero temperature chip no longer shows a duplicated range like `4…4 °C` when rounded daily min and max match.
-- Renamed the product to Synop / «Синоп» with a custom isobar launcher icon, linear tab icons, a unified teal/copper palette and atmospheric background gradients.
+- Renamed the product to Synop / «Синоп» with a custom sun launcher icon, linear tab icons, a unified indigo/copper palette and atmospheric background gradients.
 - Pre-1.0 versioning (`0.5.0-dev` locally, `v0.x.y` tags), optional release signing via environment secrets, GitHub Actions CI with debug APK artifact and a tagged GitHub Release workflow publishing the APK and checksum.
 - Public `docs/RELEASE.md` release process and screenshots in the README.
 - New indigo/copper palette and blue atmospheric gradients replace the teal scheme; launcher background and widget colors follow the same palette.
