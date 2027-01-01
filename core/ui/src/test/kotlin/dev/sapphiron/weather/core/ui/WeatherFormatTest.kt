@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
 
@@ -67,6 +68,19 @@ class WeatherFormatTest {
             "Updated at\u00A018:36 (3d ago)",
             WeatherFormat.updatedAt(english, base, ZoneOffset.UTC, base.plusSeconds(3 * 86_400)),
         )
+    }
+
+    @Test
+    fun dayLabelNamesYesterdayTodayAndTomorrow() {
+        val app = RuntimeEnvironment.getApplication()
+        val russian = app.withLocale(Locale.forLanguageTag("ru"))
+        val english = app.withLocale(Locale.forLanguageTag("en"))
+        val today = LocalDate.of(2027, 1, 2)
+
+        assertEquals("Вчера", WeatherFormat.dayLabel(russian, today.minusDays(1), today, ZoneOffset.UTC))
+        assertEquals("Сегодня", WeatherFormat.dayLabel(russian, today, today, ZoneOffset.UTC))
+        assertEquals("Завтра", WeatherFormat.dayLabel(russian, today.plusDays(1), today, ZoneOffset.UTC))
+        assertEquals("Yesterday", WeatherFormat.dayLabel(english, today.minusDays(1), today, ZoneOffset.UTC))
     }
 
     private fun Context.withLocale(locale: Locale): Context {

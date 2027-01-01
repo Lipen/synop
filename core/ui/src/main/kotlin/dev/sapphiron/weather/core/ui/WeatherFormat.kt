@@ -255,6 +255,10 @@ object WeatherFormat {
         fullWeekday: Boolean = false,
     ): String =
         when (date) {
+            today.minusDays(1) -> {
+                context.getString(R.string.yesterday)
+            }
+
             today -> {
                 context.getString(R.string.today)
             }

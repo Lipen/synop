@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Device location lookup times out after four seconds with a last-known fallback, and a permanently denied permission opens the app settings instead of failing silently.
 - Deleting the active saved place always leaves an active place; the remaining place is chosen once in the repository.
 - Daily range, chart axes and units avoid `max`/`min` jargon and decimal clutter (`5°`, `86%…91%`, `6.4 m/s`).
+- The chart's history segment shows `Yesterday` / `Вчера` instead of the weekday name.
 
 ### Security
 
