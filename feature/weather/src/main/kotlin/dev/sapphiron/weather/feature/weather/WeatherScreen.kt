@@ -79,7 +79,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
@@ -106,6 +105,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1474,7 +1474,7 @@ private fun PrecipitationAxis(
 }
 
 @Composable
-private fun ChartAxisRow(
+internal fun ChartAxisRow(
     labels: List<String>,
     selectedFraction: Float,
     selectedLabel: String,
@@ -1484,25 +1484,18 @@ private fun ChartAxisRow(
     Layout(
         modifier = modifier,
         content = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                labels.forEach { label ->
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
+            labels.forEach { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
             Surface(
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.alpha(if (selectedVisible) 1f else 0f),
             ) {
                 Text(
                     text = selectedLabel,
@@ -1514,23 +1507,36 @@ private fun ChartAxisRow(
             }
         },
     ) { measurables, constraints ->
-        val labelsRow =
-            measurables.first().measure(
-                constraints.copy(
-                    minWidth = constraints.maxWidth,
-                    maxWidth = constraints.maxWidth,
-                ),
-            )
-        val selectedChip = measurables.last().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val labelPlaceables = measurables.dropLast(1).map { it.measure(Constraints()) }
+        val selectedChip = measurables.last().measure(Constraints())
         val width = constraints.maxWidth
-        val height = maxOf(labelsRow.height, selectedChip.height)
+        val height = maxOf(labelPlaceables.maxOfOrNull { it.height } ?: 0, selectedChip.height)
+        val labelXs =
+            labelPlaceables.indices.map { index ->
+                if (labelPlaceables.lastIndex == 0) {
+                    0
+                } else {
+                    ((width - labelPlaceables[index].width) * index / labelPlaceables.lastIndex).toInt()
+                }
+            }
+        val chipX =
+            (width * selectedFraction - selectedChip.width / 2f)
+                .roundToInt()
+                .coerceIn(0, (width - selectedChip.width).coerceAtLeast(0))
+        val gap = 4.dp.roundToPx()
         layout(width, height) {
-            labelsRow.placeRelative(0, (height - labelsRow.height) / 2)
-            val x =
-                (width * selectedFraction - selectedChip.width / 2f)
-                    .roundToInt()
-                    .coerceIn(0, (width - selectedChip.width).coerceAtLeast(0))
-            selectedChip.placeRelative(x, (height - selectedChip.height) / 2)
+            labelPlaceables.forEachIndexed { index, label ->
+                val overlapsChip =
+                    selectedVisible &&
+                        labelXs[index] < chipX + selectedChip.width + gap &&
+                        labelXs[index] + label.width > chipX - gap
+                if (!overlapsChip) {
+                    label.placeRelative(labelXs[index], (height - label.height) / 2)
+                }
+            }
+            if (selectedVisible) {
+                selectedChip.placeRelative(chipX, (height - selectedChip.height) / 2)
+            }
         }
     }
 }

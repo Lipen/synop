@@ -713,10 +713,6 @@ private fun DayChartCard(
             color = MaterialTheme.colorScheme.inverseOnSurface,
             fontWeight = FontWeight.Bold,
         )
-    val markerTimeStyle =
-        MaterialTheme.typography.labelSmall.copy(
-            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.78f),
-        )
     val textMeasurer = rememberTextMeasurer()
     val safeSelected = selectedIndex.coerceIn(0, points.lastIndex)
     val selectedPoint = points[safeSelected]
@@ -725,14 +721,6 @@ private fun DayChartCard(
             textMeasurer.measure(
                 text = AnnotatedString(selectedPoint.valueLabel),
                 style = markerValueStyle,
-                maxLines = 1,
-            )
-        }
-    val markerTimeLayout =
-        remember(selectedPoint.timeLabel, markerTimeStyle, textMeasurer) {
-            textMeasurer.measure(
-                text = AnnotatedString(selectedPoint.timeLabel),
-                style = markerTimeStyle,
                 maxLines = 1,
             )
         }
@@ -920,15 +908,8 @@ private fun DayChartCard(
                     }
                     val horizontalPadding = 5.dp.toPx()
                     val verticalPadding = 2.dp.toPx()
-                    val lineGap = 1.dp.toPx()
-                    val bubbleWidth =
-                        maxOf(markerValueLayout.size.width, markerTimeLayout.size.width) +
-                            2f * horizontalPadding
-                    val bubbleHeight =
-                        markerValueLayout.size.height +
-                            markerTimeLayout.size.height +
-                            2f * verticalPadding +
-                            lineGap
+                    val bubbleWidth = markerValueLayout.size.width + 2f * horizontalPadding
+                    val bubbleHeight = markerValueLayout.size.height + 2f * verticalPadding
                     val bubbleMargin = 2.dp.toPx()
                     val bubbleLeft =
                         (selectedX - bubbleWidth / 2f).coerceIn(
@@ -958,31 +939,18 @@ private fun DayChartCard(
                         textLayoutResult = markerValueLayout,
                         topLeft = Offset(bubbleLeft + horizontalPadding, bubbleTop + verticalPadding),
                     )
-                    drawText(
-                        textLayoutResult = markerTimeLayout,
-                        topLeft =
-                            Offset(
-                                bubbleLeft + horizontalPadding,
-                                bubbleTop + verticalPadding + markerValueLayout.size.height + lineGap,
-                            ),
-                    )
                 }
             }
-            Row(
+            ChartAxisRow(
+                labels = listOf(0, 6, 12, 18, 24).map { hour -> WeatherFormat.hourShort(context, hour) },
+                selectedFraction = selectedPoint.fraction,
+                selectedLabel = selectedPoint.timeLabel,
+                selectedVisible = true,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(start = 52.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                listOf(0, 6, 12, 18, 24).forEach { hour ->
-                    Text(
-                        text = WeatherFormat.hourShort(context, hour),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            )
         }
     }
 }
