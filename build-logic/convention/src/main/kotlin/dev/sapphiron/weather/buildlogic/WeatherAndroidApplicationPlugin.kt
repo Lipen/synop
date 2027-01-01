@@ -24,8 +24,8 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                     applicationId = "dev.sapphiron.weather"
                     minSdk = 29
                     targetSdk = 37
-                    versionCode = 1
-                    versionName = "0.1.0"
+                    versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull() ?: 5
+                    versionName = providers.environmentVariable("VERSION_NAME").orNull?.takeIf { it.isNotBlank() } ?: "0.5.0-dev"
                 }
                 buildFeatures { compose = true }
                 compileOptions {
@@ -38,6 +38,26 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                     checkTestSources = false
                     disable += setOf("GradleDependency", "NewerVersionAvailable")
                 }
+                val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
+                val releaseStorePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                val releaseKeyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                val releaseKeyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+                val hasReleaseSigning =
+                    !releaseKeystorePath.isNullOrBlank() &&
+                        !releaseStorePassword.isNullOrBlank() &&
+                        !releaseKeyAlias.isNullOrBlank() &&
+                        !releaseKeyPassword.isNullOrBlank() &&
+                        file(releaseKeystorePath).exists()
+                signingConfigs {
+                    if (hasReleaseSigning) {
+                        create("release") {
+                            storeFile = file(releaseKeystorePath!!)
+                            storePassword = releaseStorePassword
+                            keyAlias = releaseKeyAlias
+                            keyPassword = releaseKeyPassword
+                        }
+                    }
+                }
                 buildTypes {
                     release {
                         isMinifyEnabled = true
@@ -46,6 +66,9 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                             getDefaultProguardFile("proguard-android-optimize.txt"),
                             "proguard-rules.pro",
                         )
+                        signingConfig =
+                            signingConfigs.findByName("release")
+                                ?: signingConfigs.getByName("debug")
                     }
                 }
             }

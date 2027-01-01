@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -18,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,12 +37,12 @@ import org.koin.core.context.GlobalContext
 
 private enum class AppTab(
     val labelRes: Int,
-    val symbol: String,
+    val iconRes: Int,
 ) {
-    Weather(R.string.tab_weather, "☀"),
-    Days(R.string.tab_days, "📊"),
-    Locations(R.string.tab_locations, "📍"),
-    Settings(R.string.tab_settings, "⚙"),
+    Weather(R.string.tab_weather, R.drawable.ic_tab_weather),
+    Days(R.string.tab_days, R.drawable.ic_tab_days),
+    Locations(R.string.tab_locations, R.drawable.ic_tab_places),
+    Settings(R.string.tab_settings, R.drawable.ic_tab_settings),
 }
 
 @Composable
@@ -78,7 +80,12 @@ fun WeatherApp() {
                                 backStack.clear()
                                 backStack.add(tab)
                             },
-                            icon = { Text(tab.symbol) },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(tab.iconRes),
+                                    contentDescription = null,
+                                )
+                            },
                             label = {
                                 Text(
                                     text = stringResource(tab.labelRes),

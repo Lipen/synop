@@ -573,9 +573,9 @@ private fun HeroCard(
     val context = LocalContext.current
     val containerColor =
         if (darkTheme) {
-            Color(0xFF0C1D30).copy(alpha = 0.58f)
+            Color(0xFF0A2120).copy(alpha = 0.62f)
         } else {
-            Color.White.copy(alpha = 0.42f)
+            Color.White.copy(alpha = 0.48f)
         }
     val borderColor = Color.White.copy(alpha = if (darkTheme) 0.14f else 0.62f)
 
@@ -2484,78 +2484,78 @@ internal fun weatherBackgroundBrush(
             when (condition) {
                 WeatherCondition.CLEAR, WeatherCondition.MAINLY_CLEAR -> {
                     if (isDay) {
-                        listOf(Color(0xFF0D3B66), Color(0xFF1B5888), background)
+                        listOf(Color(0xFF0E3B3B), Color(0xFF1B5350), background)
                     } else {
-                        listOf(Color(0xFF08111F), Color(0xFF142B45), background)
+                        listOf(Color(0xFF0A1A20), Color(0xFF143039), background)
                     }
                 }
 
                 WeatherCondition.PARTLY_CLOUDY -> {
-                    listOf(Color(0xFF123A5C), Color(0xFF1B517C), background)
+                    listOf(Color(0xFF123D3F), Color(0xFF1D4F4A), background)
                 }
 
                 WeatherCondition.OVERCAST, WeatherCondition.UNKNOWN, WeatherCondition.FOG -> {
-                    listOf(Color(0xFF1B2836), Color(0xFF26394B), background)
+                    listOf(Color(0xFF1C2728), Color(0xFF2A3A38), background)
                 }
 
                 WeatherCondition.DRIZZLE, WeatherCondition.FREEZING_DRIZZLE,
                 WeatherCondition.RAIN, WeatherCondition.FREEZING_RAIN,
                 WeatherCondition.RAIN_SHOWERS,
                 -> {
-                    listOf(Color(0xFF132A3D), Color(0xFF1D3F58), background)
+                    listOf(Color(0xFF122D34), Color(0xFF1E4249), background)
                 }
 
                 WeatherCondition.SNOW, WeatherCondition.SNOW_SHOWERS -> {
-                    listOf(Color(0xFF1A2D42), Color(0xFF2A4760), background)
+                    listOf(Color(0xFF1A2E35), Color(0xFF2C4650), background)
                 }
 
                 WeatherCondition.THUNDERSTORM -> {
-                    listOf(Color(0xFF1A1D2C), Color(0xFF2E3247), background)
+                    listOf(Color(0xFF1C2130), Color(0xFF30384A), background)
                 }
 
                 null -> {
-                    listOf(Color(0xFF1B2836), Color(0xFF26394B), background)
+                    listOf(Color(0xFF1C2728), Color(0xFF2A3A38), background)
                 }
             }
         } else {
             when (condition) {
                 WeatherCondition.CLEAR, WeatherCondition.MAINLY_CLEAR -> {
                     if (isDay) {
-                        listOf(Color(0xFF4C9EEB), Color(0xFFB2DAFF), background)
+                        listOf(Color(0xFF3F8580), Color(0xFFB2D8D0), background)
                     } else {
-                        listOf(Color(0xFF5C7CA8), Color(0xFFB7CCE3), background)
+                        listOf(Color(0xFF4F7180), Color(0xFFB7CDD1), background)
                     }
                 }
 
                 WeatherCondition.PARTLY_CLOUDY -> {
                     if (isDay) {
-                        listOf(Color(0xFF5FA8E8), Color(0xFFC0DDF5), background)
+                        listOf(Color(0xFF4F918D), Color(0xFFBEDCD7), background)
                     } else {
-                        listOf(Color(0xFF5C7CA8), Color(0xFFB7CCE3), background)
+                        listOf(Color(0xFF4F7180), Color(0xFFB7CDD1), background)
                     }
                 }
 
                 WeatherCondition.OVERCAST, WeatherCondition.UNKNOWN, WeatherCondition.FOG -> {
-                    listOf(Color(0xFF6F879D), Color(0xFFC2D1DF), background)
+                    listOf(Color(0xFF718586), Color(0xFFC4D0CE), background)
                 }
 
                 WeatherCondition.DRIZZLE, WeatherCondition.FREEZING_DRIZZLE,
                 WeatherCondition.RAIN, WeatherCondition.FREEZING_RAIN,
                 WeatherCondition.RAIN_SHOWERS,
                 -> {
-                    listOf(Color(0xFF4F7593), Color(0xFFA6BED3), background)
+                    listOf(Color(0xFF557B84), Color(0xFFB4CCD0), background)
                 }
 
                 WeatherCondition.SNOW, WeatherCondition.SNOW_SHOWERS -> {
-                    listOf(Color(0xFF7F9FBF), Color(0xFFD4E3F1), background)
+                    listOf(Color(0xFF718A98), Color(0xFFC9D9E0), background)
                 }
 
                 WeatherCondition.THUNDERSTORM -> {
-                    listOf(Color(0xFF4B5268), Color(0xFF9AA4BC), background)
+                    listOf(Color(0xFF454A5E), Color(0xFFAEB5C6), background)
                 }
 
                 null -> {
-                    listOf(Color(0xFF6F879D), Color(0xFFC2D1DF), background)
+                    listOf(Color(0xFF718586), Color(0xFFC4D0CE), background)
                 }
             }
         }
