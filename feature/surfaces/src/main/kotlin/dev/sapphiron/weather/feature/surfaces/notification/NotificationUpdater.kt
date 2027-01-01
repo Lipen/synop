@@ -8,11 +8,19 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.os.Build
+import android.text.Html
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.IconCompat
 import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.model.WeatherCondition
@@ -106,34 +114,34 @@ object NotificationUpdater {
                 setTextViewText(R.id.notification_expanded_condition, condition)
                 setTextViewText(
                     R.id.notification_expanded_feels,
-                    localizedContext.getString(R.string.notification_detail_feels, feelsLikeValue),
+                    detailText(localizedContext, R.string.notification_detail_feels, feelsLikeValue),
                 )
                 setTextViewText(
                     R.id.notification_expanded_wind,
-                    localizedContext.getString(R.string.notification_detail_wind, windWithDirection),
+                    detailText(localizedContext, R.string.notification_detail_wind, windWithDirection),
                 )
                 setTextViewText(
                     R.id.notification_expanded_gusts,
-                    localizedContext.getString(R.string.notification_detail_gusts, gusts),
+                    detailText(localizedContext, R.string.notification_detail_gusts, gusts),
                 )
                 setTextViewText(
                     R.id.notification_expanded_pressure,
-                    localizedContext.getString(R.string.notification_detail_pressure, pressure),
+                    detailText(localizedContext, R.string.notification_detail_pressure, pressure),
                 )
                 setTextViewText(
                     R.id.notification_expanded_humidity,
-                    localizedContext.getString(R.string.notification_detail_humidity, "${current.humidityPercent}%"),
+                    detailText(localizedContext, R.string.notification_detail_humidity, "${current.humidityPercent}%"),
                 )
                 setTextViewText(
                     R.id.notification_expanded_precip,
-                    localizedContext.getString(R.string.notification_detail_precip, precipitation),
+                    detailText(localizedContext, R.string.notification_detail_precip, precipitation),
                 )
                 setOnClickPendingIntent(R.id.notification_expanded_root, pendingIntent)
             }
         val notification =
             NotificationCompat
                 .Builder(localizedContext, CHANNEL_ID)
-                .setSmallIcon(icon)
+                .setSmallIcon(temperatureSmallIcon(temperature))
                 .setContentTitle(title)
                 .setContentText(summary)
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -152,6 +160,61 @@ object NotificationUpdater {
         } catch (e: SecurityException) {
             manager.cancel(NOTIFICATION_ID)
         }
+    }
+
+    private fun detailText(
+        context: Context,
+        stringRes: Int,
+        value: String,
+    ): CharSequence = Html.fromHtml(context.getString(stringRes, value), Html.FROM_HTML_MODE_LEGACY)
+
+    private fun temperatureSmallIcon(temperature: String): IconCompat {
+        val number = temperature.removePrefix("+").removeSuffix("°")
+        val degree = "°"
+        val size = 96
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        val paint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+        val degreeScale = 0.45f
+        val gap = size * 0.015f
+        val numberBounds = Rect()
+        val degreeBounds = Rect()
+        var numberSize = size * 1.25f
+        paint.textSize = numberSize
+        paint.getTextBounds(number, 0, number.length, numberBounds)
+        paint.textSize = numberSize * degreeScale
+        paint.getTextBounds(degree, 0, degree.length, degreeBounds)
+        val totalWidth = numberBounds.width() + gap + degreeBounds.width()
+        val scale =
+            minOf(
+                1f,
+                size * 0.94f / totalWidth.coerceAtLeast(1f),
+                size * 0.88f / numberBounds.height().coerceAtLeast(1),
+            )
+        numberSize *= scale
+        paint.textSize = numberSize
+        paint.getTextBounds(number, 0, number.length, numberBounds)
+        val numberWidth = numberBounds.width().toFloat()
+        val numberHeight = numberBounds.height().toFloat()
+        paint.textSize = numberSize * degreeScale
+        paint.getTextBounds(degree, 0, degree.length, degreeBounds)
+        val degreeWidth = degreeBounds.width().toFloat()
+        val startX = (size - (numberWidth + gap + degreeWidth)) / 2f
+        val numberTop = (size - numberHeight) / 2f
+        paint.textSize = numberSize
+        canvas.drawText(number, startX - numberBounds.left, numberTop - numberBounds.top, paint)
+        paint.textSize = numberSize * degreeScale
+        canvas.drawText(
+            degree,
+            startX + numberWidth + gap - degreeBounds.left,
+            numberTop - degreeBounds.top,
+            paint,
+        )
+        return IconCompat.createWithBitmap(bitmap)
     }
 
     fun createChannel(context: Context) {
