@@ -2,7 +2,14 @@
 <resources>
     <string name="locations_title">Locations</string>
     <string name="search_hint">City or coordinates</string>
-    <string name="coordinates_hint">Coordinates: longitude latitude, e.g. 30.31 59.94</string>
+    <string name="coordinates_hint">Latitude longitude, e.g. 60 30 or 59.94N 30.31E</string>
+    <string name="coordinates_parsed">Parsed: latitude %1$.4f°, longitude %2$.4f°</string>
+    <string name="coordinates_error_incomplete">Enter both coordinates: latitude and longitude. Example: 60 30.</string>
+    <string name="coordinates_error_invalid_format">Could not parse coordinates. Examples: 60 30, -33.87 151.21, 59.94N 30.31E, 59°56′19″N 30°18′50″E.</string>
+    <string name="coordinates_error_latitude">Latitude must be between -90 and 90.</string>
+    <string name="coordinates_error_longitude">Longitude must be between -180 and 180.</string>
+    <string name="coordinates_error_hemisphere">Sign does not match hemisphere: minus only with S/W, plus only with N/E.</string>
+    <string name="coordinates_error_same_axis">Need both axes: N/S for latitude and E/W for longitude.</string>
     <string name="geocoding_attribution">City search by Open-Meteo. Coordinates by OpenStreetMap.</string>
     <string name="searching">Searching…</string>
     <string name="use_my_location">Use my location</string>
@@ -12,6 +19,6 @@
     <string name="delete_location">Delete</string>
     <string name="location_permission_denied">Location permission denied</string>
     <string name="location_unavailable">Could not determine your location</string>
-    <string name="search_failed">Could not search cities</string>
+    <string name="search_failed">Search failed</string>
     <string name="no_search_results">Nothing found</string>
 </resources>

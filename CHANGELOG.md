@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project documentation in English and Russian, plus an agent guide.
 - Weather home screen with current conditions, 48-hour hourly strip and chart, 5-day forecast, and wind, pressure, humidity, cloud cover and precipitation details.
 - Open-Meteo data layer with offline Room cache and 30-minute background refresh.
-- Locations screen with city and coordinate search, current location and primary location selection.
+- Locations screen with city and coordinate search (including negative values, N/S/E/W, DMS and Cyrillic directions), live parse preview and error hints, current location and primary location selection.
 - Settings for units, theme, refresh interval, notification and data sources.
 - Home screen widgets in 2x2 and 4x2 sizes with manual refresh.
 - Compact persistent notification with an open action.

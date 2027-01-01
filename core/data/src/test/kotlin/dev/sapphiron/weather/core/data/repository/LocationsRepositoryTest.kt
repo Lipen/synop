@@ -89,7 +89,7 @@ class LocationsRepositoryTest {
         }
 
     @Test
-    fun coordinateInputUsesLongitudeThenLatitudeWithoutSwapping() =
+    fun coordinateInputUsesLatitudeThenLongitudeByDefault() =
         runTest {
             val db = buildDatabase(context, null)
             try {
@@ -122,14 +122,14 @@ class LocationsRepositoryTest {
                         ioDispatcher = Dispatchers.Unconfined,
                     )
 
-                val results = repository.search("30 60").getOrThrow()
+                val results = repository.search("60 30").getOrThrow()
 
                 assertEquals(listOf("Санкт-Петербург"), results.map { it.name })
                 assertEquals("Europe/Moscow", results.single().timezone)
                 assertEquals(0, geocodingProvider.calls)
                 assertEquals(listOf(60.0 to 30.0), reverseProvider.calls)
 
-                repository.search("30 60").getOrThrow()
+                repository.search("60 30").getOrThrow()
                 assertEquals(1, reverseProvider.calls.size)
             } finally {
                 db.close()

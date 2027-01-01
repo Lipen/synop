@@ -36,6 +36,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sapphiron.weather.domain.model.CoordinateError
+import dev.sapphiron.weather.domain.model.CoordinateParseResult
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import kotlinx.coroutines.launch
@@ -143,11 +145,7 @@ fun LocationsScreen(
             label = { Text(stringResource(R.string.search_hint)) },
             supportingText = { Text(stringResource(R.string.coordinates_hint)) },
         )
-        Text(
-            text = stringResource(R.string.geocoding_attribution),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        CoordinateFeedback(state.coordinateInput)
         if (state.isSearching) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp))
@@ -166,7 +164,7 @@ fun LocationsScreen(
             )
         }
         if (!state.isSearching && state.searchError == null && state.query.trim().length >= 2 &&
-            state.results.isEmpty()
+            state.results.isEmpty() && state.coordinateInput !is CoordinateParseResult.Invalid
         ) {
             Text(
                 text = stringResource(R.string.no_search_results),
@@ -177,8 +175,54 @@ fun LocationsScreen(
         state.results.forEach { result ->
             SearchResultRow(result = result, onClick = { onAddSearchResult(result) })
         }
+        Text(
+            text = stringResource(R.string.geocoding_attribution),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
+
+@Composable
+private fun CoordinateFeedback(input: CoordinateParseResult) {
+    when (input) {
+        CoordinateParseResult.NotCoordinates -> {
+            Unit
+        }
+
+        is CoordinateParseResult.Parsed -> {
+            Text(
+                text = stringResource(R.string.coordinates_parsed, input.latitude, input.longitude),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+
+        is CoordinateParseResult.Invalid -> {
+            val color =
+                if (input.error == CoordinateError.INCOMPLETE) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            Text(
+                text = stringResource(input.error.messageRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = color,
+            )
+        }
+    }
+}
+
+private fun CoordinateError.messageRes(): Int =
+    when (this) {
+        CoordinateError.INCOMPLETE -> R.string.coordinates_error_incomplete
+        CoordinateError.INVALID_FORMAT -> R.string.coordinates_error_invalid_format
+        CoordinateError.LATITUDE_OUT_OF_RANGE -> R.string.coordinates_error_latitude
+        CoordinateError.LONGITUDE_OUT_OF_RANGE -> R.string.coordinates_error_longitude
+        CoordinateError.CONTRADICTING_HEMISPHERE -> R.string.coordinates_error_hemisphere
+        CoordinateError.SAME_AXIS -> R.string.coordinates_error_same_axis
+    }
 
 @Composable
 private fun LocationRow(

@@ -3,7 +3,7 @@ package dev.sapphiron.weather.core.data.repository
 import dev.sapphiron.weather.core.data.db.GeocodingCacheDao
 import dev.sapphiron.weather.core.data.db.GeocodingCacheEntity
 import dev.sapphiron.weather.core.data.db.LocationDao
-import dev.sapphiron.weather.domain.model.CoordinateCandidate
+import dev.sapphiron.weather.domain.model.CoordinateParseResult
 import dev.sapphiron.weather.domain.model.CoordinateParser
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
@@ -41,7 +41,7 @@ class LocationsRepositoryImpl(
             }
             val now = clock.instant()
             val coordinate = CoordinateParser.parse(query)
-            val cacheKey = if (coordinate != null) "coord:$normalized" else normalized
+            val cacheKey = if (coordinate is CoordinateParseResult.Parsed) "coord:v2:$normalized" else normalized
             val cached = geocodingCacheDao.get(cacheKey, LANGUAGE)
             if (cached != null && isCacheValid(cached.fetchedAt, now)) {
                 val decoded = decodeResults(cached.payload)
@@ -49,7 +49,7 @@ class LocationsRepositoryImpl(
                     return@withContext Result.success(decoded)
                 }
             }
-            if (coordinate != null) {
+            if (coordinate is CoordinateParseResult.Parsed) {
                 return@withContext searchCoordinates(cacheKey, coordinate, now)
             }
             geocodingProvider.search(normalized, LANGUAGE).fold(
@@ -64,7 +64,7 @@ class LocationsRepositoryImpl(
 
     private suspend fun searchCoordinates(
         query: String,
-        coordinate: CoordinateCandidate,
+        coordinate: CoordinateParseResult.Parsed,
         now: Instant,
     ): Result<List<LocationSearchResult>> =
         reverseGeocodingProvider

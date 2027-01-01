@@ -2,7 +2,14 @@
 <resources>
     <string name="locations_title">Места</string>
     <string name="search_hint">Город или координаты</string>
-    <string name="coordinates_hint">Координаты: долгота широта, например 30.31 59.94</string>
+    <string name="coordinates_hint">Широта долгота, например 60 30 или 59.94N 30.31E</string>
+    <string name="coordinates_parsed">Распознано: широта %1$.4f°, долгота %2$.4f°</string>
+    <string name="coordinates_error_incomplete">Введите обе координаты: широту и долготу. Например, 60 30.</string>
+    <string name="coordinates_error_invalid_format">Не удалось разобрать координаты. Примеры: 60 30, -33.87 151.21, 59.94N 30.31E, 59°56′19″N 30°18′50″E.</string>
+    <string name="coordinates_error_latitude">Широта должна быть от -90 до 90.</string>
+    <string name="coordinates_error_longitude">Долгота должна быть от -180 до 180.</string>
+    <string name="coordinates_error_hemisphere">Знак не сходится с полушарием: минус только с S/W, плюс только с N/E.</string>
+    <string name="coordinates_error_same_axis">Нужны обе оси: N/S для широты и E/W для долготы.</string>
     <string name="geocoding_attribution">Поиск городов: Open-Meteo. Координаты: OpenStreetMap.</string>
     <string name="searching">Ищем…</string>
     <string name="use_my_location">Моё местоположение</string>
@@ -12,6 +19,6 @@
     <string name="delete_location">Удалить</string>
     <string name="location_permission_denied">Нет разрешения на геолокацию</string>
     <string name="location_unavailable">Не удалось определить местоположение</string>
-    <string name="search_failed">Не удалось найти города</string>
+    <string name="search_failed">Не удалось выполнить поиск</string>
     <string name="no_search_results">Ничего не найдено</string>
 </resources>

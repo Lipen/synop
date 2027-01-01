@@ -2,6 +2,7 @@ package dev.sapphiron.weather.feature.locations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.sapphiron.weather.domain.model.CoordinateParseResult
 import dev.sapphiron.weather.domain.model.CoordinateParser
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
@@ -28,6 +29,7 @@ data class LocationsUiState(
     val results: List<LocationSearchResult> = emptyList(),
     val isSearching: Boolean = false,
     val searchError: DataError? = null,
+    val coordinateInput: CoordinateParseResult = CoordinateParseResult.NotCoordinates,
 )
 
 @OptIn(FlowPreview::class)
@@ -53,6 +55,7 @@ class LocationsViewModel(
                 results = results,
                 isSearching = isSearching,
                 searchError = searchError,
+                coordinateInput = CoordinateParser.parse(query),
             )
         }.stateIn(
             scope = viewModelScope,
@@ -64,14 +67,15 @@ class LocationsViewModel(
         viewModelScope.launch {
             query
                 .debounce { value ->
-                    if (CoordinateParser.parse(value) != null) {
+                    if (CoordinateParser.parse(value) is CoordinateParseResult.Parsed) {
                         COORDINATE_DEBOUNCE_MS
                     } else {
                         SEARCH_DEBOUNCE_MS
                     }
                 }.distinctUntilChanged()
                 .collectLatest { value ->
-                    if (value.trim().length < 2) {
+                    val coordinate = CoordinateParser.parse(value)
+                    if (coordinate is CoordinateParseResult.Invalid || value.trim().length < 2) {
                         results.value = emptyList()
                         searchError.value = null
                         isSearching.value = false
@@ -96,12 +100,18 @@ class LocationsViewModel(
 
     fun onQueryChange(value: String) {
         query.value = value
+        results.value = emptyList()
+        searchError.value = null
+        val coordinate = CoordinateParser.parse(value)
+        isSearching.value =
+            value.trim().length >= 2 && coordinate !is CoordinateParseResult.Invalid
     }
 
     fun clearSearch() {
         query.value = ""
         results.value = emptyList()
         searchError.value = null
+        isSearching.value = false
     }
 
     fun addSearchResult(result: LocationSearchResult) {

@@ -10,6 +10,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
+import java.util.Locale
 
 class NominatimReverseGeocodingProvider(
     private val client: HttpClient,
@@ -35,12 +36,29 @@ class NominatimReverseGeocodingProvider(
                 throw WeatherProviderException(response.status.toDataError())
             }
             val dto = response.body<NominatimReverseDto>()
-            if (dto.error != null) {
-                return@safeNetworkCall null
-            }
             val timezone = fetchTimezone(latitude, longitude)
+            if (dto.error != null) {
+                return@safeNetworkCall coordinateFallback(latitude, longitude, timezone)
+            }
             dto.toLocationSearchResult(latitude, longitude, timezone)
+                ?: coordinateFallback(latitude, longitude, timezone)
         }
+
+    private fun coordinateFallback(
+        latitude: Double,
+        longitude: Double,
+        timezone: String,
+    ): LocationSearchResult =
+        LocationSearchResult(
+            id = null,
+            name = String.format(Locale.US, "%.4f, %.4f", latitude, longitude),
+            country = null,
+            admin1 = null,
+            latitude = latitude,
+            longitude = longitude,
+            timezone = timezone,
+            countryCode = null,
+        )
 
     private suspend fun fetchTimezone(
         latitude: Double,
