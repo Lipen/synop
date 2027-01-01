@@ -183,7 +183,7 @@ object NotificationUpdater {
         val gap = size * 0.015f
         val numberBounds = Rect()
         val degreeBounds = Rect()
-        var numberSize = size * 1.25f
+        var numberSize = size * 1.05f
         paint.textSize = numberSize
         paint.getTextBounds(number, 0, number.length, numberBounds)
         paint.textSize = numberSize * degreeScale
@@ -192,8 +192,8 @@ object NotificationUpdater {
         val scale =
             minOf(
                 1f,
-                size * 0.94f / totalWidth.coerceAtLeast(1f),
-                size * 0.88f / numberBounds.height().coerceAtLeast(1),
+                size * 0.82f / totalWidth.coerceAtLeast(1f),
+                size * 0.72f / numberBounds.height().coerceAtLeast(1),
             )
         numberSize *= scale
         paint.textSize = numberSize
