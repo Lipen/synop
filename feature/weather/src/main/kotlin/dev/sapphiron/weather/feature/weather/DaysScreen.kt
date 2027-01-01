@@ -1226,14 +1226,24 @@ private fun DayChartCard(
                             minOf(12.dp.toPx(), size.width / (24f * domainSpan) * 0.55f)
                                 .coerceAtLeast(2.dp.toPx())
                         val barRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                        val zeroStroke = 1.5.dp.toPx()
                         points.forEachIndexed { index, point ->
                             val barTop = yOf(point.value)
+                            val x = xOf(point.fraction)
                             if (bottom - barTop > 1f) {
                                 drawRoundRect(
                                     color = lineColor.copy(alpha = if (index == safeSelected) 0.95f else 0.45f),
-                                    topLeft = Offset(xOf(point.fraction) - barWidth / 2f, barTop),
+                                    topLeft = Offset(x - barWidth / 2f, barTop),
                                     size = Size(barWidth, bottom - barTop),
                                     cornerRadius = barRadius,
+                                )
+                            } else {
+                                drawLine(
+                                    color = lineColor.copy(alpha = if (index == safeSelected) 0.95f else 0.5f),
+                                    start = Offset(x - barWidth / 2f, bottom - zeroStroke / 2f),
+                                    end = Offset(x + barWidth / 2f, bottom - zeroStroke / 2f),
+                                    strokeWidth = zeroStroke,
+                                    cap = StrokeCap.Round,
                                 )
                             }
                         }

@@ -499,15 +499,25 @@ private fun ForecastPrecipitationChart(
         val slot = canvasWidth / points.size
         val barWidth = minOf(12.dp.toPx(), slot * 0.45f).coerceAtLeast(2.dp.toPx())
         val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
+        val zeroStroke = 1.5.dp.toPx()
         points.forEachIndexed { index, _ ->
             val value = values[index]
+            val x = slot * (index + 0.5f)
             val barTop = yOf(value)
             if (bottom - barTop > 1f) {
                 drawRoundRect(
                     color = barColor.copy(alpha = 0.6f),
-                    topLeft = Offset(slot * (index + 0.5f) - barWidth / 2f, barTop),
+                    topLeft = Offset(x - barWidth / 2f, barTop),
                     size = Size(barWidth, bottom - barTop),
                     cornerRadius = radius,
+                )
+            } else {
+                drawLine(
+                    color = barColor.copy(alpha = 0.55f),
+                    start = Offset(x - barWidth / 2f, bottom - zeroStroke / 2f),
+                    end = Offset(x + barWidth / 2f, bottom - zeroStroke / 2f),
+                    strokeWidth = zeroStroke,
+                    cap = StrokeCap.Round,
                 )
             }
         }

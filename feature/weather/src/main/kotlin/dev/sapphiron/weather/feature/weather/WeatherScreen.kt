@@ -1813,16 +1813,24 @@ private fun HourlyChartCanvas(
         val barHeightMax = height - chartBottom - 2.dp.toPx()
         for (index in firstVisible..lastVisible) {
             val value = hours[index].precipMm.toFloat()
+            val x = xOfHour(index.toFloat())
             if (value > 0f) {
                 val barHeight = (value / maxPrecip) * barHeightMax
                 if (barHeight > 1f) {
-                    val x = xOfHour(index.toFloat())
                     drawRect(
                         color = tertiary.copy(alpha = 0.45f),
                         topLeft = Offset(x - 1.5.dp.toPx(), height - barHeight),
                         size = Size(3.dp.toPx(), barHeight),
                     )
                 }
+            } else {
+                drawLine(
+                    color = tertiary.copy(alpha = 0.45f),
+                    start = Offset(x - 1.5.dp.toPx(), height - 0.75.dp.toPx()),
+                    end = Offset(x + 1.5.dp.toPx(), height - 0.75.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
             }
         }
 
