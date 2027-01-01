@@ -77,7 +77,7 @@ class RefreshOrchestrator(
     ): Boolean = Duration.between(Instant.ofEpochMilli(fetchedAtMillis), now) < MIN_REFRESH_INTERVAL
 
     private companion object {
-        const val FORECAST_DAYS = 5
+        const val FORECAST_DAYS = 15
         val MIN_REFRESH_INTERVAL: Duration = Duration.ofSeconds(60)
     }
 }

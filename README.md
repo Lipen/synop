@@ -20,7 +20,7 @@ No ads, accounts or analytics.
 
 ## Features
 
-- Current weather, hourly chart for a 1, 2 or 3-day window, five-day forecast and a day-by-day breakdown with an hourly list.
+- Current weather, hourly chart for a 1, 2 or 3-day window, five-day forecast, 15-day overview with charts and a day-by-day breakdown with an hourly list.
 - Saved places: city search, coordinate input and device location on demand.
 - 2×2 and 4×2 home screen widgets, an ongoing notification and background refresh every 30 minutes.
 - Offline-first: the last forecast lives in Room and stays readable without network, with stale data marked.

@@ -56,6 +56,7 @@ import dev.sapphiron.weather.domain.settings.ThemeMode
 import dev.sapphiron.weather.feature.locations.LocationsRoute
 import dev.sapphiron.weather.feature.settings.SettingsRoute
 import dev.sapphiron.weather.feature.weather.DaysRoute
+import dev.sapphiron.weather.feature.weather.ForecastRoute
 import dev.sapphiron.weather.feature.weather.WeatherRoute
 import org.koin.core.context.GlobalContext
 
@@ -65,6 +66,7 @@ private enum class AppTab(
 ) {
     Weather(R.string.tab_weather, SynopTabIcons.Weather),
     Days(R.string.tab_days, SynopTabIcons.Days),
+    Forecast(R.string.tab_forecast, SynopTabIcons.Forecast),
     Locations(R.string.tab_locations, SynopTabIcons.Places),
     Settings(R.string.tab_settings, SynopTabIcons.Settings),
 }
@@ -141,6 +143,16 @@ fun WeatherApp() {
                                         DaysRoute(
                                             openDateKey = pendingDaysDate,
                                             onOpenDateConsumed = { pendingDaysDate = null },
+                                        )
+                                    }
+
+                                    AppTab.Forecast -> {
+                                        ForecastRoute(
+                                            onOpenDay = { date ->
+                                                pendingDaysDate = date.toString()
+                                                backStack.clear()
+                                                backStack.add(AppTab.Days)
+                                            },
                                         )
                                     }
 

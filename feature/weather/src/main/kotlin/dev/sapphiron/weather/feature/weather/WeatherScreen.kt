@@ -422,7 +422,11 @@ private fun WeatherContent(
     val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
     val today = remember(snapshot.fetchedAt) { LocalDate.now(zone) }
     val current = snapshot.current
-    val hours = snapshot.hourly
+    val hours =
+        remember(snapshot.hourly, today, zone) {
+            val cutoff = today.plusDays(5).atStartOfDay(zone).toInstant()
+            snapshot.hourly.filter { it.time < cutoff }
+        }
     val nowHour = current.time.truncatedTo(ChronoUnit.HOURS)
     val nowIndex =
         hours.indexOfFirst { !it.time.isBefore(nowHour) }.let { index ->
@@ -553,7 +557,7 @@ private fun WeatherContent(
 
         SectionTitle(stringResource(R.string.daily_forecast))
         DailyForecastCard(
-            days = snapshot.daily,
+            days = snapshot.daily.take(5),
             settings = settings,
             today = today,
             zone = zone,

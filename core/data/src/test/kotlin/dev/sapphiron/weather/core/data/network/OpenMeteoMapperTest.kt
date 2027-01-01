@@ -43,7 +43,7 @@ class OpenMeteoMapperTest {
         assertEquals(997.8, snapshot.current.pressureHpa, 0.0001)
         assertEquals(0.0, snapshot.current.uvIndex!!, 0.0001)
 
-        assertEquals(5, snapshot.daily.size)
+        assertEquals(15, snapshot.daily.size)
         assertEquals(LocalDate.parse("2027-01-01"), snapshot.daily.first().date)
         assertTrue(snapshot.daily.all { it.tempMinC <= it.tempMaxC })
         val firstDay = snapshot.daily.first()

@@ -25,7 +25,7 @@ internal fun OpenMeteoResponse.toWeatherSnapshot(
     val currentDate = currentTime.atZone(zone).toLocalDate()
     val hourlyPoints = mapHourly(zone)
     val currentUvIndex = hourlyPoints.firstOrNull { it.time == currentHour }?.uvIndex
-    val dailyPoints = mapDaily().filter { !it.date.isBefore(currentDate) }.take(5)
+    val dailyPoints = mapDaily().filter { !it.date.isBefore(currentDate) }.take(15)
     return WeatherSnapshot(
         locationId = location.id,
         fetchedAt = fetchedAt,
@@ -74,22 +74,34 @@ private fun OpenMeteoResponse.mapHourly(zone: ZoneId): List<HourlyPoint> {
             hourly.isDay,
         ).all { it.size == count },
     ) { "Open-Meteo hourly arrays have different lengths" }
-    return List(count) { index ->
+    return (0 until count).mapNotNull { index ->
+        val temperature = hourly.temperature2m[index] ?: return@mapNotNull null
+        val apparent = hourly.apparentTemperature[index] ?: return@mapNotNull null
+        val humidity = hourly.relativeHumidity2m[index] ?: return@mapNotNull null
+        val dewPoint = hourly.dewPoint2m[index] ?: return@mapNotNull null
+        val pressure = hourly.pressureMsl[index] ?: return@mapNotNull null
+        val precipitation = hourly.precipitation[index] ?: return@mapNotNull null
+        val weatherCode = hourly.weatherCode[index] ?: return@mapNotNull null
+        val cloudCover = hourly.cloudCover[index] ?: return@mapNotNull null
+        val windSpeed = hourly.windSpeed10m[index] ?: return@mapNotNull null
+        val windDirection = hourly.windDirection10m[index] ?: return@mapNotNull null
+        val windGusts = hourly.windGusts10m[index] ?: return@mapNotNull null
+        val isDay = hourly.isDay[index] ?: return@mapNotNull null
         HourlyPoint(
             time = parseLocalDateTime(hourly.time[index], zone),
-            temperatureC = hourly.temperature2m[index],
-            feelsLikeC = hourly.apparentTemperature[index],
-            condition = WeatherCondition.fromWmo(hourly.weatherCode[index]),
-            isDay = hourly.isDay[index] == 1,
-            humidityPercent = hourly.relativeHumidity2m[index],
-            dewPointC = hourly.dewPoint2m[index],
-            pressureHpa = hourly.pressureMsl[index],
+            temperatureC = temperature,
+            feelsLikeC = apparent,
+            condition = WeatherCondition.fromWmo(weatherCode),
+            isDay = isDay == 1,
+            humidityPercent = humidity,
+            dewPointC = dewPoint,
+            pressureHpa = pressure,
             precipProbabilityPercent = hourly.precipitationProbability[index],
-            precipMm = hourly.precipitation[index],
-            windMs = hourly.windSpeed10m[index],
-            windDirDeg = hourly.windDirection10m[index],
-            windGustMs = hourly.windGusts10m[index],
-            cloudCoverPercent = hourly.cloudCover[index],
+            precipMm = precipitation,
+            windMs = windSpeed,
+            windDirDeg = windDirection,
+            windGustMs = windGusts,
+            cloudCoverPercent = cloudCover,
             uvIndex = hourly.uvIndex.getOrNull(index),
         )
     }
@@ -109,17 +121,24 @@ private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
             daily.windDirectionDominant,
         ).all { it.size == count },
     ) { "Open-Meteo daily arrays have different lengths" }
-    return List(count) { index ->
+    return (0 until count).mapNotNull { index ->
+        val weatherCode = daily.weatherCode[index] ?: return@mapNotNull null
+        val tempMax = daily.temperatureMax[index] ?: return@mapNotNull null
+        val tempMin = daily.temperatureMin[index] ?: return@mapNotNull null
+        val precipSum = daily.precipitationSum[index] ?: return@mapNotNull null
+        val windMax = daily.windSpeedMax[index] ?: return@mapNotNull null
+        val windGustMax = daily.windGustsMax[index] ?: return@mapNotNull null
+        val windDir = daily.windDirectionDominant[index] ?: return@mapNotNull null
         DailyForecast(
             date = LocalDate.parse(daily.time[index]),
-            condition = WeatherCondition.fromWmo(daily.weatherCode[index]),
-            tempMinC = daily.temperatureMin[index],
-            tempMaxC = daily.temperatureMax[index],
-            precipSumMm = daily.precipitationSum[index],
+            condition = WeatherCondition.fromWmo(weatherCode),
+            tempMinC = tempMin,
+            tempMaxC = tempMax,
+            precipSumMm = precipSum,
             precipProbabilityMax = daily.precipitationProbabilityMax[index],
-            windMaxMs = daily.windSpeedMax[index],
-            windGustMaxMs = daily.windGustsMax[index],
-            windDirDeg = daily.windDirectionDominant[index],
+            windMaxMs = windMax,
+            windGustMaxMs = windGustMax,
+            windDirDeg = windDir,
             feelsLikeMaxC = daily.apparentTemperatureMax.getOrNull(index),
             feelsLikeMinC = daily.apparentTemperatureMin.getOrNull(index),
             uvIndexMax = daily.uvIndexMax.getOrNull(index),

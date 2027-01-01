@@ -26,6 +26,13 @@ object SynopTabIcons {
                     "c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM19,20H5V9h14v11zM7,11h5v5H7z",
         )
 
+    val Forecast: ImageVector =
+        build(
+            name = "SynopTabForecast",
+            pathData =
+                "M5,9.2h3V19H5V9.2zM10.6,5h2.8v14h-2.8V5zM16.2,13H19v6h-2.8V13z",
+        )
+
     val Places: ImageVector =
         build(
             name = "SynopTabPlaces",
