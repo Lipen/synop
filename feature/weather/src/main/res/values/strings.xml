@@ -10,8 +10,8 @@
     <string name="daily_forecast">5-day forecast</string>
     <string name="daily_temperature_title">Temperature</string>
     <string name="daily_temperature_value">from %1$s to %2$s</string>
-    <string name="daily_temp_max">max %1$s</string>
-    <string name="daily_temp_min">min %1$s</string>
+    <string name="daily_temp_max">up to %1$s</string>
+    <string name="daily_temp_min">from %1$s</string>
     <string name="daily_precip_title">Precipitation</string>
     <string name="daily_precip_value">%1$s · %2$s</string>
     <string name="daily_wind_title">Wind</string>
