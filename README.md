@@ -76,6 +76,6 @@ build-logic/          Gradle convention plugins
 
 ## Data and privacy
 
-Weather data comes from Open-Meteo and is attributed in the app. Place search uses Open-Meteo geocoding, reverse geocoding and coordinate lookups use OpenStreetMap Nominatim.
+Weather data comes from Open-Meteo (CC BY 4.0). Place search uses Open-Meteo geocoding; reverse geocoding uses OpenStreetMap Nominatim, © OpenStreetMap contributors.
 
 There are no ads, analytics, accounts or tracking SDKs. Coarse location is requested only when you choose to detect it, is never collected in the background, and stays on the device.

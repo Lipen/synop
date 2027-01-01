@@ -38,7 +38,7 @@
     <string name="notifications_hint">Компактная сводка в шторке. По умолчанию выключено.</string>
     <string name="notification_permission_denied">Нет разрешения на уведомления</string>
     <string name="section_sources">Источники данных</string>
-    <string name="sources_text">Погода: Open-Meteo best_match. Поиск городов и геокодирование: Open-Meteo (CC BY 4.0). Обратное геокодирование: OpenStreetMap Nominatim.</string>
+    <string name="sources_text">Погода: Open-Meteo best_match (CC BY 4.0). Поиск городов и геокодирование: Open-Meteo. Обратное геокодирование: © OpenStreetMap contributors (Nominatim).</string>
     <string name="section_about">О приложении</string>
     <string name="about_text">Приложение погоды. Без рекламы, слежки и аккаунтов.</string>
     <string name="version_format">Версия %1$s</string>
