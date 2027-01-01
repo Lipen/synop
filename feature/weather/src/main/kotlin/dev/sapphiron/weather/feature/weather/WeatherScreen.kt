@@ -537,14 +537,7 @@ private fun WeatherContent(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            SectionTitle(stringResource(R.string.daily_forecast))
-            Text(
-                text = stringResource(R.string.daily_forecast_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        SectionTitle(stringResource(R.string.daily_forecast))
         DailyForecastCard(
             days = snapshot.daily,
             settings = settings,
@@ -1079,24 +1072,15 @@ private fun HourlyTrendCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
+                Text(
+                    text = stringResource(R.string.hourly_forecast),
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.hourly_forecast),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = stringResource(R.string.chart_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 WeatherIcon(
                     condition = selected.condition,
                     isDay = selected.isDay,
