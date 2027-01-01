@@ -196,6 +196,29 @@ object WeatherFormat {
         hour: Int,
     ): String = context.getString(R.string.hour_short, hour)
 
+    fun coordinates(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+    ): String {
+        val latDirection =
+            context.getString(
+                if (latitude >= 0) R.string.coordinate_north else R.string.coordinate_south,
+            )
+        val lonDirection =
+            context.getString(
+                if (longitude >= 0) R.string.coordinate_east else R.string.coordinate_west,
+            )
+        return String.format(
+            locale(context),
+            "%.3f°\u00A0%s, %.3f°\u00A0%s",
+            kotlin.math.abs(latitude),
+            latDirection,
+            kotlin.math.abs(longitude),
+            lonDirection,
+        )
+    }
+
     fun dateShort(
         context: Context,
         date: LocalDate,

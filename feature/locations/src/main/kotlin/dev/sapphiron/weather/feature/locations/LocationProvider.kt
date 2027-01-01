@@ -6,6 +6,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 @SuppressLint("MissingPermission")
@@ -17,16 +18,18 @@ suspend fun getCoarseLocation(context: Context): Pair<Double, Double>? {
     val provider = providers.firstOrNull() ?: return null
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val current =
-            suspendCancellableCoroutine<Location?> { continuation ->
-                try {
-                    locationManager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
-                        if (continuation.isActive) {
-                            continuation.resume(location)
+            withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                suspendCancellableCoroutine<Location?> { continuation ->
+                    try {
+                        locationManager.getCurrentLocation(provider, null, context.mainExecutor) { location ->
+                            if (continuation.isActive) {
+                                continuation.resume(location)
+                            }
                         }
-                    }
-                } catch (e: SecurityException) {
-                    if (continuation.isActive) {
-                        continuation.resume(null)
+                    } catch (e: SecurityException) {
+                        if (continuation.isActive) {
+                            continuation.resume(null)
+                        }
                     }
                 }
             }
@@ -40,3 +43,5 @@ suspend fun getCoarseLocation(context: Context): Pair<Double, Double>? {
             .maxByOrNull { it.time }
     return last?.let { it.latitude to it.longitude }
 }
+
+private const val LOCATION_TIMEOUT_MS = 4_000L

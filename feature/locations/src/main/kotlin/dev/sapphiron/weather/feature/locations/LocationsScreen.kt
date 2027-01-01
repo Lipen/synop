@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
+import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.model.CoordinateError
 import dev.sapphiron.weather.domain.model.CoordinateParseResult
 import dev.sapphiron.weather.domain.model.Location
@@ -89,15 +92,24 @@ fun LocationsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var permissionMessage by remember { mutableStateOf<Int?>(null) }
+    var isLocating by remember { mutableStateOf(false) }
 
     fun loadCurrentLocation() {
+        if (isLocating) {
+            return
+        }
         scope.launch {
-            val coordinates = getCoarseLocation(context)
-            if (coordinates == null) {
-                permissionMessage = R.string.location_unavailable
-            } else {
-                permissionMessage = null
-                onAddCurrentLocation(coordinates.first, coordinates.second)
+            isLocating = true
+            try {
+                val coordinates = getCoarseLocation(context)
+                if (coordinates == null) {
+                    permissionMessage = R.string.location_unavailable
+                } else {
+                    permissionMessage = null
+                    onAddCurrentLocation(coordinates.first, coordinates.second)
+                }
+            } finally {
+                isLocating = false
             }
         }
     }
@@ -139,6 +151,9 @@ fun LocationsScreen(
         val hasDeviceLocation = state.locations.any { it.id == "current" }
         FilledTonalButton(
             onClick = {
+                if (isLocating) {
+                    return@FilledTonalButton
+                }
                 val granted =
                     ContextCompat.checkSelfPermission(
                         context,
@@ -156,18 +171,32 @@ fun LocationsScreen(
                     .height(48.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
         ) {
-            Text(
-                text =
-                    stringResource(
-                        if (hasDeviceLocation) {
-                            R.string.refresh_my_location
-                        } else {
-                            R.string.use_my_location
-                        },
-                    ),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            if (isLocating) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    color = LocalContentColor.current,
+                    strokeWidth = 2.dp,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.locating),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            } else {
+                Text(
+                    text =
+                        stringResource(
+                            if (hasDeviceLocation) {
+                                R.string.refresh_my_location
+                            } else {
+                                R.string.use_my_location
+                            },
+                        ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
         permissionMessage?.let { message ->
             Text(
@@ -374,6 +403,7 @@ private fun locationModeLabel(isCurrent: Boolean): String =
 
 @Composable
 private fun ActiveLocationCard(location: Location) {
+    val context = LocalContext.current
     val isCurrent = location.id == "current"
     val title =
         if (isCurrent) {
@@ -423,6 +453,11 @@ private fun ActiveLocationCard(location: Location) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
+                Text(
+                    text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+                )
                 if (subtitle.isNotEmpty()) {
                     Text(
                         text = subtitle,
@@ -437,18 +472,6 @@ private fun ActiveLocationCard(location: Location) {
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-                Text(
-                    text =
-                        stringResource(
-                            if (isCurrent) {
-                                R.string.location_mode_device_hint
-                            } else {
-                                R.string.location_mode_fixed_hint
-                            },
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.74f),
-                )
             }
         }
     }
@@ -460,6 +483,7 @@ private fun LocationRow(
     onSetPrimary: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val context = LocalContext.current
     val shape = RoundedCornerShape(20.dp)
     val isPrimary = location.isPrimary
     val isCurrent = location.id == "current"
@@ -545,6 +569,11 @@ private fun LocationRow(
                 fontWeight = FontWeight.SemiBold,
                 color = contentColor,
             )
+            Text(
+                text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
+                style = MaterialTheme.typography.bodySmall,
+                color = subtitleColor,
+            )
             val subtitle = locationSubtitle(location.name, location.admin1, location.country)
             if (subtitle.isNotEmpty()) {
                 Text(
@@ -597,6 +626,7 @@ private fun SearchResultRow(
     result: LocationSearchResult,
     onClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     val shape = RoundedCornerShape(18.dp)
     Row(
         modifier =
@@ -621,6 +651,11 @@ private fun SearchResultRow(
                 text = result.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = WeatherFormat.coordinates(context, result.latitude, result.longitude),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val subtitle = locationSubtitle(result.name, result.admin1, result.country)
             if (subtitle.isNotEmpty()) {

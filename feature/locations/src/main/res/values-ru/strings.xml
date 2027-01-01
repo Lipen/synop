@@ -5,10 +5,9 @@
     <string name="active_location_title">Активная локация</string>
     <string name="location_mode_device">Геолокация устройства</string>
     <string name="location_mode_fixed">Фиксированное место</string>
-    <string name="location_mode_device_hint">Определено по этому устройству. Обновите координаты.</string>
-    <string name="location_mode_fixed_hint">Погода идёт по этому фиксированному месту.</string>
     <string name="active_badge">Активно</string>
     <string name="refresh_my_location">Обновить местоположение</string>
+    <string name="locating">Определяем…</string>
     <string name="saved_places_title">Сохранённые места</string>
     <string name="search_hint">Город или координаты</string>
     <string name="clear_search">Очистить поиск</string>

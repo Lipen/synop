@@ -41,3 +41,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the unnecessary chart title and replaced boxy `24/48/72 h` buttons with a full-width segmented `1/2/3 days` control; the selected hour readout now serves as the chart header.
 - Added the `Days` tab: five-day picker, daily summary cards with pressure/humidity/wind ranges and averages, hourly temperature and pressure charts, and an hour-by-hour detail list.
 - Daily forecast rows now label temperatures explicitly as `макс` and `мин` instead of an unlabeled slash.
+- Locations now show exact coordinates in search results, saved places, and the active card for both device location and fixed places; removed explanatory mode hints.
+- Device location lookup now times out after 4 seconds with a last-known fallback and shows a `Locating…` state in the button instead of hanging silently.
