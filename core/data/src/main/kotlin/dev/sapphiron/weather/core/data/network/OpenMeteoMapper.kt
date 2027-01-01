@@ -72,7 +72,6 @@ private fun OpenMeteoResponse.mapHourly(zone: ZoneId): List<HourlyPoint> {
             hourly.windDirection10m,
             hourly.windGusts10m,
             hourly.isDay,
-            hourly.uvIndex,
         ).all { it.size == count },
     ) { "Open-Meteo hourly arrays have different lengths" }
     return List(count) { index ->
@@ -91,7 +90,7 @@ private fun OpenMeteoResponse.mapHourly(zone: ZoneId): List<HourlyPoint> {
             windDirDeg = hourly.windDirection10m[index],
             windGustMs = hourly.windGusts10m[index],
             cloudCoverPercent = hourly.cloudCover[index],
-            uvIndex = hourly.uvIndex[index],
+            uvIndex = hourly.uvIndex.getOrNull(index),
         )
     }
 }
@@ -103,15 +102,11 @@ private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
             daily.weatherCode,
             daily.temperatureMax,
             daily.temperatureMin,
-            daily.apparentTemperatureMax,
-            daily.apparentTemperatureMin,
             daily.precipitationSum,
-            daily.precipitationHours,
             daily.precipitationProbabilityMax,
             daily.windSpeedMax,
             daily.windGustsMax,
             daily.windDirectionDominant,
-            daily.uvIndexMax,
         ).all { it.size == count },
     ) { "Open-Meteo daily arrays have different lengths" }
     return List(count) { index ->
@@ -125,10 +120,10 @@ private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
             windMaxMs = daily.windSpeedMax[index],
             windGustMaxMs = daily.windGustsMax[index],
             windDirDeg = daily.windDirectionDominant[index],
-            feelsLikeMaxC = daily.apparentTemperatureMax[index],
-            feelsLikeMinC = daily.apparentTemperatureMin[index],
-            uvIndexMax = daily.uvIndexMax[index],
-            precipHours = daily.precipitationHours[index],
+            feelsLikeMaxC = daily.apparentTemperatureMax.getOrNull(index),
+            feelsLikeMinC = daily.apparentTemperatureMin.getOrNull(index),
+            uvIndexMax = daily.uvIndexMax.getOrNull(index),
+            precipHours = daily.precipitationHours.getOrNull(index),
         )
     }
 }

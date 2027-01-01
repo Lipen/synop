@@ -2,6 +2,7 @@ package dev.sapphiron.weather.domain.model
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -74,5 +75,23 @@ class WeatherSerializationTest {
         val encoded = json.encodeToString(WeatherSnapshot.serializer(), snapshot)
         val decoded = json.decodeFromString(WeatherSnapshot.serializer(), encoded)
         assertEquals(snapshot, decoded)
+    }
+
+    @Test
+    fun decodesLegacySnapshotWithoutUvAndDailyDetailFields() {
+        val raw = checkNotNull(javaClass.getResource("/fixtures/weather_snapshot_legacy.json")).readText()
+        val decoded =
+            Json { ignoreUnknownKeys = true }
+                .decodeFromString(WeatherSnapshot.serializer(), raw)
+
+        assertEquals("default-spb", decoded.locationId)
+        assertEquals(4.1, decoded.current.temperatureC, 0.0001)
+        assertNull(decoded.current.uvIndex)
+        assertNull(decoded.hourly.single().uvIndex)
+        val day = decoded.daily.single()
+        assertNull(day.feelsLikeMaxC)
+        assertNull(day.feelsLikeMinC)
+        assertNull(day.uvIndexMax)
+        assertNull(day.precipHours)
     }
 }

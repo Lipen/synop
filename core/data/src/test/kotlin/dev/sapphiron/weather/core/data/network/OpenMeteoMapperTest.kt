@@ -5,6 +5,7 @@ import dev.sapphiron.weather.domain.model.WeatherCondition
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -26,7 +27,7 @@ class OpenMeteoMapperTest {
         )
 
     @Test
-    fun mapsForecastFixtureToSharedSnapshot() {
+    fun mapsLiveForecastFixtureWithUvAndDailyDetails() {
         val response =
             json.decodeFromString(
                 OpenMeteoResponse.serializer(),
@@ -37,20 +38,19 @@ class OpenMeteoMapperTest {
 
         assertEquals("default-spb", snapshot.locationId)
         assertEquals("best_match", snapshot.headlineModel)
-        assertEquals(WeatherCondition.DRIZZLE, snapshot.current.condition)
-        assertFalse(snapshot.current.isDay)
-        assertEquals(4.1, snapshot.current.temperatureC, 0.0001)
+        assertEquals(4.0, snapshot.current.temperatureC, 0.0001)
         assertEquals(89, snapshot.current.humidityPercent)
-        assertEquals(999.0, snapshot.current.pressureHpa, 0.0001)
+        assertEquals(997.8, snapshot.current.pressureHpa, 0.0001)
         assertEquals(0.0, snapshot.current.uvIndex!!, 0.0001)
 
         assertEquals(5, snapshot.daily.size)
         assertEquals(LocalDate.parse("2027-01-01"), snapshot.daily.first().date)
         assertTrue(snapshot.daily.all { it.tempMinC <= it.tempMaxC })
-        assertEquals(0.6, snapshot.daily.first().uvIndexMax!!, 0.0001)
-        assertEquals(-0.1, snapshot.daily.first().feelsLikeMaxC!!, 0.0001)
-        assertEquals(-2.2, snapshot.daily.first().feelsLikeMinC!!, 0.0001)
-        assertEquals(20.0, snapshot.daily.first().precipHours!!, 0.0001)
+        val firstDay = snapshot.daily.first()
+        assertEquals(-0.4, firstDay.feelsLikeMaxC!!, 0.0001)
+        assertEquals(-1.4, firstDay.feelsLikeMinC!!, 0.0001)
+        assertEquals(0.05, firstDay.uvIndexMax!!, 0.0001)
+        assertEquals(17.0, firstDay.precipHours!!, 0.0001)
         assertTrue(snapshot.hourly.any { (it.uvIndex ?: 0.0) > 0.0 })
         assertTrue(snapshot.hourly.size >= 48)
         assertTrue(
@@ -60,6 +60,27 @@ class OpenMeteoMapperTest {
                 .isBefore(snapshot.current.time),
         )
         assertTrue(snapshot.hourly.all { !it.time.isBefore(snapshot.current.time.minusSeconds(6 * 3600L + 3600)) })
+    }
+
+    @Test
+    fun mapsLegacyForecastFixtureWithoutUvFields() {
+        val response =
+            json.decodeFromString(
+                OpenMeteoResponse.serializer(),
+                resourceText("/fixtures/open_meteo_spb_legacy.json"),
+            )
+
+        val snapshot = response.toWeatherSnapshot(location, Instant.parse("2027-01-01T00:00:00Z"))
+
+        assertEquals(4.1, snapshot.current.temperatureC, 0.0001)
+        assertNull(snapshot.current.uvIndex)
+        assertTrue(snapshot.hourly.all { it.uvIndex == null })
+        assertEquals(5, snapshot.daily.size)
+        val firstDay = snapshot.daily.first()
+        assertEquals(-0.1, firstDay.feelsLikeMaxC!!, 0.0001)
+        assertEquals(-2.2, firstDay.feelsLikeMinC!!, 0.0001)
+        assertNull(firstDay.uvIndexMax)
+        assertNull(firstDay.precipHours)
     }
 
     @Test

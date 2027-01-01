@@ -89,7 +89,7 @@ fun WeatherApp() {
                     ),
             ) { mutableStateListOf(AppTab.Weather) }
         val current = backStack.lastOrNull() ?: AppTab.Weather
-        var pendingDaysDate by rememberSaveable { mutableStateOf<String?>(null) }
+        var pendingDaysDate by remember { mutableStateOf<String?>(null) }
         val tabStateHolder = rememberSaveableStateHolder()
         BackHandler(enabled = current != AppTab.Weather) {
             backStack.clear()
