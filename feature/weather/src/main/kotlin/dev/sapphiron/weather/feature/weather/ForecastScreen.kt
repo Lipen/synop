@@ -669,16 +669,17 @@ private fun ForecastDayList(
                                     WeatherFormat.wind(context, day.windGustMaxMs, settings.windUnit),
                                 ),
                         )
-                        Text(
-                            text =
-                                WeatherFormat.temperatureShort(
-                                    context,
-                                    day.tempMinC,
-                                    settings.temperatureUnit,
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        day.uvIndexMax?.let { uv ->
+                            ForecastMetaLine(
+                                label = stringResource(R.string.uv_index),
+                                value =
+                                    stringResource(
+                                        R.string.forecast_uv_value,
+                                        uvValue(uv),
+                                        stringResource(uvLevel(uv).labelRes()),
+                                    ),
+                            )
+                        }
                     }
                 }
                 if (index != days.lastIndex) {
