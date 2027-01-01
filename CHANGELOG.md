@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Navigation reworked around a single main screen with subpages: locations and settings open from the main header (location title and gear), days and the 15-day forecast open from the list and `15 days` actions, each subpage has a back button. Bottom tabs are gone.
 - Chart and label cleanup: the hourly chart lost the floating value bubble (exact temperature and precipitation live in the selected-hour header), day labels use short `Today` / `Tomorrow` / weekday forms in bands, selectors and lists, the five-day list opens a day page instead of expanding inline, and `-0°` rounding artifacts are gone.
 - Forecast lists show the daily low at the same text size as the high, so sub-zero pairs like `-20° / -30°` read equally well.
+- 15-day forecast rows use larger day, date and condition text and show feels-like range, wind with gusts, precipitation hours and UV level for every day.
 - Expanded 5-day rows now include feels-like range, hours with precipitation and UV index, plus a `More in Days` button that opens the selected day on the Days tab.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 

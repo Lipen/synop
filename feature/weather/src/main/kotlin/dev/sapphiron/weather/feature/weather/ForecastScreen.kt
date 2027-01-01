@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.designsystem.SynopPageHeader
 import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
@@ -74,6 +76,7 @@ import dev.sapphiron.weather.domain.settings.ThemeMode
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToInt
 
 @Composable
 fun ForecastRoute(
@@ -548,77 +551,123 @@ private fun ForecastDayList(
     ) {
         Column(modifier = Modifier.padding(vertical = 4.dp)) {
             days.forEachIndexed { index, day ->
-                Row(
+                Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .clickable(role = Role.Button) { onOpenDay(day.date) }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        WeatherIcon(
+                            condition = day.condition,
+                            isDay = true,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(
-                                text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = false),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = WeatherFormat.dateShort(context, day.date),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            WeatherIcon(
-                                condition = day.condition,
-                                isDay = true,
-                                modifier = Modifier.size(20.dp),
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = false),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = WeatherFormat.dateShort(context, day.date),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                             Text(
                                 text = WeatherFormat.condition(context, day.condition),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
+                        ) {
+                            Text(
+                                text =
+                                    WeatherFormat.temperatureShort(
+                                        context,
+                                        day.tempMaxC,
+                                        settings.temperatureUnit,
+                                    ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text =
+                                    WeatherFormat.temperatureShort(
+                                        context,
+                                        day.tempMinC,
+                                        settings.temperatureUnit,
+                                    ),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            imageVector = SynopIcons.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.padding(start = 38.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
                         val probability =
                             day.precipProbabilityMax?.let {
                                 stringResource(R.string.precipitation_short, it)
                             }
                         val precipitation =
                             WeatherFormat.precipitation(context, day.precipSumMm, settings.precipUnit)
-                        Text(
-                            text = if (probability != null) "$probability · $precipitation" else precipitation,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                        val precipHours =
+                            day.precipHours?.takeIf { it >= 1.0 }?.let {
+                                stringResource(R.string.forecast_precip_hours, it.roundToInt())
+                            }
+                        ForecastMetaLine(
+                            label = stringResource(R.string.detail_precipitation),
+                            value = listOfNotNull(probability, precipitation, precipHours).joinToString(" · "),
                         )
-                    }
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            text =
-                                WeatherFormat.temperatureShort(
-                                    context,
-                                    day.tempMaxC,
-                                    settings.temperatureUnit,
+                        val feelsMinC = day.feelsLikeMinC
+                        val feelsMaxC = day.feelsLikeMaxC
+                        if (feelsMinC != null && feelsMaxC != null) {
+                            ForecastMetaLine(
+                                label = stringResource(R.string.detail_feels),
+                                value =
+                                    stringResource(
+                                        R.string.forecast_feels_range,
+                                        WeatherFormat.temperatureShort(context, feelsMinC, settings.temperatureUnit),
+                                        WeatherFormat.temperatureShort(context, feelsMaxC, settings.temperatureUnit),
+                                    ),
+                            )
+                        }
+                        ForecastMetaLine(
+                            label = stringResource(R.string.detail_wind),
+                            value =
+                                stringResource(
+                                    R.string.forecast_wind_value,
+                                    WeatherFormat.windDirection(context, day.windDirDeg),
+                                    WeatherFormat.wind(context, day.windMaxMs, settings.windUnit),
+                                    WeatherFormat.wind(context, day.windGustMaxMs, settings.windUnit),
                                 ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             text =
@@ -631,25 +680,6 @@ private fun ForecastDayList(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    Canvas(modifier = Modifier.size(16.dp)) {
-                        val chevron =
-                            Path().apply {
-                                moveTo(size.width * 0.34f, size.height * 0.24f)
-                                lineTo(size.width * 0.66f, size.height * 0.5f)
-                                lineTo(size.width * 0.34f, size.height * 0.76f)
-                            }
-                        drawPath(
-                            path = chevron,
-                            color = chevronColor,
-                            style =
-                                Stroke(
-                                    width = 2.dp.toPx(),
-                                    cap = StrokeCap.Round,
-                                    join = StrokeJoin.Round,
-                                ),
-                        )
-                    }
                 }
                 if (index != days.lastIndex) {
                     HorizontalDivider(
@@ -659,5 +689,29 @@ private fun ForecastDayList(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ForecastMetaLine(
+    label: String,
+    value: String,
+) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.width(92.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
