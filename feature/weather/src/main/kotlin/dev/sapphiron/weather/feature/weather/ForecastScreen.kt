@@ -201,7 +201,7 @@ private fun ForecastContent(
                 add(30 to R.string.forecast_30)
             }
         }
-    var selectedRange by rememberSaveable { mutableStateOf(7) }
+    var selectedRange by rememberSaveable { mutableStateOf(15) }
     val range = if (rangeOptions.any { it.first == selectedRange }) selectedRange else 15
     val points = remember(days, seasonalData, range) { forecastPoints(days, seasonalData, range) }
     val locationName =

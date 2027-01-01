@@ -71,7 +71,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -127,9 +126,7 @@ import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.Duration
 import java.time.Instant
@@ -590,7 +587,7 @@ private fun WeatherContent(
         ) {
             SectionTitle(stringResource(R.string.daily_forecast), modifier = Modifier.weight(1f))
             TextButton(onClick = onOpenForecast) {
-                Text(stringResource(R.string.forecast_full))
+                Text(stringResource(R.string.forecast_all))
             }
         }
         DailyForecastCard(
@@ -710,24 +707,18 @@ private fun HeroCard(
                     text =
                         stringResource(
                             R.string.feels_like,
-                            WeatherFormat.temperature(context, current.feelsLikeC, settings.temperatureUnit),
+                            WeatherFormat.temperatureShort(
+                                context,
+                                current.feelsLikeC,
+                                settings.temperatureUnit,
+                            ),
                         ),
                 )
                 day?.let {
                     val minLabel = WeatherFormat.temperatureShort(context, it.tempMinC, settings.temperatureUnit)
                     val maxLabel = WeatherFormat.temperatureShort(context, it.tempMaxC, settings.temperatureUnit)
                     InfoChip(
-                        text =
-                            if (minLabel == maxLabel) {
-                                minLabel
-                            } else {
-                                WeatherFormat.temperatureRange(
-                                    context,
-                                    it.tempMinC,
-                                    it.tempMaxC,
-                                    settings.temperatureUnit,
-                                )
-                            },
+                        text = if (minLabel == maxLabel) minLabel else "$minLabel…$maxLabel",
                     )
                 }
             }
@@ -973,6 +964,8 @@ private fun SectionTitle(
     )
 }
 
+private const val HOURLY_VIEWPORT_HOURS = 24f
+
 @Composable
 private fun HourlyTrendCard(
     hours: List<HourlyPoint>,
@@ -987,45 +980,28 @@ private fun HourlyTrendCard(
     val lastIndex = hours.lastIndex
     val safeIndex = selectedIndex.coerceIn(0, lastIndex)
     val selected = hours[safeIndex]
-    var rangeHours by rememberSaveable { mutableIntStateOf(24) }
     var windowStart by remember { mutableFloatStateOf(0f) }
-    var windowSpan by remember { mutableFloatStateOf(24f) }
+    val viewportSpan = HOURLY_VIEWPORT_HOURS
 
-    LaunchedEffect(rangeHours, safeIndex) {
-        val targetSpan = rangeHours.toFloat()
-        val maxStart = (hours.size - targetSpan).coerceAtLeast(0f)
+    LaunchedEffect(safeIndex) {
+        val maxStart = (hours.size - viewportSpan).coerceAtLeast(0f)
         var targetStart = windowStart.coerceIn(0f, maxStart)
         val margin = 1.5f
         if (safeIndex < targetStart + margin) {
             targetStart = safeIndex - margin
-        } else if (safeIndex > targetStart + targetSpan - margin) {
-            targetStart = safeIndex - targetSpan + margin
+        } else if (safeIndex > targetStart + viewportSpan - margin) {
+            targetStart = safeIndex - viewportSpan + margin
         }
         targetStart = targetStart.coerceIn(0f, maxStart)
-        val startAnimation = Animatable(windowStart)
-        val spanAnimation = Animatable(windowSpan)
-        coroutineScope {
-            launch {
-                spanAnimation.animateTo(
-                    targetValue = targetSpan,
-                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-                ) {
-                    windowSpan = value
-                }
-            }
-            launch {
-                startAnimation.animateTo(
-                    targetValue = targetStart,
-                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-                ) {
-                    windowStart = value
-                }
-            }
+        Animatable(windowStart).animateTo(
+            targetValue = targetStart,
+            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        ) {
+            windowStart = value
         }
     }
 
     val viewportStart = windowStart
-    val viewportSpan = windowSpan
     val firstVisible =
         kotlin.math
             .floor(viewportStart)
@@ -1215,16 +1191,20 @@ private fun HourlyTrendCard(
                         selected.precipMm.takeIf { it > 0.0 }?.let {
                             WeatherFormat.precipitation(context, it, settings.precipUnit)
                         }
+                    val precipLine = listOfNotNull(probability, amount).joinToString(" · ")
                     Text(
-                        text = listOfNotNull(probability, amount).joinToString(" · ").ifEmpty { "\u00A0" },
+                        text =
+                            if (precipLine.isEmpty()) {
+                                "\u00A0"
+                            } else {
+                                stringResource(R.string.hour_precipitation, precipLine)
+                            },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                     )
                 }
             }
-
-            HourRangeControl(selectedHours = rangeHours, onSelect = { rangeHours = it })
 
             DayBandRow(
                 spans = daySpans,
@@ -1289,7 +1269,7 @@ private fun HourlyTrendCard(
                     selectedIndex = safeIndex,
                     onSelect = onSelect,
                     windowStart = windowStart,
-                    windowSpan = windowSpan,
+                    windowSpan = viewportSpan,
                     onViewportStartChange = { windowStart = it },
                     dayBoundaries = dayBoundaries,
                     selectedTemperatureLabel =
@@ -1397,70 +1377,6 @@ private fun HourlyTrendCard(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 ) {
                     Text(stringResource(R.string.hour_forward), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HourRangeControl(
-    selectedHours: Int,
-    onSelect: (Int) -> Unit,
-) {
-    val options = listOf(24 to R.string.range_24, 48 to R.string.range_48, 72 to R.string.range_72)
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
-        modifier = Modifier.fillMaxWidth().height(48.dp),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(50)),
-        ) {
-            options.forEach { (hours, labelRes) ->
-                val selected = selectedHours == hours
-                val containerColor by animateColorAsState(
-                    targetValue =
-                        if (selected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            Color.Transparent
-                        },
-                    label = "rangeContainer",
-                )
-                val contentColor by animateColorAsState(
-                    targetValue =
-                        if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    label = "rangeContent",
-                )
-                Box(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(containerColor)
-                            .selectable(
-                                selected = selected,
-                                role = Role.RadioButton,
-                                onClick = { onSelect(hours) },
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = contentColor,
-                        maxLines = 1,
-                    )
                 }
             }
         }

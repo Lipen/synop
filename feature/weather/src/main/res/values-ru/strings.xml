@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feels_like">Ощущается как\u00A0%1$s</string>
-    <string name="range_24">1 день</string>
-    <string name="range_48">2 дня</string>
-    <string name="range_72">3 дня</string>
     <string name="hour_back">−1 ч</string>
     <string name="hour_forward">+1 ч</string>
     <string name="now">Сейчас</string>
+    <string name="hour_precipitation">Осадки %1$s</string>
     <string name="daily_forecast">Прогноз на 5 дней</string>
     <string name="daily_temperature_title">Температура</string>
     <string name="daily_precip_title">Осадки</string>
     <string name="open_settings">Настройки</string>
-    <string name="days_page_title">День</string>
+    <string name="days_page_title">Прогноз на день</string>
     <string name="uv_index">УФ-индекс</string>
     <string name="uv_low">Низкий</string>
     <string name="uv_moderate">Умеренный</string>
@@ -71,6 +69,7 @@
     <string name="days_partial_hours">Доступно с %1$s</string>
     <string name="forecast_title">Прогноз по дням</string>
     <string name="forecast_week">7 дней</string>
+    <string name="forecast_all">Все дни</string>
     <string name="forecast_full">15 дней</string>
     <string name="forecast_30">30 дней</string>
     <string name="forecast_seasonal_note">Дни 16–30 серым: сезонный тренд (средние по ансамблю, Open-Meteo Seasonal)</string>

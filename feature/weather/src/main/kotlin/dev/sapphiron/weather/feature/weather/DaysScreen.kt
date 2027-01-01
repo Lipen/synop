@@ -681,24 +681,18 @@ private fun DayMetricsGrid(
         )
     val humidityValue = detail.avgHumidity?.let { "$it%" } ?: "—"
     val humiditySupporting =
-        if (detail.minHumidity != null && detail.maxHumidity != null) {
-            if (detail.minHumidity == detail.maxHumidity) {
-                "${detail.minHumidity}%"
-            } else {
-                stringResource(R.string.days_min_max_percent, detail.minHumidity, detail.maxHumidity)
-            }
+        if (detail.minHumidity != null && detail.maxHumidity != null && detail.minHumidity != detail.maxHumidity) {
+            stringResource(R.string.days_min_max_percent, detail.minHumidity, detail.maxHumidity)
         } else {
             ""
         }
 
     val cloudValue = detail.avgCloudCover?.let { "$it%" } ?: "—"
     val cloudSupporting =
-        if (detail.minCloudCover != null && detail.maxCloudCover != null) {
-            if (detail.minCloudCover == detail.maxCloudCover) {
-                "${detail.minCloudCover}%"
-            } else {
-                stringResource(R.string.days_min_max_percent, detail.minCloudCover, detail.maxCloudCover)
-            }
+        if (detail.minCloudCover != null && detail.maxCloudCover != null &&
+            detail.minCloudCover != detail.maxCloudCover
+        ) {
+            stringResource(R.string.days_min_max_percent, detail.minCloudCover, detail.maxCloudCover)
         } else {
             ""
         }

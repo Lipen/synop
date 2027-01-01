@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feels_like">Feels like\u00A0%1$s</string>
-    <string name="range_24">1 day</string>
-    <string name="range_48">2 days</string>
-    <string name="range_72">3 days</string>
     <string name="hour_back">−1 h</string>
     <string name="hour_forward">+1 h</string>
     <string name="now">Now</string>
+    <string name="hour_precipitation">Precipitation %1$s</string>
     <string name="daily_forecast">5-day forecast</string>
     <string name="daily_temperature_title">Temperature</string>
     <string name="daily_precip_title">Precipitation</string>
     <string name="open_settings">Settings</string>
-    <string name="days_page_title">Day</string>
+    <string name="days_page_title">Day forecast</string>
     <string name="uv_index">UV index</string>
     <string name="uv_low">Low</string>
     <string name="uv_moderate">Moderate</string>
@@ -71,6 +69,7 @@
     <string name="days_partial_hours">Available from %1$s</string>
     <string name="forecast_title">Forecast by day</string>
     <string name="forecast_week">7 days</string>
+    <string name="forecast_all">All days</string>
     <string name="forecast_full">15 days</string>
     <string name="forecast_30">30 days</string>
     <string name="forecast_seasonal_note">Days 16–30 in grey: seasonal trend (ensemble mean, Open-Meteo Seasonal)</string>

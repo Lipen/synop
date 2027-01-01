@@ -12,9 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Current weather with feels-like temperature, daily range, wind and gusts, pressure, humidity, dew point, cloud cover and precipitation.
-- Interactive hourly chart with six hours of history, 1/2/3-day windows and horizontal scrolling across the forecast; tap or drag to pick an hour, with a precise value label at the point, a selected-time chip on the axis, day bands and dashed midnight separators.
-- Five-day forecast with expandable day rows: daily range as `up to 4°` / `from 2°`, precipitation probability and amount, wind with gusts.
-- `Days` tab with a day picker, day summary, `Weather plan` (longest dry window and warmest hour), temperature, precipitation and pressure charts, and an hourly list whose details open on tap.
+- Interactive hourly chart with six hours of history and horizontal scrolling across five days in a fixed 24-hour window; tap or drag to pick an hour, with a precise value label at the point, a selected-time chip on the axis, day bands and dashed midnight separators.
+- Five-day forecast list on the main screen, with each row opening the day page.
+- Day page with a day picker, summary grid, `Weather plan` (longest dry window and warmest hour), temperature, precipitation and pressure charts, and an hourly list whose details open on tap.
 - `Places` screen with city and coordinate search (decimal comma, hemispheres, DMS, Cyrillic directions), saved places with coordinates, and a permanent device-location card that resolves to a concrete place name and is never deleted.
 - Offline Room cache shared by the app, 2×2 and 4×2 home screen widgets and the persistent notification, with honest staleness markers.
 - Persistent notification with a compact card (condition icon, signed temperature, feels-like, wind, precipitation) and an expanded card with labelled feels-like, wind and direction, gusts, pressure, humidity and precipitation.
@@ -35,17 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Days charts for today extend into the next morning so the visible range is at least 12 hours ahead of now, with a dashed midnight divider and the now line kept inside the range.
 - UV index: current value and level in the details grid, daily maximum and level in the 5-day forecast and in the Days metric grid.
 - Details grid pairs UV index with a Sun tile (sunrise, sunset, daylight duration) to keep two columns even.
-- Forecast tab with a 15-day outlook: daily temperature range and precipitation charts with a Week / 15 days toggle, and a day list that opens any forecast day in Days; Days now works for all 15 days.
-- Navigation reworked around a single main screen with subpages: locations and settings open from the main header (location title and gear), days and the 15-day forecast open from the list and `15 days` actions, each subpage has a back button. Bottom tabs are gone.
+- Forecast page with a 15-day outlook: daily temperature range and precipitation charts with a Week / 15 days toggle, and a day list that opens any forecast day on the day page; the day page works for all 15 days.
+- Navigation reworked around a single main screen with subpages: locations and settings open from the main header (location title and gear), the day page and the 15/30-day forecast open from the list and `All days` actions, each subpage has a back button. Bottom tabs are gone.
 - Chart and label cleanup: the hourly chart lost the floating value bubble (exact temperature and precipitation live in the selected-hour header), day labels use short `Today` / `Tomorrow` / weekday forms in bands, selectors and lists, the five-day list opens a day page instead of expanding inline, and `-0°` rounding artifacts are gone.
 - Forecast lists show the daily low at the same text size as the high, so sub-zero pairs like `-20° / -30°` read equally well.
 - 15-day forecast rows stay compact (day, date, condition, precipitation, high/low) and open the detailed day page on tap.
 - Forecast page adds a `30 days` range: days 16-30 come from the free Open-Meteo Seasonal API (ensemble mean), shown as temperature-range and precipitation charts plus a seasonal-trend list; days 1-15 stay on the standard daily forecast.
-- Day details are now one horizontally swipeable page per forecast day: swiping left/right moves to the previous/next day, the day selector stays in sync and each page keeps its own selected hour.
+- Day details are one horizontally swipeable page per forecast day: swiping left/right moves to the previous/next day, the day selector stays in sync, and switching days resets the scroll to the top.
 - Zero precipitation is drawn as a thin baseline line on hourly, day and forecast bar charts instead of an empty gap.
 - Precipitation charts share a dedicated blue color, and in the 30-day outlook the seasonal trend (days 16-30) is drawn grey in charts and the list with a caption.
-- Expanded 5-day rows now include feels-like range, hours with precipitation and UV index, plus a `More in Days` button that opens the selected day on the Days tab.
 - Day page composes lazily and prefetches neighbouring days, and hourly rows render as lazy list items, so swiping between days and scrolling the hourly list stay smooth.
+- Main-to-details flow cleaned up: the five-day section links to `All days` and the forecast page opens on 15 days, the 1/2/3-day window switch is gone (fixed 24-hour window), hero chips use whole degrees, the hourly header labels precipitation, the day page opens with a `Day forecast` header, and duplicate min–max captions are dropped.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 
 ### Fixed
