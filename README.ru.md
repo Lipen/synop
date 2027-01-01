@@ -70,8 +70,14 @@ feature/locations/    места, поиск, координаты, разреш
 feature/settings/     единицы, тема, язык, обновление, уведомления
 feature/surfaces/     виджет, постоянное уведомление, WorkManager
 build-logic/          Gradle convention-плагины
-.github/workflows/    CI и релизы по тегам
+.github/workflows/    CI и релизы, запускаемые вручную
 ```
+
+## Лицензия
+
+Synop — свободное ПО: распространяется по GNU General Public License версии 3 или (по вашему выбору) любой более поздней версии. Полный текст — в [LICENSE](LICENSE).
+
+Данные погоды и названия мест живут по своим правилам: Open-Meteo (CC BY 4.0), © OpenStreetMap contributors (ODbL).
 
 ## Данные и приватность
 

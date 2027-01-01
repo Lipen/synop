@@ -4,6 +4,7 @@
 
 Offline-first Android weather app for Android 10+.
 No ads, no analytics, no accounts.
+Licensed under GPL-3.0-or-later (`LICENSE`, root commit).
 All tracked content is in English, except `README.ru.md` and Russian string resources.
 
 ## Repository layout

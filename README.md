@@ -70,8 +70,14 @@ feature/locations/    saved places, search, coordinates, permissions
 feature/settings/     units, theme, language, refresh, notifications
 feature/surfaces/     widget, ongoing notification, WorkManager
 build-logic/          Gradle convention plugins
-.github/workflows/    CI and tagged releases
+.github/workflows/    CI and manually dispatched releases
 ```
+
+## License
+
+Synop is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE) for the full text.
+
+Weather data and place names keep their own terms: Open-Meteo (CC BY 4.0), © OpenStreetMap contributors (ODbL).
 
 ## Data and privacy
 
