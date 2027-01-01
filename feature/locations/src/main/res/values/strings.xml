@@ -2,6 +2,7 @@
 <resources>
     <string name="locations_title">Places</string>
     <string name="my_location">My location</string>
+    <string name="device_location_caption">Detected on this device</string>
     <string name="active_now">In use</string>
     <string name="refresh_coordinates">Refresh coordinates</string>
     <string name="locating">Locating…</string>

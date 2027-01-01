@@ -221,7 +221,10 @@ private fun DaysContent(
         }
     val locationName =
         if (state.location?.id == "current") {
-            stringResource(R.string.current_location)
+            state.location
+                ?.name
+                ?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.current_location)
         } else {
             state.location?.name.orEmpty()
         }

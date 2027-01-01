@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 import java.time.ZoneId
+import java.util.Locale
 
 data class LocationsUiState(
     val locations: List<Location> = emptyList(),
@@ -156,21 +157,30 @@ class LocationsViewModel(
         viewModelScope.launch {
             val existing = uiState.value.locations.firstOrNull { it.id == CURRENT_LOCATION_ID }
             val nextOrder = (uiState.value.locations.maxOfOrNull { it.sortOrder } ?: -1) + 1
+            val resolved = resolvePlace(latitude, longitude)
             val location =
                 Location(
                     id = CURRENT_LOCATION_ID,
-                    name = "Current location",
-                    country = null,
-                    admin1 = null,
+                    name = resolved?.name ?: existing?.name.orEmpty(),
+                    country = resolved?.country ?: existing?.country,
+                    admin1 = resolved?.admin1 ?: existing?.admin1,
                     latitude = latitude,
                     longitude = longitude,
-                    timezone = ZoneId.systemDefault().id,
+                    timezone = resolved?.timezone ?: existing?.timezone ?: ZoneId.systemDefault().id,
                     isPrimary = false,
                     sortOrder = existing?.sortOrder ?: nextOrder,
                 )
             locationsRepository.add(location)
             locationsRepository.setPrimary(location.id)
         }
+    }
+
+    private suspend fun resolvePlace(
+        latitude: Double,
+        longitude: Double,
+    ): LocationSearchResult? {
+        val query = String.format(Locale.US, "%.5f %.5f", latitude, longitude)
+        return locationsRepository.search(query).getOrNull()?.firstOrNull()
     }
 
     fun setPrimary(location: Location) {

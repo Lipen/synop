@@ -435,13 +435,22 @@ private fun DeviceLocationCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.my_location),
+                        text =
+                            location
+                                ?.name
+                                ?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.my_location),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (location != null) {
+                        Text(
+                            text = stringResource(R.string.device_location_caption),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subtitleColor,
+                        )
                         Text(
                             text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
                             style = MaterialTheme.typography.bodySmall,

@@ -2,6 +2,7 @@
 <resources>
     <string name="locations_title">Места</string>
     <string name="my_location">Моё местоположение</string>
+    <string name="device_location_caption">Определено по устройству</string>
     <string name="active_now">Используется</string>
     <string name="refresh_coordinates">Обновить координаты</string>
     <string name="locating">Определяем…</string>
