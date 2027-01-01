@@ -12,6 +12,8 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import java.time.Instant
 
 class OpenMeteoWeatherProvider(
@@ -22,23 +24,26 @@ class OpenMeteoWeatherProvider(
     override suspend fun fetchForecast(request: ForecastRequest): Result<WeatherSnapshot> =
         safeNetworkCall {
             val location = request.location
-            val response =
-                client.get("$baseUrl/v1/forecast") {
-                    parameter("latitude", location.latitude)
-                    parameter("longitude", location.longitude)
-                    parameter("current", CURRENT_FIELDS)
-                    parameter("hourly", HOURLY_FIELDS)
-                    parameter("daily", DAILY_FIELDS)
-                    parameter("timezone", location.timezone)
-                    parameter("forecast_days", request.forecastDays)
-                    parameter("past_days", 1)
-                    parameter("wind_speed_unit", "ms")
+            coroutineScope {
+                val seasonal = async { fetchSeasonal(location, request.fetchedAt) }
+                val response =
+                    client.get("$baseUrl/v1/forecast") {
+                        parameter("latitude", location.latitude)
+                        parameter("longitude", location.longitude)
+                        parameter("current", CURRENT_FIELDS)
+                        parameter("hourly", HOURLY_FIELDS)
+                        parameter("daily", DAILY_FIELDS)
+                        parameter("timezone", location.timezone)
+                        parameter("forecast_days", request.forecastDays)
+                        parameter("past_days", 1)
+                        parameter("wind_speed_unit", "ms")
+                    }
+                if (!response.status.isSuccess()) {
+                    throw WeatherProviderException(response.status.toDataError())
                 }
-            if (!response.status.isSuccess()) {
-                throw WeatherProviderException(response.status.toDataError())
+                val snapshot = response.body<OpenMeteoResponse>().toWeatherSnapshot(location, request.fetchedAt)
+                snapshot.copy(seasonal = seasonal.await())
             }
-            val snapshot = response.body<OpenMeteoResponse>().toWeatherSnapshot(location, request.fetchedAt)
-            snapshot.copy(seasonal = fetchSeasonal(location, request.fetchedAt))
         }
 
     private suspend fun fetchSeasonal(
