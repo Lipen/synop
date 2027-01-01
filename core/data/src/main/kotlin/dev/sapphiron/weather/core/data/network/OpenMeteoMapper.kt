@@ -5,6 +5,7 @@ import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.HourlyPoint
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
+import dev.sapphiron.weather.domain.model.SeasonalDay
 import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
 import java.time.Instant
@@ -168,3 +169,25 @@ internal fun OpenMeteoGeocodingResponse.toSearchResults(): List<LocationSearchRe
                 countryCode = it.countryCode,
             )
         }.sortedByDescending { it.countryCode == "RU" }
+
+internal fun OpenMeteoSeasonalResponse.toSeasonalDays(): List<SeasonalDay> {
+    val count = daily.time.size
+    require(
+        listOf(
+            daily.temperatureMax,
+            daily.temperatureMin,
+            daily.precipitationSum,
+        ).all { it.size == count },
+    ) { "Open-Meteo seasonal arrays have different lengths" }
+    return (0 until count).mapNotNull { index ->
+        val tempMax = daily.temperatureMax[index] ?: return@mapNotNull null
+        val tempMin = daily.temperatureMin[index] ?: return@mapNotNull null
+        val precipSum = daily.precipitationSum[index] ?: return@mapNotNull null
+        SeasonalDay(
+            date = LocalDate.parse(daily.time[index]),
+            tempMinC = tempMin,
+            tempMaxC = tempMax,
+            precipSumMm = precipSum,
+        )
+    }
+}

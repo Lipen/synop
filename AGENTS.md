@@ -83,8 +83,8 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
   Explicit models (`icon_eu`, `ecmwf_ifs`, `metno_seamless`, `icon_global`) are reserved for the deferred model spread feature in P1.
   Do not replace the headline with naive averaging.
 - Refresh goes through a single-flight `RefreshOrchestrator`; parallel refreshes for one location must collapse into one network request.
-- Forecast requests go to Open-Meteo only, with attribution to Open-Meteo (CC BY 4.0) visible in the app.
-- Never add scraping or unofficial endpoints for Yandex, Gismeteo or other providers.
+- Forecast data comes from free, open sources with attribution: Open-Meteo Forecast API (CC BY 4.0) for current/hourly/15-day daily data, and Open-Meteo Seasonal API (ensemble mean) for the 16-30 day seasonal outlook. Other free, open data sources may be added with visible attribution.
+- Never scrape pages or use unofficial/closed endpoints such as Yandex or Gismeteo; avoid services that need paid API keys.
 
 ## UI rules
 

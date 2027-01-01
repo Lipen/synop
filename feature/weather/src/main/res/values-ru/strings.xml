@@ -69,9 +69,12 @@
     <string name="days_hour_metrics">%1$s · влажность %2$d%% · %3$s</string>
     <string name="days_hour_precip_wind">Осадки %1$s · %2$s · ветер %3$s</string>
     <string name="days_partial_hours">Доступно с %1$s</string>
-    <string name="forecast_title">Прогноз на 15 дней</string>
+    <string name="forecast_title">Прогноз по дням</string>
     <string name="forecast_week">7 дней</string>
     <string name="forecast_full">15 дней</string>
+    <string name="forecast_30">30 дней</string>
+    <string name="forecast_seasonal_note">Дни 16–30: сезонный тренд (средние по ансамблю, Open-Meteo Seasonal)</string>
+    <string name="forecast_seasonal_precip">Осадки %1$s</string>
     <string name="forecast_temperature_chart">Температура по дням</string>
     <string name="forecast_precipitation_chart">Осадки по дням · %1$s</string>
     <string name="forecast_temp_a11y">%1$s: от %2$s до %3$s</string>

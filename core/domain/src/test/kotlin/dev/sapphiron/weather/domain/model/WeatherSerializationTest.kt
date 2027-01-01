@@ -3,6 +3,7 @@ package dev.sapphiron.weather.domain.model
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -72,6 +73,15 @@ class WeatherSerializationTest {
                             sunset = Instant.parse("2027-01-01T13:03:00Z"),
                         ),
                     ),
+                seasonal =
+                    listOf(
+                        SeasonalDay(
+                            date = LocalDate.parse("2027-01-02"),
+                            tempMinC = -3.0,
+                            tempMaxC = 2.0,
+                            precipSumMm = 1.2,
+                        ),
+                    ),
             )
         val json = Json { encodeDefaults = true }
         val encoded = json.encodeToString(WeatherSnapshot.serializer(), snapshot)
@@ -97,5 +107,6 @@ class WeatherSerializationTest {
         assertNull(day.precipHours)
         assertNull(day.sunrise)
         assertNull(day.sunset)
+        assertTrue(decoded.seasonal.isEmpty())
     }
 }

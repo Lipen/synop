@@ -88,6 +88,24 @@ class OpenMeteoMapperTest {
     }
 
     @Test
+    fun mapsSeasonalFixtureToThirtyDays() {
+        val response =
+            json.decodeFromString(
+                OpenMeteoSeasonalResponse.serializer(),
+                resourceText("/fixtures/open_meteo_seasonal_spb.json"),
+            )
+
+        val days = response.toSeasonalDays()
+
+        assertEquals(30, days.size)
+        assertEquals(LocalDate.parse("2027-01-02"), days.first().date)
+        assertEquals(4.3, days.first().tempMaxC, 0.0001)
+        assertEquals(1.0, days.first().tempMinC, 0.0001)
+        assertEquals(3.5, days.first().precipSumMm, 0.0001)
+        assertEquals(LocalDate.parse("2027-01-31"), days.last().date)
+    }
+
+    @Test
     fun mapsGeocodingFixtureAndPutsRussiaFirst() {
         val response =
             json.decodeFromString(

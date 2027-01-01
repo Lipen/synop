@@ -20,7 +20,7 @@ No ads, accounts or analytics.
 
 ## Features
 
-- Current weather, hourly chart for a 1, 2 or 3-day window, five-day forecast, 15-day overview with charts and a day-by-day breakdown with an hourly list.
+- Current weather, hourly chart for a 1, 2 or 3-day window, five-day forecast, 15-day forecast and 30-day seasonal outlook with charts and a day-by-day breakdown with an hourly list.
 - Saved places: city search, coordinate input and device location on demand.
 - 2×2 and 4×2 home screen widgets, an ongoing notification and background refresh every 30 minutes.
 - Offline-first: the last forecast lives in Room and stays readable without network, with stale data marked.
@@ -94,6 +94,6 @@ Weather data and place names keep their own terms: Open-Meteo (CC BY 4.0), © Op
 
 ## Data and privacy
 
-Weather data comes from Open-Meteo (CC BY 4.0). Place search uses Open-Meteo geocoding; reverse geocoding uses OpenStreetMap Nominatim, © OpenStreetMap contributors.
+Weather data comes from Open-Meteo (CC BY 4.0); the 16–30 day outlook uses the Open-Meteo Seasonal API (ensemble mean). Place search uses Open-Meteo geocoding; reverse geocoding uses OpenStreetMap Nominatim, © OpenStreetMap contributors.
 
 There are no ads, analytics, accounts or tracking SDKs. Coarse location is requested only when you choose to detect it, is never collected in the background and stays on the device.

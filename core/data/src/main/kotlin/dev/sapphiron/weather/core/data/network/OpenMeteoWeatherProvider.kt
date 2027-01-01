@@ -1,5 +1,7 @@
 package dev.sapphiron.weather.core.data.network
 
+import dev.sapphiron.weather.domain.model.Location
+import dev.sapphiron.weather.domain.model.SeasonalDay
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
 import dev.sapphiron.weather.domain.provider.ForecastRequest
 import dev.sapphiron.weather.domain.provider.WeatherProvider
@@ -9,10 +11,12 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 
 class OpenMeteoWeatherProvider(
     private val client: HttpClient,
     private val baseUrl: String = "https://api.open-meteo.com",
+    private val seasonalBaseUrl: String = "https://seasonal-api.open-meteo.com",
 ) : WeatherProvider {
     override suspend fun fetchForecast(request: ForecastRequest): Result<WeatherSnapshot> =
         safeNetworkCall {
@@ -32,7 +36,34 @@ class OpenMeteoWeatherProvider(
             if (!response.status.isSuccess()) {
                 throw WeatherProviderException(response.status.toDataError())
             }
-            response.body<OpenMeteoResponse>().toWeatherSnapshot(location, request.fetchedAt)
+            val snapshot = response.body<OpenMeteoResponse>().toWeatherSnapshot(location, request.fetchedAt)
+            snapshot.copy(seasonal = fetchSeasonal(location, request.fetchedAt))
+        }
+
+    private suspend fun fetchSeasonal(
+        location: Location,
+        fetchedAt: Instant,
+    ): List<SeasonalDay> =
+        try {
+            val response =
+                client.get("$seasonalBaseUrl/v1/seasonal") {
+                    parameter("latitude", location.latitude)
+                    parameter("longitude", location.longitude)
+                    parameter("daily", SEASONAL_FIELDS)
+                    parameter("timezone", location.timezone)
+                    parameter("forecast_days", SEASONAL_DAYS)
+                }
+            if (!response.status.isSuccess()) {
+                emptyList()
+            } else {
+                val days = response.body<OpenMeteoSeasonalResponse>().toSeasonalDays()
+                val today = fetchedAt.atZone(java.time.ZoneId.of(location.timezone)).toLocalDate()
+                days.filter { !it.date.isBefore(today) }.take(SEASONAL_DAYS)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
         }
 
     private companion object {
@@ -51,5 +82,8 @@ class OpenMeteoWeatherProvider(
                 "apparent_temperature_max,apparent_temperature_min,precipitation_sum," +
                 "precipitation_hours,precipitation_probability_max,wind_speed_10m_max," +
                 "wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunrise,sunset"
+
+        const val SEASONAL_FIELDS = "temperature_2m_max,temperature_2m_min,precipitation_sum"
+        const val SEASONAL_DAYS = 30
     }
 }

@@ -15,6 +15,15 @@ data class WeatherSnapshot(
     val current: CurrentWeather,
     val hourly: List<HourlyPoint>,
     val daily: List<DailyForecast>,
+    val seasonal: List<SeasonalDay> = emptyList(),
+)
+
+@Serializable
+data class SeasonalDay(
+    val date: LocalDate,
+    val tempMinC: Double,
+    val tempMaxC: Double,
+    val precipSumMm: Double,
 )
 
 @Serializable

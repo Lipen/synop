@@ -81,3 +81,16 @@ internal data class OpenMeteoGeocodingResultDto(
     val admin1: String? = null,
     @SerialName("country_code") val countryCode: String? = null,
 )
+
+@Serializable
+internal data class OpenMeteoSeasonalResponse(
+    val daily: OpenMeteoSeasonalDailyDto,
+)
+
+@Serializable
+internal data class OpenMeteoSeasonalDailyDto(
+    val time: List<String>,
+    @SerialName("temperature_2m_max") val temperatureMax: List<Double?> = emptyList(),
+    @SerialName("temperature_2m_min") val temperatureMin: List<Double?> = emptyList(),
+    @SerialName("precipitation_sum") val precipitationSum: List<Double?> = emptyList(),
+)
