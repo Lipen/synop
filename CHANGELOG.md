@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Interface rebuilt around a fast answer first and details on demand: expanded days and hours open in place instead of new screens, charts replace duplicated hourly strips, and nothing explains the obvious.
 - Places screen rebuilt: `My location` is a permanent card separate from saved places, the active place is always visible, and removing the active saved place falls back to the device or the next place.
-- Launcher icon is a centred sun glyph; the palette is indigo and copper with atmospheric gradients.
+- Launcher icon shows a white cloud with a copper sun on an indigo gradient; the palette is indigo and copper with atmospheric gradients.
 - Notification details are unlabelled where units speak for themselves.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 
