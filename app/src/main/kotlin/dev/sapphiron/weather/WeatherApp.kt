@@ -60,6 +60,7 @@ fun WeatherApp() {
             ) { mutableStateListOf(AppScreen.Weather) }
         var pendingDaysDate by remember { mutableStateOf<String?>(null) }
         val screenStateHolder = rememberSaveableStateHolder()
+
         fun pop() {
             if (backStack.size > 1) {
                 backStack.removeLastOrNull()
