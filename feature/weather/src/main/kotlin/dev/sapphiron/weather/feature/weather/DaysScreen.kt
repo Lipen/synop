@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,15 +91,26 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 @Composable
-fun DaysRoute(viewModel: WeatherViewModel = koinViewModel()) {
+fun DaysRoute(
+    openDateKey: String? = null,
+    onOpenDateConsumed: () -> Unit = {},
+    viewModel: WeatherViewModel = koinViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DaysScreen(state = state, onRefresh = viewModel::refresh)
+    DaysScreen(
+        state = state,
+        onRefresh = viewModel::refresh,
+        openDateKey = openDateKey,
+        onOpenDateConsumed = onOpenDateConsumed,
+    )
 }
 
 @Composable
 fun DaysScreen(
     state: WeatherUiState,
     onRefresh: () -> Unit,
+    openDateKey: String? = null,
+    onOpenDateConsumed: () -> Unit = {},
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -121,7 +133,12 @@ fun DaysScreen(
     ) {
         when {
             snapshot != null -> {
-                DaysContent(state = state, snapshot = snapshot)
+                DaysContent(
+                    state = state,
+                    snapshot = snapshot,
+                    openDateKey = openDateKey,
+                    onOpenDateConsumed = onOpenDateConsumed,
+                )
             }
 
             state.error != null -> {
@@ -159,6 +176,8 @@ fun DaysScreen(
 private fun DaysContent(
     state: WeatherUiState,
     snapshot: WeatherSnapshot,
+    openDateKey: String?,
+    onOpenDateConsumed: () -> Unit,
 ) {
     val context = LocalContext.current
     val settings = state.settings
@@ -181,6 +200,12 @@ private fun DaysContent(
             snapshot.hourly.groupBy { hour -> hour.time.atZone(zone).toLocalDate() }
         }
     var selectedDateKey by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(openDateKey) {
+        if (openDateKey != null) {
+            selectedDateKey = openDateKey
+            onOpenDateConsumed()
+        }
+    }
     val selectedDay = days.firstOrNull { it.date.toString() == selectedDateKey } ?: days.first()
     val selectedHours = hourlyByDate[selectedDay.date].orEmpty()
     val detail = remember(selectedDay, selectedHours) { buildDayDetail(selectedDay, selectedHours) }
@@ -518,14 +543,30 @@ private fun DayMetricsGrid(
             ""
         }
 
+    val feelsMinC = detail.day.feelsLikeMinC
+    val feelsMaxC = detail.day.feelsLikeMaxC
+    val feelsValue =
+        if (feelsMinC != null && feelsMaxC != null) {
+            val feelsMin = WeatherFormat.temperatureShort(context, feelsMinC, unit)
+            val feelsMax = WeatherFormat.temperatureShort(context, feelsMaxC, unit)
+            if (feelsMin == feelsMax) feelsMin else "$feelsMin…$feelsMax"
+        } else {
+            "—"
+        }
+    val uvIndexValue = detail.day.uvIndexMax?.let { uvValue(it) } ?: "—"
+    val uvSupporting =
+        detail.day.uvIndexMax?.let { stringResource(uvLevel(it).labelRes()) } ?: ""
+
     val metrics =
         listOf(
             MetricData(stringResource(R.string.daily_temperature_title), temperatureValue, temperatureSupporting),
+            MetricData(stringResource(R.string.detail_feels), feelsValue, ""),
             MetricData(stringResource(R.string.detail_pressure), pressureValue, pressureSupporting),
             MetricData(stringResource(R.string.daily_precip_title), precipitationValue, precipitationSupporting),
             MetricData(stringResource(R.string.detail_wind), windValue, windSupporting),
             MetricData(stringResource(R.string.detail_humidity), humidityValue, humiditySupporting),
             MetricData(stringResource(R.string.detail_cloud), cloudValue, cloudSupporting),
+            MetricData(stringResource(R.string.uv_index), uvIndexValue, uvSupporting),
         )
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

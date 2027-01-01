@@ -24,6 +24,7 @@ internal fun OpenMeteoResponse.toWeatherSnapshot(
     val currentHour = currentTime.truncatedTo(ChronoUnit.HOURS)
     val currentDate = currentTime.atZone(zone).toLocalDate()
     val hourlyPoints = mapHourly(zone)
+    val currentUvIndex = hourlyPoints.firstOrNull { it.time == currentHour }?.uvIndex
     val dailyPoints = mapDaily().filter { !it.date.isBefore(currentDate) }.take(5)
     return WeatherSnapshot(
         locationId = location.id,
@@ -44,6 +45,7 @@ internal fun OpenMeteoResponse.toWeatherSnapshot(
                 windGustMs = current.windGusts10m,
                 cloudCoverPercent = current.cloudCover,
                 precipitationMm = current.precipitation,
+                uvIndex = currentUvIndex,
             ),
         hourly =
             hourlyPoints.filter {
@@ -70,6 +72,7 @@ private fun OpenMeteoResponse.mapHourly(zone: ZoneId): List<HourlyPoint> {
             hourly.windDirection10m,
             hourly.windGusts10m,
             hourly.isDay,
+            hourly.uvIndex,
         ).all { it.size == count },
     ) { "Open-Meteo hourly arrays have different lengths" }
     return List(count) { index ->
@@ -88,6 +91,7 @@ private fun OpenMeteoResponse.mapHourly(zone: ZoneId): List<HourlyPoint> {
             windDirDeg = hourly.windDirection10m[index],
             windGustMs = hourly.windGusts10m[index],
             cloudCoverPercent = hourly.cloudCover[index],
+            uvIndex = hourly.uvIndex[index],
         )
     }
 }
@@ -99,11 +103,15 @@ private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
             daily.weatherCode,
             daily.temperatureMax,
             daily.temperatureMin,
+            daily.apparentTemperatureMax,
+            daily.apparentTemperatureMin,
             daily.precipitationSum,
+            daily.precipitationHours,
             daily.precipitationProbabilityMax,
             daily.windSpeedMax,
             daily.windGustsMax,
             daily.windDirectionDominant,
+            daily.uvIndexMax,
         ).all { it.size == count },
     ) { "Open-Meteo daily arrays have different lengths" }
     return List(count) { index ->
@@ -117,6 +125,10 @@ private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
             windMaxMs = daily.windSpeedMax[index],
             windGustMaxMs = daily.windGustsMax[index],
             windDirDeg = daily.windDirectionDominant[index],
+            feelsLikeMaxC = daily.apparentTemperatureMax[index],
+            feelsLikeMinC = daily.apparentTemperatureMin[index],
+            uvIndexMax = daily.uvIndexMax[index],
+            precipHours = daily.precipitationHours[index],
         )
     }
 }

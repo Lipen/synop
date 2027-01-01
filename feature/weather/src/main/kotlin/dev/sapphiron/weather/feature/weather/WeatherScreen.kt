@@ -140,10 +140,16 @@ import kotlin.math.roundToInt
 @Composable
 fun WeatherRoute(
     onOpenLocations: () -> Unit = {},
+    onOpenDay: (LocalDate) -> Unit = {},
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    WeatherScreen(state = state, onRefresh = viewModel::refresh, onOpenLocations = onOpenLocations)
+    WeatherScreen(
+        state = state,
+        onRefresh = viewModel::refresh,
+        onOpenLocations = onOpenLocations,
+        onOpenDay = onOpenDay,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,6 +158,7 @@ fun WeatherScreen(
     state: WeatherUiState,
     onRefresh: () -> Unit,
     onOpenLocations: () -> Unit = {},
+    onOpenDay: (LocalDate) -> Unit = {},
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -213,6 +220,7 @@ fun WeatherScreen(
                             state = state,
                             onRefresh = onRefresh,
                             onOpenLocations = onOpenLocations,
+                            onOpenDay = onOpenDay,
                             darkTheme = darkTheme,
                         )
                     }
@@ -405,6 +413,7 @@ private fun WeatherContent(
     state: WeatherUiState,
     onRefresh: () -> Unit,
     onOpenLocations: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
     darkTheme: Boolean,
 ) {
     val context = LocalContext.current
@@ -548,6 +557,7 @@ private fun WeatherContent(
             settings = settings,
             today = today,
             zone = zone,
+            onOpenDay = onOpenDay,
         )
 
         SectionTitle(stringResource(R.string.details))
@@ -1978,6 +1988,7 @@ private fun DailyForecastCard(
     settings: Settings,
     today: LocalDate,
     zone: ZoneId,
+    onOpenDay: (LocalDate) -> Unit,
 ) {
     val context = LocalContext.current
     var expandedDate by rememberSaveable { mutableStateOf<String?>(null) }
@@ -2134,6 +2145,26 @@ private fun DailyForecastCard(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                            val feelsMinC = day.feelsLikeMinC
+                            val feelsMaxC = day.feelsLikeMaxC
+                            val feelsSupporting =
+                                if (feelsMinC != null && feelsMaxC != null) {
+                                    stringResource(
+                                        R.string.daily_feels_range,
+                                        WeatherFormat.temperatureShort(
+                                            context,
+                                            feelsMinC,
+                                            settings.temperatureUnit,
+                                        ),
+                                        WeatherFormat.temperatureShort(
+                                            context,
+                                            feelsMaxC,
+                                            settings.temperatureUnit,
+                                        ),
+                                    )
+                                } else {
+                                    null
+                                }
                             DailyDetailRow(
                                 icon = DetailIconKind.FEELS,
                                 title = stringResource(R.string.daily_temperature_title),
@@ -2151,6 +2182,7 @@ private fun DailyForecastCard(
                                             settings.temperatureUnit,
                                         ),
                                     ),
+                                supporting = feelsSupporting,
                             )
                             DailyDetailRow(
                                 icon = DetailIconKind.PRECIPITATION,
@@ -2167,6 +2199,10 @@ private fun DailyForecastCard(
                                             settings.precipUnit,
                                         ),
                                     ),
+                                supporting =
+                                    day.precipHours
+                                        ?.takeIf { it >= 1.0 }
+                                        ?.let { stringResource(R.string.daily_precip_hours, it.roundToInt()) },
                             )
                             DailyDetailRow(
                                 icon = DetailIconKind.WIND,
@@ -2183,6 +2219,21 @@ private fun DailyForecastCard(
                                         WeatherFormat.wind(context, day.windGustMaxMs, settings.windUnit),
                                     ),
                             )
+                            day.uvIndexMax?.let { uv ->
+                                DailyDetailRow(
+                                    icon = DetailIconKind.UV,
+                                    title = stringResource(R.string.uv_index),
+                                    value = uvValue(uv),
+                                    supporting = stringResource(uvLevel(uv).labelRes()),
+                                )
+                            }
+                            TextButton(
+                                onClick = { onOpenDay(day.date) },
+                                modifier = Modifier.align(Alignment.End),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            ) {
+                                Text(stringResource(R.string.daily_open_day))
+                            }
                         }
                     }
                 }
@@ -2315,6 +2366,17 @@ private fun DetailsGrid(state: WeatherUiState) {
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
+        current.uvIndex?.let { uv ->
+            DetailRow {
+                DetailCard(
+                    icon = DetailIconKind.UV,
+                    title = stringResource(R.string.uv_index),
+                    value = uvValue(uv),
+                    supporting = stringResource(uvLevel(uv).labelRes()),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                )
+            }
+        }
     }
 }
 
@@ -2384,6 +2446,7 @@ private enum class DetailIconKind {
     HUMIDITY,
     CLOUD,
     PRECIPITATION,
+    UV,
 }
 
 @Composable
@@ -2501,6 +2564,27 @@ private fun DetailIcon(
                         color = color,
                         start = Offset(x, h * 0.28f),
                         end = Offset(x - w * 0.08f, h * 0.78f),
+                        strokeWidth = strokeWidth,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+
+            DetailIconKind.UV -> {
+                drawCircle(
+                    color = color,
+                    radius = w * 0.2f,
+                    center = Offset(w * 0.5f, h * 0.5f),
+                    style = Stroke(width = strokeWidth),
+                )
+                repeat(8) { index ->
+                    val angle = Math.toRadians(index * 45.0)
+                    val cos = kotlin.math.cos(angle).toFloat()
+                    val sin = kotlin.math.sin(angle).toFloat()
+                    drawLine(
+                        color = color,
+                        start = Offset(w * 0.5f + cos * w * 0.31f, h * 0.5f + sin * h * 0.31f),
+                        end = Offset(w * 0.5f + cos * w * 0.44f, h * 0.5f + sin * h * 0.44f),
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round,
                     )

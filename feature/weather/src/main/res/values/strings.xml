@@ -17,6 +17,15 @@
     <string name="daily_wind_title">Wind</string>
     <string name="daily_wind_value">%1$s, %2$s</string>
     <string name="daily_wind_gusts">Gusts: %1$s</string>
+    <string name="daily_feels_range">Feels like from %1$s to %2$s</string>
+    <string name="daily_precip_hours">%1$d h with precipitation</string>
+    <string name="daily_open_day">More in Days</string>
+    <string name="uv_index">UV index</string>
+    <string name="uv_low">Low</string>
+    <string name="uv_moderate">Moderate</string>
+    <string name="uv_high">High</string>
+    <string name="uv_very_high">Very high</string>
+    <string name="uv_extreme">Extreme</string>
     <string name="details">Details</string>
     <string name="refresh">Refresh</string>
     <string name="loading_weather">Loading weather…</string>

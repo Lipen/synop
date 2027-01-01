@@ -44,11 +44,12 @@ class OpenMeteoWeatherProvider(
         const val HOURLY_FIELDS =
             "temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m," +
                 "pressure_msl,precipitation_probability,precipitation,weather_code," +
-                "cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day"
+                "cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,uv_index"
 
         const val DAILY_FIELDS =
-            "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum," +
-                "precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max," +
-                "wind_direction_10m_dominant"
+            "weather_code,temperature_2m_max,temperature_2m_min," +
+                "apparent_temperature_max,apparent_temperature_min,precipitation_sum," +
+                "precipitation_hours,precipitation_probability_max,wind_speed_10m_max," +
+                "wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max"
     }
 }

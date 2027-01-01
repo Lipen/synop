@@ -42,10 +42,16 @@ class OpenMeteoMapperTest {
         assertEquals(4.1, snapshot.current.temperatureC, 0.0001)
         assertEquals(89, snapshot.current.humidityPercent)
         assertEquals(999.0, snapshot.current.pressureHpa, 0.0001)
+        assertEquals(0.0, snapshot.current.uvIndex!!, 0.0001)
 
         assertEquals(5, snapshot.daily.size)
         assertEquals(LocalDate.parse("2027-01-01"), snapshot.daily.first().date)
         assertTrue(snapshot.daily.all { it.tempMinC <= it.tempMaxC })
+        assertEquals(0.6, snapshot.daily.first().uvIndexMax!!, 0.0001)
+        assertEquals(-0.1, snapshot.daily.first().feelsLikeMaxC!!, 0.0001)
+        assertEquals(-2.2, snapshot.daily.first().feelsLikeMinC!!, 0.0001)
+        assertEquals(20.0, snapshot.daily.first().precipHours!!, 0.0001)
+        assertTrue(snapshot.hourly.any { (it.uvIndex ?: 0.0) > 0.0 })
         assertTrue(snapshot.hourly.size >= 48)
         assertTrue(
             snapshot.hourly

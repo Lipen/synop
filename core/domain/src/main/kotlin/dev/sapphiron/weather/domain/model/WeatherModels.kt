@@ -32,6 +32,7 @@ data class CurrentWeather(
     val windGustMs: Double,
     val cloudCoverPercent: Int,
     val precipitationMm: Double,
+    val uvIndex: Double? = null,
 )
 
 @Serializable
@@ -50,6 +51,7 @@ data class HourlyPoint(
     val windDirDeg: Int,
     val windGustMs: Double,
     val cloudCoverPercent: Int,
+    val uvIndex: Double? = null,
 )
 
 @Serializable
@@ -63,4 +65,8 @@ data class DailyForecast(
     val windMaxMs: Double,
     val windGustMaxMs: Double,
     val windDirDeg: Int,
+    val feelsLikeMaxC: Double? = null,
+    val feelsLikeMinC: Double? = null,
+    val uvIndexMax: Double? = null,
+    val precipHours: Double? = null,
 )

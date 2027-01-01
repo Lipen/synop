@@ -43,6 +43,7 @@ internal data class OpenMeteoHourlyDto(
     @SerialName("wind_direction_10m") val windDirection10m: List<Int>,
     @SerialName("wind_gusts_10m") val windGusts10m: List<Double>,
     @SerialName("is_day") val isDay: List<Int>,
+    @SerialName("uv_index") val uvIndex: List<Double?>,
 )
 
 @Serializable
@@ -51,11 +52,15 @@ internal data class OpenMeteoDailyDto(
     @SerialName("weather_code") val weatherCode: List<Int>,
     @SerialName("temperature_2m_max") val temperatureMax: List<Double>,
     @SerialName("temperature_2m_min") val temperatureMin: List<Double>,
+    @SerialName("apparent_temperature_max") val apparentTemperatureMax: List<Double>,
+    @SerialName("apparent_temperature_min") val apparentTemperatureMin: List<Double>,
     @SerialName("precipitation_sum") val precipitationSum: List<Double>,
+    @SerialName("precipitation_hours") val precipitationHours: List<Double?>,
     @SerialName("precipitation_probability_max") val precipitationProbabilityMax: List<Int?>,
     @SerialName("wind_speed_10m_max") val windSpeedMax: List<Double>,
     @SerialName("wind_gusts_10m_max") val windGustsMax: List<Double>,
     @SerialName("wind_direction_10m_dominant") val windDirectionDominant: List<Int>,
+    @SerialName("uv_index_max") val uvIndexMax: List<Double?>,
 )
 
 @Serializable

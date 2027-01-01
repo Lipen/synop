@@ -28,10 +28,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +89,7 @@ fun WeatherApp() {
                     ),
             ) { mutableStateListOf(AppTab.Weather) }
         val current = backStack.lastOrNull() ?: AppTab.Weather
+        var pendingDaysDate by rememberSaveable { mutableStateOf<String?>(null) }
         val tabStateHolder = rememberSaveableStateHolder()
         BackHandler(enabled = current != AppTab.Weather) {
             backStack.clear()
@@ -126,11 +129,19 @@ fun WeatherApp() {
                                                 backStack.clear()
                                                 backStack.add(AppTab.Locations)
                                             },
+                                            onOpenDay = { date ->
+                                                pendingDaysDate = date.toString()
+                                                backStack.clear()
+                                                backStack.add(AppTab.Days)
+                                            },
                                         )
                                     }
 
                                     AppTab.Days -> {
-                                        DaysRoute()
+                                        DaysRoute(
+                                            openDateKey = pendingDaysDate,
+                                            onOpenDateConsumed = { pendingDaysDate = null },
+                                        )
                                     }
 
                                     AppTab.Locations -> {

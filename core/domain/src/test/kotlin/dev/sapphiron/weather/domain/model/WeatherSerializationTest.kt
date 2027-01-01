@@ -29,6 +29,7 @@ class WeatherSerializationTest {
                         windGustMs = 11.3,
                         cloudCoverPercent = 100,
                         precipitationMm = 0.03,
+                        uvIndex = 0.0,
                     ),
                 hourly =
                     listOf(
@@ -47,6 +48,7 @@ class WeatherSerializationTest {
                             windDirDeg = 170,
                             windGustMs = 11.0,
                             cloudCoverPercent = 100,
+                            uvIndex = 0.4,
                         ),
                     ),
                 daily =
@@ -61,6 +63,10 @@ class WeatherSerializationTest {
                             windMaxMs = 8.0,
                             windGustMaxMs = 14.0,
                             windDirDeg = 170,
+                            feelsLikeMaxC = 1.0,
+                            feelsLikeMinC = -2.0,
+                            uvIndexMax = 0.6,
+                            precipHours = 12.0,
                         ),
                     ),
             )
