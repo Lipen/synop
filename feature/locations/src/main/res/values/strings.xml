@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Locations</string>
-    <string name="search_hint">Search city</string>
+    <string name="search_hint">City or coordinates</string>
+    <string name="coordinates_hint">Coordinates like 30.31 59.94 or 59.94, 30.31</string>
+    <string name="geocoding_attribution">City search by Open-Meteo. Coordinates by OpenStreetMap.</string>
     <string name="searching">Searching…</string>
     <string name="use_my_location">Use my location</string>
     <string name="my_location">Current location</string>

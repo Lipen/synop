@@ -8,6 +8,8 @@ import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
 import dev.sapphiron.weather.domain.provider.ForecastRequest
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
+import dev.sapphiron.weather.domain.provider.ReverseGeocodedPlace
+import dev.sapphiron.weather.domain.provider.ReverseGeocodingProvider
 import dev.sapphiron.weather.domain.provider.WeatherProvider
 import java.time.Clock
 import java.time.Duration
@@ -56,6 +58,23 @@ internal class FakeGeocodingProvider(
         calls += 1
         queries += query
         return result
+    }
+}
+
+internal class FakeReverseGeocodingProvider(
+    private val handler: (Double, Double) -> ReverseGeocodedPlace? = { _, _ -> null },
+) : ReverseGeocodingProvider {
+    val calls = mutableListOf<Pair<Double, Double>>()
+    var failure: Throwable? = null
+
+    override suspend fun reverse(
+        latitude: Double,
+        longitude: Double,
+        language: String,
+    ): Result<ReverseGeocodedPlace?> {
+        calls += latitude to longitude
+        failure?.let { return Result.failure(it) }
+        return Result.success(handler(latitude, longitude))
     }
 }
 

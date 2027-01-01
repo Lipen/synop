@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Места</string>
-    <string name="search_hint">Поиск города</string>
+    <string name="search_hint">Город или координаты</string>
+    <string name="coordinates_hint">Координаты: 30.31 59.94 или 59.94, 30.31</string>
+    <string name="geocoding_attribution">Поиск городов: Open-Meteo. Координаты: OpenStreetMap.</string>
     <string name="searching">Ищем…</string>
     <string name="use_my_location">Моё местоположение</string>
     <string name="my_location">Моё местоположение</string>

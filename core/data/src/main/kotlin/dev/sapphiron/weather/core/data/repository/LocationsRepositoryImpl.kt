@@ -3,12 +3,17 @@ package dev.sapphiron.weather.core.data.repository
 import dev.sapphiron.weather.core.data.db.GeocodingCacheDao
 import dev.sapphiron.weather.core.data.db.GeocodingCacheEntity
 import dev.sapphiron.weather.core.data.db.LocationDao
+import dev.sapphiron.weather.domain.model.CoordinateCandidate
+import dev.sapphiron.weather.domain.model.CoordinateParser
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
+import dev.sapphiron.weather.domain.provider.ReverseGeocodedPlace
+import dev.sapphiron.weather.domain.provider.ReverseGeocodingProvider
 import dev.sapphiron.weather.domain.repository.LocationsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -21,6 +26,7 @@ class LocationsRepositoryImpl(
     private val locationDao: LocationDao,
     private val geocodingCacheDao: GeocodingCacheDao,
     private val geocodingProvider: GeocodingProvider,
+    private val reverseGeocodingProvider: ReverseGeocodingProvider,
     private val json: Json,
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -43,26 +49,66 @@ class LocationsRepositoryImpl(
                     return@withContext Result.success(decoded)
                 }
             }
+            val coordinateCandidates = CoordinateParser.parse(query)
+            if (coordinateCandidates.isNotEmpty()) {
+                return@withContext searchCoordinates(normalized, coordinateCandidates, now)
+            }
             geocodingProvider.search(normalized, LANGUAGE).fold(
                 onSuccess = { results ->
                     val sorted = results.sortedByDescending { it.countryCode == "RU" }
-                    geocodingCacheDao.upsert(
-                        GeocodingCacheEntity(
-                            query = normalized,
-                            language = LANGUAGE,
-                            fetchedAt = now.toEpochMilli(),
-                            payload =
-                                json.encodeToString(
-                                    ListSerializer(LocationSearchResult.serializer()),
-                                    sorted,
-                                ),
-                        ),
-                    )
+                    cacheResults(normalized, sorted, now)
                     Result.success(sorted)
                 },
                 onFailure = { Result.failure(it) },
             )
         }
+
+    private suspend fun searchCoordinates(
+        query: String,
+        candidates: List<CoordinateCandidate>,
+        now: Instant,
+    ): Result<List<LocationSearchResult>> {
+        val found = mutableListOf<ReverseGeocodedPlace>()
+        var firstFailure: Throwable? = null
+        candidates.forEachIndexed { index, candidate ->
+            if (index > 0) {
+                delay(NOMINATIM_SPACING_MS)
+            }
+            reverseGeocodingProvider.reverse(candidate.latitude, candidate.longitude, LANGUAGE).fold(
+                onSuccess = { place -> if (place != null) found += place },
+                onFailure = { failure -> if (firstFailure == null) firstFailure = failure },
+            )
+        }
+        if (found.isEmpty()) {
+            return firstFailure?.let { Result.failure(it) } ?: Result.success(emptyList())
+        }
+        val results =
+            found
+                .sortedByDescending { it.importance }
+                .map { it.location }
+                .distinctBy { "${it.name}|${it.admin1}|${it.country}|${it.latitude}|${it.longitude}" }
+        cacheResults(query, results, now)
+        return Result.success(results)
+    }
+
+    private suspend fun cacheResults(
+        query: String,
+        results: List<LocationSearchResult>,
+        now: Instant,
+    ) {
+        geocodingCacheDao.upsert(
+            GeocodingCacheEntity(
+                query = query,
+                language = LANGUAGE,
+                fetchedAt = now.toEpochMilli(),
+                payload =
+                    json.encodeToString(
+                        ListSerializer(LocationSearchResult.serializer()),
+                        results,
+                    ),
+            ),
+        )
+    }
 
     override suspend fun add(location: Location) {
         withContext(ioDispatcher) { locationDao.upsert(location) }
@@ -91,6 +137,7 @@ class LocationsRepositoryImpl(
     private companion object {
         const val LANGUAGE = "ru"
         const val MIN_QUERY_LENGTH = 2
+        const val NOMINATIM_SPACING_MS = 1_100L
         val CACHE_TTL: Duration = Duration.ofDays(30)
     }
 }

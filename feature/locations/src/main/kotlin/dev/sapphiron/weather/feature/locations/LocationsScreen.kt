@@ -141,6 +141,12 @@ fun LocationsScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             label = { Text(stringResource(R.string.search_hint)) },
+            supportingText = { Text(stringResource(R.string.coordinates_hint)) },
+        )
+        Text(
+            text = stringResource(R.string.geocoding_attribution),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (state.isSearching) {
             Row(verticalAlignment = Alignment.CenterVertically) {

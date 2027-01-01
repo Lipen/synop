@@ -2,6 +2,7 @@ package dev.sapphiron.weather.core.data.di
 
 import dev.sapphiron.weather.core.data.db.AppDatabase
 import dev.sapphiron.weather.core.data.db.buildDatabase
+import dev.sapphiron.weather.core.data.network.NominatimReverseGeocodingProvider
 import dev.sapphiron.weather.core.data.network.OpenMeteoGeocodingProvider
 import dev.sapphiron.weather.core.data.network.OpenMeteoWeatherProvider
 import dev.sapphiron.weather.core.data.repository.LocationsRepositoryImpl
@@ -10,6 +11,7 @@ import dev.sapphiron.weather.core.data.repository.WeatherRepositoryImpl
 import dev.sapphiron.weather.core.data.settings.SettingsRepositoryImpl
 import dev.sapphiron.weather.core.data.settings.settingsDataStore
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
+import dev.sapphiron.weather.domain.provider.ReverseGeocodingProvider
 import dev.sapphiron.weather.domain.provider.WeatherProvider
 import dev.sapphiron.weather.domain.repository.LocationsRepository
 import dev.sapphiron.weather.domain.repository.WeatherRepository
@@ -44,10 +46,11 @@ val dataModule =
         single<HttpClient> { createHttpClient(get()) }
         single<WeatherProvider> { OpenMeteoWeatherProvider(get()) }
         single<GeocodingProvider> { OpenMeteoGeocodingProvider(get()) }
+        single<ReverseGeocodingProvider> { NominatimReverseGeocodingProvider(get()) }
 
         single { RefreshOrchestrator(get(), get(), get(), get(), get()) }
         single<WeatherRepository> { WeatherRepositoryImpl(get(), get(), get(), get()) }
-        single<LocationsRepository> { LocationsRepositoryImpl(get(), get(), get(), get(), get()) }
+        single<LocationsRepository> { LocationsRepositoryImpl(get(), get(), get(), get(), get(), get()) }
         single<SettingsRepository> { SettingsRepositoryImpl(androidContext().settingsDataStore) }
     }
 
