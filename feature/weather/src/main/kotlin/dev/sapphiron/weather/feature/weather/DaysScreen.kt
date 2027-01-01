@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -86,6 +89,7 @@ import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.Duration
 import java.time.Instant
@@ -190,7 +194,6 @@ private fun DaysContent(
     onOpenDateConsumed: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val settings = state.settings
     val zone =
         remember(state.location?.timezone) {
@@ -211,20 +214,89 @@ private fun DaysContent(
         remember(snapshot.hourly, zone) {
             snapshot.hourly.groupBy { hour -> hour.time.atZone(zone).toLocalDate() }
         }
-    var selectedDateKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val initialPage =
+        remember(days) {
+            days.indexOfFirst { it.date.toString() == openDateKey }.takeIf { it >= 0 } ?: 0
+        }
+    val pagerState = rememberPagerState(initialPage = initialPage) { days.size }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(openDateKey) {
         if (openDateKey != null) {
-            selectedDateKey = openDateKey
+            val index = days.indexOfFirst { it.date.toString() == openDateKey }
+            if (index >= 0) {
+                pagerState.scrollToPage(index)
+            }
             onOpenDateConsumed()
         }
     }
-    val selectedDay = days.firstOrNull { it.date.toString() == selectedDateKey } ?: days.first()
-    val selectedHours = hourlyByDate[selectedDay.date].orEmpty()
-    val detail = remember(selectedDay, selectedHours) { buildDayDetail(selectedDay, selectedHours) }
-    val isToday = selectedDay.date == today
+    val currentDay = days[pagerState.currentPage.coerceIn(0, days.lastIndex)]
+    val locationName =
+        if (state.location?.id == "current") {
+            state.location
+                ?.name
+                ?.takeIf { it.isNotBlank() }
+                ?: stringResource(R.string.current_location)
+        } else {
+            state.location?.name.orEmpty()
+        }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        SynopPageHeader(
+            title = stringResource(R.string.days_page_title),
+            subtitle = locationName.takeIf { it.isNotEmpty() },
+            onBack = onBack,
+        )
+        DaySelector(
+            days = days,
+            selectedDate = currentDay.date,
+            today = today,
+            zone = zone,
+            onSelect = { date ->
+                val index = days.indexOfFirst { it.date == date }
+                if (index >= 0) {
+                    scope.launch { pagerState.animateScrollToPage(index) }
+                }
+            },
+        )
+        HorizontalPager(
+            state = pagerState,
+            pageSpacing = 16.dp,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+        ) { page ->
+            val day = days[page]
+            DayPage(
+                day = day,
+                hours = hourlyByDate[day.date].orEmpty(),
+                snapshot = snapshot,
+                settings = settings,
+                zone = zone,
+                today = today,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DayPage(
+    day: DailyForecast,
+    hours: List<HourlyPoint>,
+    snapshot: WeatherSnapshot,
+    settings: Settings,
+    zone: ZoneId,
+    today: LocalDate,
+) {
+    val context = LocalContext.current
+    val detail = remember(day, hours) { buildDayDetail(day, hours) }
+    val isToday = day.date == today
     val chartHours =
-        remember(detail.hours, hourlyByDate, selectedDay.date, today, snapshot.current.time, zone) {
-            if (selectedDay.date != today) {
+        remember(detail.hours, snapshot.hourly, day.date, today, snapshot.current.time, zone) {
+            if (day.date != today) {
                 detail.hours
             } else {
                 val nowLocal = snapshot.current.time.atZone(zone)
@@ -232,10 +304,12 @@ private fun DaysContent(
                 val endHour = dayChartEndHour(nowHour)
                 val nextHours =
                     if (endHour > 24f) {
-                        hourlyByDate[selectedDay.date.plusDays(1)].orEmpty().filter { hour ->
-                            val local = hour.time.atZone(zone)
-                            (24f + local.hour + local.minute / 60f) <= endHour
-                        }
+                        snapshot.hourly
+                            .filter { it.time.atZone(zone).toLocalDate() == day.date.plusDays(1) }
+                            .filter { hour ->
+                                val local = hour.time.atZone(zone)
+                                (24f + local.hour + local.minute / 60f) <= endHour
+                            }
                     } else {
                         emptyList()
                     }
@@ -243,25 +317,25 @@ private fun DaysContent(
             }
         }
     val defaultHourIndex =
-        remember(selectedDay.date, selectedHours, today, snapshot.current.time, zone) {
-            if (selectedHours.isEmpty()) {
+        remember(day.date, hours, today, snapshot.current.time, zone) {
+            if (hours.isEmpty()) {
                 0
             } else {
                 val targetHour =
-                    if (selectedDay.date == today) {
+                    if (day.date == today) {
                         snapshot.current.time
                             .atZone(zone)
                             .hour
                     } else {
                         12
                     }
-                selectedHours.indices.minByOrNull { index ->
-                    abs(selectedHours[index].time.atZone(zone).hour - targetHour)
+                hours.indices.minByOrNull { index ->
+                    abs(hours[index].time.atZone(zone).hour - targetHour)
                 } ?: 0
             }
         }
-    var selectedHourMillis by rememberSaveable(selectedDay.date.toString()) { mutableStateOf<Long?>(null) }
-    var expandedHourMillis by remember(selectedDay.date) { mutableStateOf<Long?>(null) }
+    var selectedHourMillis by rememberSaveable(day.date.toString()) { mutableStateOf<Long?>(null) }
+    var expandedHourMillis by remember(day.date) { mutableStateOf<Long?>(null) }
     val selectedHourIndex = nearestHourIndex(chartHours, selectedHourMillis) ?: defaultHourIndex
     val safeSelectedHour = selectedHourIndex.coerceIn(0, (chartHours.size - 1).coerceAtLeast(0))
     val selectHour: (Int) -> Unit = { index ->
@@ -282,8 +356,8 @@ private fun DaysContent(
         selectedHourMillis = millis
     }
     val dayStart =
-        remember(selectedDay.date, zone) {
-            selectedDay.date.atStartOfDay(zone).toInstant()
+        remember(day.date, zone) {
+            day.date.atStartOfDay(zone).toInstant()
         }
     val domainStart =
         remember(chartHours, dayStart, zone) {
@@ -295,8 +369,8 @@ private fun DaysContent(
                 ?: 0f
         }
     val domainEnd =
-        remember(selectedDay.date, today, snapshot.current.time, zone) {
-            if (selectedDay.date == today) {
+        remember(day.date, today, snapshot.current.time, zone) {
+            if (day.date == today) {
                 val local = snapshot.current.time.atZone(zone)
                 val nowHour = local.hour + local.minute / 60f + local.second / 3600f
                 dayChartEndHour(nowHour) / 24f
@@ -305,22 +379,13 @@ private fun DaysContent(
             }
         }
     val nowFraction =
-        remember(selectedDay.date, today, snapshot.current.time, zone) {
-            if (selectedDay.date == today) {
+        remember(day.date, today, snapshot.current.time, zone) {
+            if (day.date == today) {
                 val local = snapshot.current.time.atZone(zone)
                 (local.hour + local.minute / 60f + local.second / 3600f) / 24f
             } else {
                 null
             }
-        }
-    val locationName =
-        if (state.location?.id == "current") {
-            state.location
-                ?.name
-                ?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.current_location)
-        } else {
-            state.location?.name.orEmpty()
         }
 
     Column(
@@ -328,21 +393,9 @@ private fun DaysContent(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SynopPageHeader(
-            title = stringResource(R.string.days_page_title),
-            subtitle = locationName.takeIf { it.isNotEmpty() },
-            onBack = onBack,
-        )
-        DaySelector(
-            days = days,
-            selectedDate = selectedDay.date,
-            today = today,
-            zone = zone,
-            onSelect = { date -> selectedDateKey = date.toString() },
-        )
         DayHeader(detail = detail, today = today, zone = zone, context = context)
         DayMetricsGrid(detail = detail, settings = settings)
         if (detail.hours.isNotEmpty()) {
@@ -421,7 +474,6 @@ private fun DaysContent(
                 onClick = toggleHour,
             )
         }
-        Spacer(Modifier.height(12.dp))
     }
 }
 
