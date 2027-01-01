@@ -11,6 +11,7 @@
     <string name="hour_forward">+1 ч</string>
     <string name="now">Сейчас</string>
     <string name="daily_forecast">Прогноз на 5 дней</string>
+    <string name="daily_forecast_hint">Нажмите на день, чтобы раскрыть подробности</string>
     <string name="daily_temperature_title">Температура</string>
     <string name="daily_temperature_value">от %1$s до %2$s</string>
     <string name="daily_precip_title">Осадки</string>

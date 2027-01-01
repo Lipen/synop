@@ -26,3 +26,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Six past hours on the hourly chart, 24/48/72-hour zoom with animated morphing and horizontal scrolling across the full forecast, plus −1 h/+1 h selection buttons.
 - Monotone cubic smoothing for the temperature curve, one-decimal axis labels, and Today/Tomorrow/weekday labels in the hourly strip and on the chart axis.
 - Expandable daily forecast rows with animated details, weekly temperature-range bars, explicit precipitation probability and daily amount explanation, and wind/gust details.
+- Dashed vertical midnight separators on the hourly chart and a discoverability hint above the expandable daily forecast.

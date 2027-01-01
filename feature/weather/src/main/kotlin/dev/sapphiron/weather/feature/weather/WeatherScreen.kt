@@ -81,6 +81,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -501,7 +502,14 @@ private fun WeatherContent(
             )
         }
 
-        SectionTitle(stringResource(R.string.daily_forecast))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            SectionTitle(stringResource(R.string.daily_forecast))
+            Text(
+                text = stringResource(R.string.daily_forecast_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         DailyForecastCard(
             days = snapshot.daily,
             settings = settings,
@@ -893,6 +901,25 @@ private fun HourlyTrendCard(
                     .roundToInt()
                     .coerceIn(0, lastIndex)
             }.distinct()
+    val dayBoundaries =
+        remember(hours, zone) {
+            val baseTime = hours.first().time
+            val firstDate = baseTime.atZone(zone).toLocalDate()
+            val lastDate =
+                hours
+                    .last()
+                    .time
+                    .atZone(zone)
+                    .toLocalDate()
+            generateSequence(firstDate.plusDays(1)) { date -> date.plusDays(1) }
+                .takeWhile { date -> !date.isAfter(lastDate) }
+                .map { date ->
+                    java.time.Duration
+                        .between(baseTime, date.atStartOfDay(zone).toInstant())
+                        .toMinutes()
+                        .toFloat() / 60f
+                }.toList()
+        }
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -1025,6 +1052,7 @@ private fun HourlyTrendCard(
                     windowStart = windowStart,
                     windowSpan = windowSpan,
                     onViewportStartChange = { windowStart = it },
+                    dayBoundaries = dayBoundaries,
                     minTemp = minTemp,
                     maxTemp = maxTemp,
                     modifier =
@@ -1161,6 +1189,7 @@ private fun HourlyChartCanvas(
     windowStart: Float,
     windowSpan: Float,
     onViewportStartChange: (Float) -> Unit,
+    dayBoundaries: List<Float>,
     minTemp: Float,
     maxTemp: Float,
     modifier: Modifier = Modifier,
@@ -1168,6 +1197,7 @@ private fun HourlyChartCanvas(
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val dayLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f)
     val surfaceColor = MaterialTheme.colorScheme.surface
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnViewportStartChange by rememberUpdatedState(onViewportStartChange)
@@ -1273,6 +1303,26 @@ private fun HourlyChartCanvas(
                 end = Offset(width, y),
                 strokeWidth = 1.dp.toPx(),
             )
+        }
+
+        val dayDash =
+            PathEffect.dashPathEffect(
+                intervals = floatArrayOf(5.dp.toPx(), 4.dp.toPx()),
+                phase = 0f,
+            )
+        dayBoundaries.forEach { boundary ->
+            if (boundary > start && boundary < end) {
+                val x = xOfHour(boundary)
+                if (x in 1f..(width - 1f)) {
+                    drawLine(
+                        color = dayLineColor,
+                        start = Offset(x, 0f),
+                        end = Offset(x, height),
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = dayDash,
+                    )
+                }
+            }
         }
 
         val maxPrecip =

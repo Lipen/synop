@@ -11,6 +11,7 @@
     <string name="hour_forward">+1 h</string>
     <string name="now">Now</string>
     <string name="daily_forecast">5-day forecast</string>
+    <string name="daily_forecast_hint">Tap a day to expand details</string>
     <string name="daily_temperature_title">Temperature</string>
     <string name="daily_temperature_value">from %1$s to %2$s</string>
     <string name="daily_precip_title">Precipitation</string>
