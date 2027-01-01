@@ -250,7 +250,7 @@ private fun DaysContent(
                 nowFraction = nowFraction,
                 onSelect = { selectedHourIndex = it },
             )
-            DayPressureChart(
+            DayPrecipitationChart(
                 detail = detail,
                 settings = settings,
                 zone = zone,
@@ -258,7 +258,7 @@ private fun DaysContent(
                 nowFraction = nowFraction,
                 onSelect = { selectedHourIndex = it },
             )
-            DayPrecipitationChart(
+            DayPressureChart(
                 detail = detail,
                 settings = settings,
                 zone = zone,
