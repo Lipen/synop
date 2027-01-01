@@ -50,13 +50,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -91,6 +93,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -112,8 +116,10 @@ import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun WeatherRoute(
@@ -173,9 +179,18 @@ fun WeatherScreen(
                 }
 
                 WeatherPhase.Content -> {
+                    var pulledToRefresh by remember { mutableStateOf(false) }
+                    LaunchedEffect(state.isRefreshing) {
+                        if (!state.isRefreshing) {
+                            pulledToRefresh = false
+                        }
+                    }
                     PullToRefreshBox(
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = onRefresh,
+                        isRefreshing = state.isRefreshing && pulledToRefresh,
+                        onRefresh = {
+                            pulledToRefresh = true
+                            onRefresh()
+                        },
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         WeatherContent(
@@ -464,27 +479,8 @@ private fun WeatherContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp)
-                            .height(3.dp),
-                ) {
-                    RefreshProgress(visible = state.isRefreshing)
-                }
             }
-            FilledTonalButton(
-                onClick = onRefresh,
-                modifier = Modifier.height(48.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.refresh),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
+            RefreshButton(isRefreshing = state.isRefreshing, onClick = onRefresh)
         }
 
         AnimatedVisibility(
@@ -703,20 +699,84 @@ private fun InfoChip(text: String) {
 }
 
 @Composable
-private fun RefreshProgress(visible: Boolean) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(180)),
-        exit = fadeOut(tween(180)),
+private fun RefreshButton(
+    isRefreshing: Boolean,
+    onClick: () -> Unit,
+) {
+    val description = stringResource(R.string.refresh)
+    val contentColor = LocalContentColor.current
+    FilledTonalButton(
+        onClick = {
+            if (!isRefreshing) {
+                onClick()
+            }
+        },
+        modifier =
+            Modifier
+                .size(48.dp)
+                .semantics {
+                    contentDescription = description
+                },
+        shape = CircleShape,
+        contentPadding = PaddingValues(0.dp),
     ) {
-        LinearProgressIndicator(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp)),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+        if (isRefreshing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = contentColor,
+                strokeWidth = 2.5.dp,
+            )
+        } else {
+            RefreshIcon(
+                modifier = Modifier.size(20.dp),
+                tint = contentColor,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RefreshIcon(
+    modifier: Modifier = Modifier,
+    tint: Color,
+) {
+    Canvas(modifier = modifier) {
+        val minSide = minOf(size.width, size.height)
+        val strokeWidth = 2.dp.toPx()
+        val radius = (minSide - strokeWidth) / 2f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawArc(
+            color = tint,
+            startAngle = -45f,
+            sweepAngle = 280f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2f, radius * 2f),
+            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+        )
+        val endRadians = Math.toRadians((-45f + 280f).toDouble())
+        val tip =
+            Offset(
+                center.x + radius * cos(endRadians).toFloat(),
+                center.y + radius * sin(endRadians).toFloat(),
+            )
+        val tangent = Offset(-sin(endRadians).toFloat(), cos(endRadians).toFloat())
+        val length = minSide * 0.2f
+        val back = Offset(tip.x - tangent.x * length, tip.y - tangent.y * length)
+        val normal = Offset(-tangent.y * length * 0.7f, tangent.x * length * 0.7f)
+        drawLine(
+            color = tint,
+            start = tip,
+            end = Offset(back.x + normal.x, back.y + normal.y),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = tip,
+            end = Offset(back.x - normal.x, back.y - normal.y),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
         )
     }
 }
