@@ -60,6 +60,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -848,6 +850,13 @@ private fun DayChartCard(
                 maxLines = 1,
             )
         }
+    val chartDescription =
+        stringResource(
+            R.string.chart_a11y,
+            title,
+            selectedPoint.timeLabel,
+            selectedPoint.valueLabel,
+        )
     val currentOnSelect by rememberUpdatedState(onSelect)
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -921,6 +930,7 @@ private fun DayChartCard(
                         Modifier
                             .weight(1f)
                             .height(112.dp)
+                            .semantics { contentDescription = chartDescription }
                             .pointerInput(points) {
                                 detectTapGestures { position ->
                                     if (size.width > 0 && points.isNotEmpty()) {
@@ -1237,12 +1247,12 @@ internal fun buildDayDetail(
     )
 }
 
-private data class LinearAxis(
+internal data class LinearAxis(
     val min: Float,
     val max: Float,
 )
 
-private fun niceLinearAxis(
+internal fun niceLinearAxis(
     min: Float,
     max: Float,
 ): LinearAxis {

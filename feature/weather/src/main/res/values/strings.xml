@@ -54,6 +54,8 @@
     <string name="days_plan_dry_support_none">No two dry hours in a row</string>
     <string name="days_plan_warmest">Warmest</string>
     <string name="days_plan_warmest_value">%1$s · %2$s</string>
+    <string name="chart_a11y">%1$s: %2$s, %3$s</string>
+    <string name="hourly_chart_a11y">Hourly chart: %1$s, %2$s, precipitation %3$s</string>
     <string name="days_temperature_chart">Temperature by hour</string>
     <string name="days_pressure_chart">Pressure by hour · %1$s</string>
     <string name="days_precipitation_chart">Precipitation by hour · %1$s</string>

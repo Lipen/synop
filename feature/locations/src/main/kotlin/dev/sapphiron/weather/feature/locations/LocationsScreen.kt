@@ -1,7 +1,12 @@
 package dev.sapphiron.weather.feature.locations
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -47,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,7 +60,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
 import dev.sapphiron.weather.core.ui.WeatherFormat
@@ -64,6 +72,25 @@ import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+
+private fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+
+private fun openAppSettings(context: Context) {
+    val intent =
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            "package:${context.packageName}".toUri(),
+        )
+    if (context !is Activity) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    context.startActivity(intent)
+}
 
 @Composable
 fun LocationsRoute(viewModel: LocationsViewModel = koinViewModel()) {
@@ -90,8 +117,10 @@ fun LocationsScreen(
     onRemove: (Location) -> Unit,
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var permissionMessage by remember { mutableStateOf<Int?>(null) }
+    var permissionBlocked by remember { mutableStateOf(false) }
     var isLocating by remember { mutableStateOf(false) }
 
     fun loadCurrentLocation() {
@@ -117,9 +146,18 @@ fun LocationsScreen(
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
+                permissionBlocked = false
+                permissionMessage = null
                 loadCurrentLocation()
             } else {
                 permissionMessage = R.string.location_permission_denied
+                val activity = context.findActivity()
+                permissionBlocked =
+                    activity != null &&
+                    !ActivityCompat.shouldShowRequestPermissionRationale(
+                        activity,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    )
             }
         }
 
@@ -160,7 +198,11 @@ fun LocationsScreen(
                         Manifest.permission.ACCESS_COARSE_LOCATION,
                     ) == PackageManager.PERMISSION_GRANTED
                 if (granted) {
+                    permissionBlocked = false
+                    permissionMessage = null
                     loadCurrentLocation()
+                } else if (permissionBlocked) {
+                    openAppSettings(context)
                 } else {
                     permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 }
@@ -199,11 +241,22 @@ fun LocationsScreen(
             }
         }
         permissionMessage?.let { message ->
-            Text(
-                text = stringResource(message),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(message),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                if (permissionBlocked) {
+                    TextButton(onClick = { openAppSettings(context) }) {
+                        Text(stringResource(R.string.location_permission_settings))
+                    }
+                }
+            }
         }
 
         if (state.locations.isNotEmpty()) {
@@ -299,7 +352,13 @@ fun LocationsScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.results.forEach { result ->
-                SearchResultRow(result = result, onClick = { onAddSearchResult(result) })
+                SearchResultRow(
+                    result = result,
+                    onClick = {
+                        focusManager.clearFocus()
+                        onAddSearchResult(result)
+                    },
+                )
             }
         }
         Text(

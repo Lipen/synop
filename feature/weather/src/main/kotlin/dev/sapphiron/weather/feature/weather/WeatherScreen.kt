@@ -105,6 +105,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -466,6 +467,8 @@ private fun WeatherContent(
                             },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
                     Canvas(modifier = Modifier.size(18.dp)) {
@@ -656,14 +659,20 @@ private fun HeroCard(
                         ),
                 )
                 day?.let {
+                    val minLabel = WeatherFormat.temperatureShort(context, it.tempMinC, settings.temperatureUnit)
+                    val maxLabel = WeatherFormat.temperatureShort(context, it.tempMaxC, settings.temperatureUnit)
                     InfoChip(
                         text =
-                            WeatherFormat.temperatureRange(
-                                context,
-                                it.tempMinC,
-                                it.tempMaxC,
-                                settings.temperatureUnit,
-                            ),
+                            if (minLabel == maxLabel) {
+                                minLabel
+                            } else {
+                                WeatherFormat.temperatureRange(
+                                    context,
+                                    it.tempMinC,
+                                    it.tempMaxC,
+                                    settings.temperatureUnit,
+                                )
+                            },
                     )
                 }
             }
@@ -1201,6 +1210,7 @@ private fun HourlyTrendCard(
                             selected.temperatureC,
                             settings.temperatureUnit,
                         ),
+                    selectedTimeLabel = selectedTime,
                     selectedPrecipitationLabel =
                         WeatherFormat.precipitation(
                             context,
@@ -1549,6 +1559,7 @@ private fun HourlyChartCanvas(
     onViewportStartChange: (Float) -> Unit,
     dayBoundaries: List<Float>,
     selectedTemperatureLabel: String,
+    selectedTimeLabel: String,
     selectedPrecipitationLabel: String,
     maxPrecip: Float,
     minTemp: Float,
@@ -1587,6 +1598,13 @@ private fun HourlyChartCanvas(
                 maxLines = 1,
             )
         }
+    val chartDescription =
+        stringResource(
+            R.string.hourly_chart_a11y,
+            selectedTimeLabel,
+            selectedTemperatureLabel,
+            selectedPrecipitationLabel,
+        )
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnViewportStartChange by rememberUpdatedState(onViewportStartChange)
     val currentWindowStart by rememberUpdatedState(windowStart)
@@ -1599,53 +1617,55 @@ private fun HourlyChartCanvas(
 
     Canvas(
         modifier =
-            modifier.pointerInput(hours.size) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val width = size.width.toFloat()
-                    if (width <= 0f) {
-                        return@awaitEachGesture
-                    }
-                    var dragging = false
-                    var dragBaseStart = currentWindowStart
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) {
-                            if (!dragging && !change.isConsumed) {
-                                val tappedHour =
-                                    currentWindowStart +
-                                        (change.position.x / width) * currentWindowSpan
-                                currentOnSelect(tappedHour.roundToInt().coerceIn(0, hours.lastIndex))
+            modifier
+                .semantics { contentDescription = chartDescription }
+                .pointerInput(hours.size) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val width = size.width.toFloat()
+                        if (width <= 0f) {
+                            return@awaitEachGesture
+                        }
+                        var dragging = false
+                        var dragBaseStart = currentWindowStart
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                if (!dragging && !change.isConsumed) {
+                                    val tappedHour =
+                                        currentWindowStart +
+                                            (change.position.x / width) * currentWindowSpan
+                                    currentOnSelect(tappedHour.roundToInt().coerceIn(0, hours.lastIndex))
+                                }
+                                break
                             }
-                            break
-                        }
-                        if (change.isConsumed) {
-                            break
-                        }
-                        val dx = change.position.x - down.position.x
-                        val dy = change.position.y - down.position.y
-                        if (!dragging && kotlin.math.abs(dx) > viewConfiguration.touchSlop &&
-                            kotlin.math.abs(dx) >= kotlin.math.abs(dy)
-                        ) {
-                            dragging = true
-                            dragBaseStart = currentWindowStart
-                        }
-                        if (dragging) {
-                            val span = currentWindowSpan
-                            val maxStart = (hours.size - span).coerceAtLeast(0f)
-                            val newStart =
-                                (dragBaseStart - dx * span / width).coerceIn(0f, maxStart)
-                            currentOnViewportStartChange(newStart)
-                            change.consume()
-                        } else if (kotlin.math.abs(dy) > viewConfiguration.touchSlop &&
-                            kotlin.math.abs(dy) > kotlin.math.abs(dx)
-                        ) {
-                            break
+                            if (change.isConsumed) {
+                                break
+                            }
+                            val dx = change.position.x - down.position.x
+                            val dy = change.position.y - down.position.y
+                            if (!dragging && kotlin.math.abs(dx) > viewConfiguration.touchSlop &&
+                                kotlin.math.abs(dx) >= kotlin.math.abs(dy)
+                            ) {
+                                dragging = true
+                                dragBaseStart = currentWindowStart
+                            }
+                            if (dragging) {
+                                val span = currentWindowSpan
+                                val maxStart = (hours.size - span).coerceAtLeast(0f)
+                                val newStart =
+                                    (dragBaseStart - dx * span / width).coerceIn(0f, maxStart)
+                                currentOnViewportStartChange(newStart)
+                                change.consume()
+                            } else if (kotlin.math.abs(dy) > viewConfiguration.touchSlop &&
+                                kotlin.math.abs(dy) > kotlin.math.abs(dx)
+                            ) {
+                                break
+                            }
                         }
                     }
-                }
-            },
+                },
     ) {
         if (hours.size < 2) {
             return@Canvas

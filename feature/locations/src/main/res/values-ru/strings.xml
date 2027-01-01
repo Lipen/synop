@@ -27,6 +27,7 @@
     <string name="make_primary">Сделать основным</string>
     <string name="delete_location">Удалить</string>
     <string name="location_permission_denied">Нет разрешения на геолокацию</string>
+    <string name="location_permission_settings">Открыть настройки</string>
     <string name="location_unavailable">Не удалось определить местоположение</string>
     <string name="search_failed">Не удалось выполнить поиск</string>
     <string name="no_search_results">Ничего не найдено</string>

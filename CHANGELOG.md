@@ -48,4 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axis rows now hide labels that would collide with the selected-time chip instead of drawing text over text.
 - Day plan card on «Дни»: longest dry window with its peak precipitation chance and the warmest hour with feels-like temperature.
 - Selected hour on the main and days charts is anchored to its timestamp, so background refreshes no longer shift the selected hour to a neighbour.
-- Unit tests for nearest-hour resolution, precipitation nice-axis scaling, day aggregation, and day plan calculation.
+- Unit tests for nearest-hour resolution, precipitation, temperature and linear nice-axis scaling, day aggregation, and day plan calculation.
+- Selecting a search result now dismisses the keyboard; permanent location permission denial shows an «Open settings» action and the location button opens app settings instead of relaunching a blocked permission request.
+- TalkBack descriptions for hourly and day charts include the selected time and values; header location names ellipsize at 200% font scale and bottom navigation labels stay on one line.
+- Hero temperature chip no longer shows a duplicated range like `4…4 °C` when rounded daily min and max match.

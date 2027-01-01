@@ -54,6 +54,8 @@
     <string name="days_plan_dry_support_none">Нет двух сухих часов подряд</string>
     <string name="days_plan_warmest">Теплее всего</string>
     <string name="days_plan_warmest_value">%1$s · %2$s</string>
+    <string name="chart_a11y">%1$s: %2$s, %3$s</string>
+    <string name="hourly_chart_a11y">График по часам: %1$s, %2$s, осадки %3$s</string>
     <string name="days_temperature_chart">Температура по часам</string>
     <string name="days_pressure_chart">Давление по часам · %1$s</string>
     <string name="days_precipitation_chart">Осадки по часам · %1$s</string>

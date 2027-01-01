@@ -3,6 +3,7 @@ package dev.sapphiron.weather.feature.weather
 import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.HourlyPoint
 import dev.sapphiron.weather.domain.model.WeatherCondition
+import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -42,6 +43,32 @@ class DaysLogicTest {
         listOf(0.01f, 0.5f, 1f, 7.9f, 99f).forEach { max ->
             assertTrue(nicePrecipitationAxisMax(max) >= max)
         }
+    }
+
+    @Test
+    fun temperatureAxisUsesWholeDegreesAndCoversData() {
+        val axis = niceTemperatureAxis(3.2f, 3.9f, TemperatureUnit.CELSIUS)
+        assertEquals(3f, axis.minC, 0.0001f)
+        assertEquals(5f, axis.maxC, 0.0001f)
+        val flat = niceTemperatureAxis(7f, 7f, TemperatureUnit.CELSIUS)
+        assertEquals(6f, flat.minC, 0.0001f)
+        assertEquals(8f, flat.maxC, 0.0001f)
+        val fahrenheit = niceTemperatureAxis(0f, 10f, TemperatureUnit.FAHRENHEIT)
+        assertTrue(fahrenheit.minC <= 0f)
+        assertTrue(fahrenheit.maxC >= 10f)
+    }
+
+    @Test
+    fun linearAxisRoundsCenterAndCoversExtremes() {
+        val axis = niceLinearAxis(748f, 749f)
+        assertEquals(748f, axis.min, 0.0001f)
+        assertEquals(750f, axis.max, 0.0001f)
+        val wide = niceLinearAxis(1000f, 1004f)
+        assertEquals(1000f, wide.min, 0.0001f)
+        assertEquals(1004f, wide.max, 0.0001f)
+        val flat = niceLinearAxis(10f, 10f)
+        assertTrue(flat.min < 10f)
+        assertTrue(flat.max > 10f)
     }
 
     @Test
