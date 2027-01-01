@@ -477,6 +477,7 @@ private fun WeatherContent(
                 hours = hours.drop(nowIndex).take(24),
                 startIndex = nowIndex,
                 nowIndex = nowIndex,
+                today = today,
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
@@ -680,6 +681,7 @@ private fun HourlyStrip(
     hours: List<HourlyPoint>,
     startIndex: Int,
     nowIndex: Int,
+    today: LocalDate,
     settings: Settings,
     zone: ZoneId,
     selectedIndex: Int,
@@ -735,6 +737,12 @@ private fun HourlyStrip(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                Text(
+                    text = WeatherFormat.dayLabel(context, hour.time.atZone(zone).toLocalDate(), today, zone),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = contentColor.copy(alpha = 0.68f),
+                    maxLines = 1,
+                )
                 Text(
                     text =
                         if (index == nowIndex) {
@@ -1029,11 +1037,29 @@ private fun HourlyTrendCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 xLabels.forEach { index ->
-                    Text(
-                        text = WeatherFormat.time(hours[index].time, zone),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    val hourTime = hours[index].time
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                    ) {
+                        Text(
+                            text =
+                                WeatherFormat.dayLabel(
+                                    context,
+                                    hourTime.atZone(zone).toLocalDate(),
+                                    today,
+                                    zone,
+                                ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = WeatherFormat.time(hourTime, zone),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Row(
@@ -1268,23 +1294,16 @@ private fun HourlyChartCanvas(
         }
 
         if (lastVisible > firstVisible) {
-            val linePath = Path()
-            for (index in firstVisible..lastVisible) {
-                val x = xOfHour(index.toFloat())
-                val y = yOf(hours[index].temperatureC.toFloat())
-                if (index == firstVisible) {
-                    linePath.moveTo(x, y)
-                } else {
-                    linePath.lineTo(x, y)
+            val xs =
+                FloatArray(lastVisible - firstVisible + 1) { position ->
+                    xOfHour((firstVisible + position).toFloat())
                 }
-            }
-            val fillPath =
-                Path().apply {
-                    addPath(linePath)
-                    lineTo(xOfHour(lastVisible.toFloat()), lineBottom)
-                    lineTo(xOfHour(firstVisible.toFloat()), lineBottom)
-                    close()
+            val ys =
+                FloatArray(xs.size) { position ->
+                    yOf(hours[firstVisible + position].temperatureC.toFloat())
                 }
+            val linePath = monotoneSmoothPath(xs, ys, closeToY = null)
+            val fillPath = monotoneSmoothPath(xs, ys, closeToY = lineBottom)
             drawPath(
                 path = fillPath,
                 brush =
@@ -1343,6 +1362,62 @@ private fun HourlyChartCanvas(
             )
         }
     }
+}
+
+private fun monotoneSmoothPath(
+    xs: FloatArray,
+    ys: FloatArray,
+    closeToY: Float?,
+): Path {
+    val path = Path()
+    if (xs.isEmpty()) {
+        return path
+    }
+    path.moveTo(xs[0], ys[0])
+    if (xs.size == 1) {
+        if (closeToY != null) {
+            path.lineTo(xs[0], closeToY)
+            path.close()
+        }
+        return path
+    }
+    val slopes = FloatArray(xs.size - 1) { index -> (ys[index + 1] - ys[index]) / (xs[index + 1] - xs[index]) }
+    val tangents = FloatArray(xs.size)
+    tangents[0] = slopes[0]
+    tangents[xs.lastIndex] = slopes[slopes.lastIndex]
+    for (index in 1 until xs.lastIndex) {
+        val previous = slopes[index - 1]
+        val next = slopes[index]
+        if (previous * next <= 0f) {
+            tangents[index] = 0f
+        } else {
+            val hPrevious = xs[index] - xs[index - 1]
+            val hNext = xs[index + 1] - xs[index]
+            val w1 = 2f * hNext + hPrevious
+            val w2 = hNext + 2f * hPrevious
+            val denominator = w1 / previous + w2 / next
+            val tangent = if (kotlin.math.abs(denominator) < 1e-6f) 0f else (w1 + w2) / denominator
+            val limit = 3f * minOf(kotlin.math.abs(previous), kotlin.math.abs(next))
+            tangents[index] = tangent.coerceIn(-limit, limit)
+        }
+    }
+    for (index in 0 until xs.lastIndex) {
+        val dx = (xs[index + 1] - xs[index]) / 3f
+        path.cubicTo(
+            x1 = xs[index] + dx,
+            y1 = ys[index] + tangents[index] * dx,
+            x2 = xs[index + 1] - dx,
+            y2 = ys[index + 1] - tangents[index + 1] * dx,
+            x3 = xs[index + 1],
+            y3 = ys[index + 1],
+        )
+    }
+    if (closeToY != null) {
+        path.lineTo(xs.last(), closeToY)
+        path.lineTo(xs.first(), closeToY)
+        path.close()
+    }
+    return path
 }
 
 @Composable
