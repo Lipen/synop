@@ -28,11 +28,10 @@
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
     <string name="section_refresh">Фоновое обновление</string>
-    <string name="refresh_15">15 мин</string>
     <string name="refresh_30">30 мин</string>
     <string name="refresh_60">1 ч</string>
     <string name="refresh_180">3 ч</string>
-    <string name="refresh_hint">Android может задерживать фоновое обновление для экономии батареи.</string>
+    <string name="refresh_hint">30 минут — оптимум для большинства: данные свежие, расход минимальный. 1 ч и 3 ч экономят батарею, но прогноз стареет. Android может задерживать фоновые обновления.</string>
     <string name="section_notifications">Уведомление</string>
     <string name="notifications_enable">Постоянное уведомление</string>
     <string name="notifications_hint">Компактная сводка в шторке. По умолчанию выключено.</string>
@@ -41,5 +40,7 @@
     <string name="sources_text">Погода: Open-Meteo best_match (CC BY 4.0). Поиск городов и геокодирование: Open-Meteo. Обратное геокодирование: © OpenStreetMap contributors (Nominatim).</string>
     <string name="section_about">О приложении</string>
     <string name="about_text">Приложение погоды. Без рекламы, слежки и аккаунтов.</string>
+    <string name="about_github_title">Synop на GitHub</string>
+    <string name="about_github_subtitle">Исходный код и релизы</string>
     <string name="version_format">Версия %1$s</string>
 </resources>

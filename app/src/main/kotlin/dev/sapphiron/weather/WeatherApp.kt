@@ -75,7 +75,6 @@ private enum class AppTab(
 ) {
     Weather(AppScreen.Weather, R.string.tab_weather, SynopTabIcons.Weather),
     Forecast(AppScreen.Forecast, R.string.tab_forecast, SynopTabIcons.Forecast),
-    Locations(AppScreen.Locations, R.string.tab_locations, SynopTabIcons.Places),
 }
 
 @Composable
@@ -145,7 +144,7 @@ fun WeatherApp() {
                                 when (key) {
                                     AppScreen.Weather -> {
                                         WeatherRoute(
-                                            onOpenLocations = { selectTab(AppTab.Locations) },
+                                            onOpenLocations = { backStack.add(AppScreen.Locations) },
                                             onOpenSettings = { backStack.add(AppScreen.Settings) },
                                             onOpenForecast = { selectTab(AppTab.Forecast) },
                                             onOpenDay = { date ->
@@ -165,7 +164,7 @@ fun WeatherApp() {
                                     }
 
                                     AppScreen.Locations -> {
-                                        LocationsRoute()
+                                        LocationsRoute(onBack = { pop() })
                                     }
 
                                     AppScreen.Day -> {

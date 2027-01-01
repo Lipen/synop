@@ -28,11 +28,10 @@
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
     <string name="section_refresh">Background refresh</string>
-    <string name="refresh_15">15 min</string>
     <string name="refresh_30">30 min</string>
     <string name="refresh_60">1 hr</string>
     <string name="refresh_180">3 hr</string>
-    <string name="refresh_hint">Android may delay background updates to save battery.</string>
+    <string name="refresh_hint">30 minutes suits most people: fresh data at minimal cost. 1 hr and 3 hr save battery but age faster. Android may delay background updates.</string>
     <string name="section_notifications">Notification</string>
     <string name="notifications_enable">Persistent notification</string>
     <string name="notifications_hint">Compact weather summary in the status bar. Off by default.</string>
@@ -41,5 +40,7 @@
     <string name="sources_text">Weather: Open-Meteo best_match (CC BY 4.0). City search and geocoding: Open-Meteo. Reverse geocoding: © OpenStreetMap contributors (Nominatim).</string>
     <string name="section_about">About</string>
     <string name="about_text">Weather app. No ads, no tracking, no accounts.</string>
+    <string name="about_github_title">Synop on GitHub</string>
+    <string name="about_github_subtitle">Source code and releases</string>
     <string name="version_format">Version %1$s</string>
 </resources>

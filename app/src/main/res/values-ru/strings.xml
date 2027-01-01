@@ -3,5 +3,4 @@
     <string name="app_name">Синоп</string>
     <string name="tab_weather">Погода</string>
     <string name="tab_forecast">Прогноз</string>
-    <string name="tab_locations">Места</string>
 </resources>

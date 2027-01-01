@@ -33,7 +33,8 @@ class SettingsRepositoryImpl(
             preferences[Keys.PRESSURE_UNIT] = updated.pressureUnit.name
             preferences[Keys.PRECIP_UNIT] = updated.precipUnit.name
             preferences[Keys.THEME_MODE] = updated.themeMode.name
-            preferences[Keys.REFRESH_INTERVAL] = updated.refreshIntervalMinutes
+            preferences[Keys.REFRESH_INTERVAL] =
+                updated.refreshIntervalMinutes.coerceIn(MIN_REFRESH_INTERVAL, MAX_REFRESH_INTERVAL)
             preferences[Keys.NOTIFICATIONS_ENABLED] = updated.notificationsEnabled
         }
     }
@@ -45,7 +46,9 @@ class SettingsRepositoryImpl(
             pressureUnit = enumOr(this[Keys.PRESSURE_UNIT], PressureUnit.MMHG),
             precipUnit = enumOr(this[Keys.PRECIP_UNIT], PrecipUnit.MM),
             themeMode = enumOr(this[Keys.THEME_MODE], ThemeMode.SYSTEM),
-            refreshIntervalMinutes = this[Keys.REFRESH_INTERVAL] ?: 30,
+            refreshIntervalMinutes =
+                (this[Keys.REFRESH_INTERVAL] ?: DEFAULT_REFRESH_INTERVAL)
+                    .coerceIn(MIN_REFRESH_INTERVAL, MAX_REFRESH_INTERVAL),
             notificationsEnabled = this[Keys.NOTIFICATIONS_ENABLED] ?: false,
         )
 
@@ -53,6 +56,12 @@ class SettingsRepositoryImpl(
         value: String?,
         default: T,
     ): T = value?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: default
+
+    private companion object {
+        const val DEFAULT_REFRESH_INTERVAL = 30
+        const val MIN_REFRESH_INTERVAL = 30
+        const val MAX_REFRESH_INTERVAL = 180
+    }
 
     private object Keys {
         val TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")

@@ -44,4 +44,15 @@ class SettingsRepositoryTest {
             assertEquals(60, settings.refreshIntervalMinutes)
             assertEquals(true, settings.notificationsEnabled)
         }
+
+    @Test
+    fun clampsLegacyShortRefreshIntervalToThirtyMinutes() =
+        runBlocking {
+            val context = RuntimeEnvironment.getApplication()
+            val repository = SettingsRepositoryImpl(context.settingsDataStore)
+
+            repository.update { it.copy(refreshIntervalMinutes = 15) }
+
+            assertEquals(30, repository.settings.first().refreshIntervalMinutes)
+        }
 }

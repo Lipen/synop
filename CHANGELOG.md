@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Bottom navigation has two tabs, `Weather` and `Forecast`; `Places` opens from the place name in the header as a nested page with a back button.
+- Background refresh setting offers 30 minutes (default and recommended), 1 hour and 3 hours with a short explanation; values below 30 minutes read as 30.
+- The `About` card in settings links to the GitHub repository.
+
 ## [0.1.0] - 2027-01-01
 
 ### Added
