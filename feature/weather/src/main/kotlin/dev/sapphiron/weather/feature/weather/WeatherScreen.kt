@@ -81,6 +81,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
@@ -100,6 +101,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -1299,6 +1301,23 @@ private fun HourlyTrendCard(
                     )
                 }
                 Spacer(Modifier.weight(1f))
+                val atNow = safeIndex == nowIndex
+                val nowResetAlpha by animateFloatAsState(
+                    targetValue = if (atNow) 0f else 1f,
+                    label = "nowResetAlpha",
+                )
+                TextButton(
+                    onClick = { onSelect(nowIndex) },
+                    enabled = !atNow,
+                    modifier =
+                        Modifier
+                            .height(48.dp)
+                            .alpha(nowResetAlpha)
+                            .then(if (atNow) Modifier.clearAndSetSemantics {} else Modifier),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                ) {
+                    Text(stringResource(R.string.now), style = MaterialTheme.typography.labelLarge)
+                }
                 TextButton(
                     onClick = { onSelect((safeIndex - 1).coerceAtLeast(0)) },
                     enabled = safeIndex > 0,

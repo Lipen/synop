@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Launcher icon shows a white cloud with a copper sun on an indigo gradient; the palette is indigo and copper with atmospheric gradients.
 - Notification details are unlabelled where units speak for themselves.
 - Weather header shows live relative freshness next to the update time (`Updated at 18:36 (3s ago)`) and the refresh action is a quiet unboxed icon while pull-to-refresh stays available.
+- Charts have a `Now` / `Сейчас` reset: it sits in the hourly chart controls row and replaces the `Now` legend in today's day chart headers; tapping returns the selection to the current hour without shifting the layout.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 
 ### Fixed

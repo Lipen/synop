@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +38,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -268,12 +270,17 @@ private fun DaysContent(
             DayPlanCard(detail = detail, settings = settings, zone = zone)
         }
         if (detail.hours.size >= 2) {
+            val isToday = selectedDay.date == today
+            val atNow = isToday && safeSelectedHour == defaultHourIndex
+            val resetToNow = { selectHour(defaultHourIndex) }
             DayTemperatureChart(
                 detail = detail,
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
+                atNow = atNow,
+                onResetToNow = resetToNow,
                 onSelect = selectHour,
             )
             DayPrecipitationChart(
@@ -282,6 +289,8 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
+                atNow = atNow,
+                onResetToNow = resetToNow,
                 onSelect = selectHour,
             )
             DayPressureChart(
@@ -290,6 +299,8 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
+                atNow = atNow,
+                onResetToNow = resetToNow,
                 onSelect = selectHour,
             )
         }
@@ -699,6 +710,8 @@ private fun DayTemperatureChart(
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
+    atNow: Boolean,
+    onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -737,6 +750,8 @@ private fun DayTemperatureChart(
         fillColor = MaterialTheme.colorScheme.primary,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
+        atNow = atNow,
+        onResetToNow = onResetToNow,
         onSelect = onSelect,
     )
 }
@@ -748,6 +763,8 @@ private fun DayPressureChart(
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
+    atNow: Boolean,
+    onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -781,6 +798,8 @@ private fun DayPressureChart(
         fillColor = MaterialTheme.colorScheme.tertiary,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
+        atNow = atNow,
+        onResetToNow = onResetToNow,
         onSelect = onSelect,
     )
 }
@@ -792,6 +811,8 @@ private fun DayPrecipitationChart(
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
+    atNow: Boolean,
+    onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -831,6 +852,8 @@ private fun DayPrecipitationChart(
         fillColor = MaterialTheme.colorScheme.secondary,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
+        atNow = atNow,
+        onResetToNow = onResetToNow,
         bars = true,
         onSelect = onSelect,
     )
@@ -847,6 +870,8 @@ private fun DayChartCard(
     fillColor: Color,
     selectedIndex: Int,
     nowFraction: Float?,
+    atNow: Boolean,
+    onResetToNow: () -> Unit,
     bars: Boolean = false,
     onSelect: (Int) -> Unit,
 ) {
@@ -904,30 +929,49 @@ private fun DayChartCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (nowFraction != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Box(
+                        modifier = Modifier.height(48.dp),
+                        contentAlignment = Alignment.CenterEnd,
                     ) {
-                        Canvas(modifier = Modifier.size(width = 14.dp, height = 10.dp)) {
-                            drawLine(
-                                color = nowColor,
-                                start = Offset(0f, size.height / 2f),
-                                end = Offset(size.width, size.height / 2f),
-                                strokeWidth = 2.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                pathEffect =
-                                    PathEffect.dashPathEffect(
-                                        intervals = floatArrayOf(4.dp.toPx(), 3.dp.toPx()),
-                                        phase = 0f,
-                                    ),
-                            )
+                        if (atNow) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Canvas(modifier = Modifier.size(width = 14.dp, height = 10.dp)) {
+                                    drawLine(
+                                        color = nowColor,
+                                        start = Offset(0f, size.height / 2f),
+                                        end = Offset(size.width, size.height / 2f),
+                                        strokeWidth = 2.dp.toPx(),
+                                        cap = StrokeCap.Round,
+                                        pathEffect =
+                                            PathEffect.dashPathEffect(
+                                                intervals = floatArrayOf(4.dp.toPx(), 3.dp.toPx()),
+                                                phase = 0f,
+                                            ),
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.now),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = nowColor,
+                                )
+                            }
+                        } else {
+                            TextButton(
+                                onClick = onResetToNow,
+                                modifier = Modifier.height(48.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.now),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
-                        Text(
-                            text = stringResource(R.string.now),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = nowColor,
-                        )
                     }
                 }
             }
