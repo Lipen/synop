@@ -1321,12 +1321,12 @@ private fun HourRangeControl(
     }
 }
 
-private data class TemperatureAxis(
+internal data class TemperatureAxis(
     val minC: Float,
     val maxC: Float,
 )
 
-private fun niceTemperatureAxis(
+internal fun niceTemperatureAxis(
     minC: Float,
     maxC: Float,
     unit: TemperatureUnit,
@@ -1766,7 +1766,7 @@ private fun HourlyChartCanvas(
     }
 }
 
-private fun monotoneSmoothPath(
+internal fun monotoneSmoothPath(
     xs: FloatArray,
     ys: FloatArray,
     closeToY: Float?,
@@ -2368,7 +2368,7 @@ private fun zoneOf(id: String?): ZoneId =
     runCatching { ZoneId.of(id ?: "Europe/Moscow") }.getOrDefault(ZoneId.of("Europe/Moscow"))
 
 @Composable
-private fun weatherBackgroundBrush(
+internal fun weatherBackgroundBrush(
     condition: WeatherCondition?,
     isDay: Boolean,
     darkTheme: Boolean,

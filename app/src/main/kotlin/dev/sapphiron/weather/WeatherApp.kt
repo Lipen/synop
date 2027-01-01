@@ -28,6 +28,7 @@ import dev.sapphiron.weather.domain.settings.SettingsRepository
 import dev.sapphiron.weather.domain.settings.ThemeMode
 import dev.sapphiron.weather.feature.locations.LocationsRoute
 import dev.sapphiron.weather.feature.settings.SettingsRoute
+import dev.sapphiron.weather.feature.weather.DaysRoute
 import dev.sapphiron.weather.feature.weather.WeatherRoute
 import org.koin.core.context.GlobalContext
 
@@ -36,6 +37,7 @@ private enum class AppTab(
     val symbol: String,
 ) {
     Weather(R.string.tab_weather, "☀"),
+    Days(R.string.tab_days, "📊"),
     Locations(R.string.tab_locations, "📍"),
     Settings(R.string.tab_settings, "⚙"),
 }
@@ -106,6 +108,10 @@ fun WeatherApp() {
                                                 backStack.add(AppTab.Locations)
                                             },
                                         )
+                                    }
+
+                                    AppTab.Days -> {
+                                        DaysRoute()
                                     }
 
                                     AppTab.Locations -> {

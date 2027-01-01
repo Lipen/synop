@@ -123,12 +123,39 @@ object WeatherFormat {
         unit: PressureUnit,
     ): String {
         val value = if (unit == PressureUnit.MMHG) hpa * 0.75006 else hpa
-        val symbol =
-            context.getString(
-                if (unit == PressureUnit.MMHG) R.string.unit_mmhg else R.string.unit_hpa,
-            )
-        return String.format(locale(context), "%.0f\u00A0%s", value, symbol)
+        return String.format(locale(context), "%.0f\u00A0%s", value, pressureUnit(context, unit))
     }
+
+    fun pressureTick(
+        context: Context,
+        hpa: Double,
+        unit: PressureUnit,
+    ): String {
+        val value = if (unit == PressureUnit.MMHG) hpa * 0.75006 else hpa
+        return String.format(locale(context), "%.0f", value)
+    }
+
+    fun pressureUnit(
+        context: Context,
+        unit: PressureUnit,
+    ): String =
+        context.getString(
+            if (unit == PressureUnit.MMHG) R.string.unit_mmhg else R.string.unit_hpa,
+        )
+
+    fun pressureRange(
+        context: Context,
+        minHpa: Double,
+        maxHpa: Double,
+        unit: PressureUnit,
+    ): String =
+        String.format(
+            locale(context),
+            "%s…%s\u00A0%s",
+            pressureTick(context, minHpa, unit),
+            pressureTick(context, maxHpa, unit),
+            pressureUnit(context, unit),
+        )
 
     fun precipitation(
         context: Context,
@@ -163,6 +190,21 @@ object WeatherFormat {
         instant: Instant,
         zone: ZoneId,
     ): String = context.getString(R.string.hour_short, instant.atZone(zone).hour)
+
+    fun hourShort(
+        context: Context,
+        hour: Int,
+    ): String = context.getString(R.string.hour_short, hour)
+
+    fun dateShort(
+        context: Context,
+        date: LocalDate,
+    ): String = DateTimeFormatter.ofPattern("d MMM", locale(context)).format(date)
+
+    fun dateLabel(
+        context: Context,
+        date: LocalDate,
+    ): String = DateTimeFormatter.ofPattern("d MMMM", locale(context)).format(date)
 
     fun dayLabel(
         context: Context,

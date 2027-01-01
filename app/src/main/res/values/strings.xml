@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Weather</string>
     <string name="tab_weather">Weather</string>
+    <string name="tab_days">Days</string>
     <string name="tab_locations">Locations</string>
     <string name="tab_settings">Settings</string>
 </resources>

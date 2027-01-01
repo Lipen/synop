@@ -39,5 +39,15 @@
     <string name="detail_precipitation">Precipitation</string>
     <string name="detail_precipitation_supporting">Chance\u00A0%1$d%%</string>
     <string name="current_location">Current location</string>
+    <string name="days_day_heading">%1$s, %2$s</string>
+    <string name="days_avg_temperature">average %1$s</string>
+    <string name="days_min_max_percent">min %1$d%% · max %2$d%%</string>
+    <string name="days_wind_supporting">%1$s · gusts %2$s</string>
+    <string name="days_temperature_chart">Temperature by hour</string>
+    <string name="days_pressure_chart">Pressure by hour · %1$s</string>
+    <string name="days_hourly_title">By hour</string>
+    <string name="days_hour_metrics">%1$s · humidity %2$d%% · %3$s</string>
+    <string name="days_hour_precip_wind">Precipitation %1$s · %2$s · wind %3$s</string>
+    <string name="days_partial_hours">Available from %1$s</string>
     <string name="precipitation_short">%1$d%%</string>
 </resources>
