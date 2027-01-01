@@ -337,6 +337,7 @@ fun LocationsScreen(
                         SavedPlaceRow(
                             location = location,
                             isActive = location.isPrimary && deviceLocation?.isPrimary != true,
+                            canDelete = savedPlaces.size > 1 || deviceLocation != null,
                             onSelect = { onSetPrimary(location) },
                             onRemove = { onRemove(location) },
                         )
@@ -560,6 +561,7 @@ private fun ActiveStatus() {
 private fun SavedPlaceRow(
     location: Location,
     isActive: Boolean,
+    canDelete: Boolean,
     onSelect: () -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -579,7 +581,7 @@ private fun SavedPlaceRow(
                     selected = isActive,
                     onClick = onSelect,
                     role = Role.RadioButton,
-                ).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 2.dp),
+                ).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = if (canDelete) 2.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -617,16 +619,18 @@ private fun SavedPlaceRow(
                 )
             }
         }
-        IconButton(
-            onClick = onRemove,
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_delete),
-                contentDescription = stringResource(R.string.delete_location),
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (canDelete) {
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = stringResource(R.string.delete_location),
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
