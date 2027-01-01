@@ -6,6 +6,7 @@ import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.WindUnit
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -281,7 +282,19 @@ object WeatherFormat {
         context: Context,
         instant: Instant,
         zone: ZoneId,
-    ): String = context.getString(R.string.updated_at, time(instant, zone))
+        now: Instant,
+    ): String {
+        val seconds = maxOf(0L, Duration.between(instant, now).seconds)
+        val age =
+            when {
+                seconds < 3 -> context.getString(R.string.updated_just_now)
+                seconds < 60 -> context.getString(R.string.updated_seconds_ago, seconds)
+                seconds < 3_600 -> context.getString(R.string.updated_minutes_ago, seconds / 60)
+                seconds < 86_400 -> context.getString(R.string.updated_hours_ago, seconds / 3_600)
+                else -> context.getString(R.string.updated_days_ago, seconds / 86_400)
+            }
+        return context.getString(R.string.updated_at, time(instant, zone), age)
+    }
 
     fun dataAttribution(context: Context): String = context.getString(R.string.data_attribution)
 

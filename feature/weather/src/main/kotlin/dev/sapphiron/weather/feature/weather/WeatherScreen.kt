@@ -58,8 +58,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -73,6 +74,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -125,6 +127,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -488,11 +491,7 @@ private fun WeatherContent(
                         )
                     }
                 }
-                Text(
-                    text = WeatherFormat.updatedAt(context, snapshot.fetchedAt, zone),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                UpdatedAtText(instant = snapshot.fetchedAt, zone = zone)
             }
             RefreshButton(isRefreshing = state.isRefreshing, onClick = onRefresh)
         }
@@ -706,7 +705,6 @@ private fun RefreshButton(
     onClick: () -> Unit,
 ) {
     val description = stringResource(R.string.refresh)
-    val contentColor = LocalContentColor.current
     var spinnerVisible by remember { mutableStateOf(isRefreshing) }
     var spinnerStartedAt by remember { mutableLongStateOf(0L) }
     LaunchedEffect(isRefreshing) {
@@ -722,7 +720,7 @@ private fun RefreshButton(
             spinnerVisible = false
         }
     }
-    FilledTonalButton(
+    IconButton(
         onClick = {
             if (!isRefreshing && !spinnerVisible) {
                 onClick()
@@ -734,9 +732,12 @@ private fun RefreshButton(
                 .semantics {
                     contentDescription = description
                 },
-        shape = CircleShape,
-        contentPadding = PaddingValues(0.dp),
+        colors =
+            IconButtonDefaults.iconButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
     ) {
+        val contentColor = LocalContentColor.current
         Box(
             modifier = Modifier.size(22.dp),
             contentAlignment = Alignment.Center,
@@ -761,6 +762,24 @@ private fun RefreshButton(
             }
         }
     }
+}
+
+@Composable
+private fun UpdatedAtText(
+    instant: Instant,
+    zone: ZoneId,
+) {
+    val now by produceState(initialValue = Instant.now()) {
+        while (true) {
+            delay(1_000)
+            value = Instant.now()
+        }
+    }
+    Text(
+        text = WeatherFormat.updatedAt(LocalContext.current, instant, zone, now),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

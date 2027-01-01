@@ -28,11 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Places screen rebuilt: `My location` is a permanent card separate from saved places, the active place is always visible, and removing the active saved place falls back to the device or the next place.
 - Launcher icon shows a white cloud with a copper sun on an indigo gradient; the palette is indigo and copper with atmospheric gradients.
 - Notification details are unlabelled where units speak for themselves.
+- Weather header shows live relative freshness next to the update time (`Updated at 18:36 (3s ago)`) and the refresh action is a quiet unboxed icon while pull-to-refresh stays available.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 
 ### Fixed
 
-- Refresh progress lives inside the refresh button and is held for at least 900 ms, so fast refreshes no longer cut the spinner and the header does not shift.
+- Refresh progress lives inside the refresh icon and is held for at least 900 ms, so fast refreshes no longer cut the spinner and the header does not shift.
 - Selected hour is anchored to a timestamp, so background refreshes do not move the selection to a neighbouring hour.
 - Device location lookup times out after four seconds with a last-known fallback, and a permanently denied permission opens the app settings instead of failing silently.
 - Deleting the active saved place always leaves an active place; the remaining place is chosen once in the repository.

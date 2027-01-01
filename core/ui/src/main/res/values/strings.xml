@@ -25,7 +25,12 @@
     <string name="unit_mm">mm</string>
     <string name="unit_inch">in</string>
 
-    <string name="updated_at">Updated at\u00A0%1$s</string>
+    <string name="updated_at">Updated at\u00A0%1$s (%2$s)</string>
+    <string name="updated_just_now">just now</string>
+    <string name="updated_seconds_ago">%1$ds ago</string>
+    <string name="updated_minutes_ago">%1$dm ago</string>
+    <string name="updated_hours_ago">%1$dh ago</string>
+    <string name="updated_days_ago">%1$dd ago</string>
     <string name="hour_short">%1$dh</string>
     <string name="coordinate_north">N</string>
     <string name="coordinate_south">S</string>

@@ -25,7 +25,12 @@
     <string name="unit_mm">мм</string>
     <string name="unit_inch">дюйм</string>
 
-    <string name="updated_at">Обновлено в\u00A0%1$s</string>
+    <string name="updated_at">Обновлено в\u00A0%1$s (%2$s)</string>
+    <string name="updated_just_now">только что</string>
+    <string name="updated_seconds_ago">%1$d с назад</string>
+    <string name="updated_minutes_ago">%1$d мин назад</string>
+    <string name="updated_hours_ago">%1$d ч назад</string>
+    <string name="updated_days_ago">%1$d дн назад</string>
     <string name="hour_short">%1$d\u00A0ч</string>
     <string name="coordinate_north">с. ш.</string>
     <string name="coordinate_south">ю. ш.</string>

@@ -10,6 +10,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
@@ -36,6 +38,34 @@ class WeatherFormatTest {
         assertEquals("0°", WeatherFormat.temperatureShort(russian, -0.2, TemperatureUnit.CELSIUS, signed = true))
         assertEquals("-4°", WeatherFormat.temperatureShort(russian, -4.4, TemperatureUnit.CELSIUS, signed = true))
         assertEquals("3°", WeatherFormat.temperatureShort(russian, 3.2, TemperatureUnit.CELSIUS))
+    }
+
+    @Test
+    fun updatedAtShowsRelativeAge() {
+        val app = RuntimeEnvironment.getApplication()
+        val english = app.withLocale(Locale.forLanguageTag("en"))
+        val base = Instant.parse("2027-01-01T18:36:00Z")
+
+        assertEquals(
+            "Updated at\u00A018:36 (just now)",
+            WeatherFormat.updatedAt(english, base, ZoneOffset.UTC, base),
+        )
+        assertEquals(
+            "Updated at\u00A018:36 (3s ago)",
+            WeatherFormat.updatedAt(english, base, ZoneOffset.UTC, base.plusSeconds(3)),
+        )
+        assertEquals(
+            "Updated at\u00A018:36 (5m ago)",
+            WeatherFormat.updatedAt(english, base, ZoneOffset.UTC, base.plusSeconds(300)),
+        )
+        assertEquals(
+            "Updated at\u00A018:36 (2h ago)",
+            WeatherFormat.updatedAt(english, base, ZoneOffset.UTC, base.plusSeconds(7_200)),
+        )
+        assertEquals(
+            "Updated at\u00A018:36 (3d ago)",
+            WeatherFormat.updatedAt(english, base, ZoneOffset.UTC, base.plusSeconds(3 * 86_400)),
+        )
     }
 
     private fun Context.withLocale(locale: Locale): Context {
