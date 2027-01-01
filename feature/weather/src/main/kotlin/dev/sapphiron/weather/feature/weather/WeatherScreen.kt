@@ -82,6 +82,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -99,6 +100,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -114,6 +116,7 @@ import dev.sapphiron.weather.domain.model.Freshness
 import dev.sapphiron.weather.domain.model.HourlyPoint
 import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.settings.Settings
+import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -122,6 +125,7 @@ import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -1121,17 +1125,22 @@ private fun HourlyTrendCard(
         remember(hours, firstVisible, lastVisible) {
             hours.subList(firstVisible, lastVisible + 1).maxOf { it.temperatureC }.toFloat()
         }
+    val axis =
+        remember(
+            rawMin,
+            rawMax,
+            settings.temperatureUnit,
+        ) { niceTemperatureAxis(rawMin, rawMax, settings.temperatureUnit) }
     val minTemp by animateFloatAsState(
-        targetValue = rawMin,
+        targetValue = axis.minC,
         animationSpec = tween(durationMillis = 320),
         label = "chartMinTemp",
     )
     val maxTemp by animateFloatAsState(
-        targetValue = rawMax,
+        targetValue = axis.maxC,
         animationSpec = tween(durationMillis = 320),
         label = "chartMaxTemp",
     )
-    val midTemp = (minTemp + maxTemp) / 2f
     val selectedTime =
         when {
             safeIndex == nowIndex -> {
@@ -1321,9 +1330,9 @@ private fun HourlyTrendCard(
                     ) {
                         Text(
                             text =
-                                WeatherFormat.temperatureAxis(
+                                WeatherFormat.temperatureTick(
                                     context,
-                                    maxTemp.toDouble(),
+                                    axis.maxC.toDouble(),
                                     settings.temperatureUnit,
                                 ),
                             style = MaterialTheme.typography.labelSmall,
@@ -1331,9 +1340,9 @@ private fun HourlyTrendCard(
                         )
                         Text(
                             text =
-                                WeatherFormat.temperatureAxis(
+                                WeatherFormat.temperatureTick(
                                     context,
-                                    midTemp.toDouble(),
+                                    ((axis.minC + axis.maxC) / 2f).toDouble(),
                                     settings.temperatureUnit,
                                 ),
                             style = MaterialTheme.typography.labelSmall,
@@ -1341,9 +1350,9 @@ private fun HourlyTrendCard(
                         )
                         Text(
                             text =
-                                WeatherFormat.temperatureAxis(
+                                WeatherFormat.temperatureTick(
                                     context,
-                                    minTemp.toDouble(),
+                                    axis.minC.toDouble(),
                                     settings.temperatureUnit,
                                 ),
                             style = MaterialTheme.typography.labelSmall,
@@ -1360,6 +1369,12 @@ private fun HourlyTrendCard(
                     windowSpan = windowSpan,
                     onViewportStartChange = { windowStart = it },
                     dayBoundaries = dayBoundaries,
+                    selectedTemperatureLabel =
+                        WeatherFormat.temperatureExact(
+                            context,
+                            selected.temperatureC,
+                            settings.temperatureUnit,
+                        ),
                     minTemp = minTemp,
                     maxTemp = maxTemp,
                     modifier =
@@ -1471,6 +1486,29 @@ private fun HourlyRangeButton(
     }
 }
 
+private data class TemperatureAxis(
+    val minC: Float,
+    val maxC: Float,
+)
+
+private fun niceTemperatureAxis(
+    minC: Float,
+    maxC: Float,
+    unit: TemperatureUnit,
+): TemperatureAxis {
+    fun toDisplay(celsius: Float): Float = if (unit == TemperatureUnit.FAHRENHEIT) celsius * 9f / 5f + 32f else celsius
+
+    fun fromDisplay(display: Float): Float =
+        if (unit == TemperatureUnit.FAHRENHEIT) (display - 32f) * 5f / 9f else display
+
+    val low = toDisplay(minC)
+    val high = toDisplay(maxC)
+    val center = ((low + high) / 2f).roundToInt().toFloat()
+    val requiredStep = maxOf(high - center, center - low)
+    val step = maxOf(1f, ceil(requiredStep - 0.001f))
+    return TemperatureAxis(fromDisplay(center - step), fromDisplay(center + step))
+}
+
 private data class DaySpan(
     val date: LocalDate,
     val start: Float,
@@ -1547,6 +1585,7 @@ private fun HourlyChartCanvas(
     windowSpan: Float,
     onViewportStartChange: (Float) -> Unit,
     dayBoundaries: List<Float>,
+    selectedTemperatureLabel: String,
     minTemp: Float,
     maxTemp: Float,
     modifier: Modifier = Modifier,
@@ -1556,6 +1595,21 @@ private fun HourlyChartCanvas(
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val dayLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f)
     val surfaceColor = MaterialTheme.colorScheme.surface
+    val markerLabelColor = MaterialTheme.colorScheme.inverseSurface
+    val markerLabelStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            fontWeight = FontWeight.Bold,
+        )
+    val textMeasurer = rememberTextMeasurer()
+    val markerLabelLayout =
+        remember(selectedTemperatureLabel, markerLabelStyle, textMeasurer) {
+            textMeasurer.measure(
+                text = AnnotatedString(selectedTemperatureLabel),
+                style = markerLabelStyle,
+                maxLines = 1,
+            )
+        }
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnViewportStartChange by rememberUpdatedState(onViewportStartChange)
     val currentWindowStart by rememberUpdatedState(windowStart)
@@ -1771,6 +1825,38 @@ private fun HourlyChartCanvas(
                 color = primary,
                 radius = 4.dp.toPx(),
                 center = Offset(selectedX, selectedY),
+            )
+            val horizontalPadding = 5.dp.toPx()
+            val verticalPadding = 2.dp.toPx()
+            val bubbleWidth = markerLabelLayout.size.width + 2f * horizontalPadding
+            val bubbleHeight = markerLabelLayout.size.height + 2f * verticalPadding
+            val bubbleMargin = 2.dp.toPx()
+            val bubbleLeft =
+                (selectedX - bubbleWidth / 2f).coerceIn(
+                    bubbleMargin,
+                    (width - bubbleWidth - bubbleMargin).coerceAtLeast(bubbleMargin),
+                )
+            val aboveTop = selectedY - 7.dp.toPx() - bubbleHeight
+            val desiredTop =
+                if (aboveTop >= bubbleMargin) {
+                    aboveTop
+                } else {
+                    selectedY + 7.dp.toPx()
+                }
+            val bubbleTop =
+                desiredTop.coerceIn(
+                    bubbleMargin,
+                    (height - bubbleHeight - bubbleMargin).coerceAtLeast(bubbleMargin),
+                )
+            drawRoundRect(
+                color = markerLabelColor,
+                topLeft = Offset(bubbleLeft, bubbleTop),
+                size = Size(bubbleWidth, bubbleHeight),
+                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+            )
+            drawText(
+                textLayoutResult = markerLabelLayout,
+                topLeft = Offset(bubbleLeft + horizontalPadding, bubbleTop + verticalPadding),
             )
         }
     }

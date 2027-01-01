@@ -35,3 +35,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Compact circular refresh button whose icon crossfades into an inline progress spinner, held for at least 900 ms so fast refreshes do not cut the animation; pull-to-refresh remains available and keeps its indicator only for the pull gesture.
 - Full weekday names in the day bands above the hourly chart.
 - Removed unlabeled colored temperature-range bars from the 5-day forecast; daily rows and expanded details use explicit min/max values instead.
+- Integer nice-number temperature axis on the hourly chart and a precise micro-label beside the selected point.
