@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 15-day forecast rows stay compact (day, date, condition, precipitation, high/low) and open the detailed day page on tap.
 - Forecast page adds a `30 days` range: days 16-30 come from the free Open-Meteo Seasonal API (ensemble mean), shown as temperature-range and precipitation charts plus a seasonal-trend list; days 1-15 stay on the standard daily forecast.
 - Zero precipitation is drawn as a thin baseline line on hourly, day and forecast bar charts instead of an empty gap.
+- Precipitation charts share a dedicated blue color, and in the 30-day outlook the seasonal trend (days 16-30) is drawn grey in charts and the list with a caption.
 - Expanded 5-day rows now include feels-like range, hours with precipitation and UV index, plus a `More in Days` button that opens the selected day on the Days tab.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 

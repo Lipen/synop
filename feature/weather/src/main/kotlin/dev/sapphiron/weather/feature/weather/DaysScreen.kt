@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.designsystem.LocalSynopChartColors
 import dev.sapphiron.weather.designsystem.SynopPageHeader
 import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.HourlyPoint
@@ -988,6 +989,7 @@ private fun DayPrecipitationChart(
             }
         }
     val tickFactor = if (unit == PrecipUnit.INCH) 25.4f else 1f
+    val precipitationColor = LocalSynopChartColors.current.precipitation
     DayChartCard(
         title = stringResource(R.string.days_precipitation_chart, WeatherFormat.precipitationUnit(context, unit)),
         yLabels =
@@ -999,8 +1001,8 @@ private fun DayPrecipitationChart(
         points = points,
         axisMin = 0f,
         axisMax = axisMax,
-        lineColor = MaterialTheme.colorScheme.secondary,
-        fillColor = MaterialTheme.colorScheme.secondary,
+        lineColor = precipitationColor,
+        fillColor = precipitationColor,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
         domainStart = domainStart,

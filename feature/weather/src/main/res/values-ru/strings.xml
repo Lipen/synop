@@ -73,7 +73,7 @@
     <string name="forecast_week">7 дней</string>
     <string name="forecast_full">15 дней</string>
     <string name="forecast_30">30 дней</string>
-    <string name="forecast_seasonal_note">Дни 16–30: сезонный тренд (средние по ансамблю, Open-Meteo Seasonal)</string>
+    <string name="forecast_seasonal_note">Дни 16–30 серым: сезонный тренд (средние по ансамблю, Open-Meteo Seasonal)</string>
     <string name="forecast_seasonal_precip">Осадки %1$s</string>
     <string name="forecast_temperature_chart">Температура по дням</string>
     <string name="forecast_precipitation_chart">Осадки по дням · %1$s</string>

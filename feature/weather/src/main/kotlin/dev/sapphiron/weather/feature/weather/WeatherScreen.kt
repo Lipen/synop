@@ -117,6 +117,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.designsystem.LocalSynopChartColors
 import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.domain.model.CurrentWeather
 import dev.sapphiron.weather.domain.model.DailyForecast
@@ -1351,7 +1352,7 @@ private fun HourlyTrendCard(
                             Modifier
                                 .size(width = 10.dp, height = 4.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(MaterialTheme.colorScheme.tertiary),
+                                .background(LocalSynopChartColors.current.precipitation),
                     )
                     Text(
                         text =
@@ -1571,14 +1572,14 @@ private fun PrecipitationAxis(
                 text = maxLabel,
                 modifier = Modifier.align(Alignment.TopEnd),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = LocalSynopChartColors.current.precipitation,
                 maxLines = 1,
             )
             Text(
                 text = "0",
                 modifier = Modifier.align(Alignment.BottomEnd),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = LocalSynopChartColors.current.precipitation,
                 maxLines = 1,
             )
         }
@@ -1671,7 +1672,7 @@ private fun HourlyChartCanvas(
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val tertiary = MaterialTheme.colorScheme.tertiary
+    val precipitationColor = LocalSynopChartColors.current.precipitation
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val dayLineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f)
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -1818,14 +1819,14 @@ private fun HourlyChartCanvas(
                 val barHeight = (value / maxPrecip) * barHeightMax
                 if (barHeight > 1f) {
                     drawRect(
-                        color = tertiary.copy(alpha = 0.45f),
+                        color = precipitationColor.copy(alpha = 0.45f),
                         topLeft = Offset(x - 1.5.dp.toPx(), height - barHeight),
                         size = Size(3.dp.toPx(), barHeight),
                     )
                 }
             } else {
                 drawLine(
-                    color = tertiary.copy(alpha = 0.45f),
+                    color = precipitationColor.copy(alpha = 0.45f),
                     start = Offset(x - 1.5.dp.toPx(), height - 0.75.dp.toPx()),
                     end = Offset(x + 1.5.dp.toPx(), height - 0.75.dp.toPx()),
                     strokeWidth = 1.5.dp.toPx(),

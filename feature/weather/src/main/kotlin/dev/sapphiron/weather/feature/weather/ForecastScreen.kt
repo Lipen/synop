@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.designsystem.LocalSynopChartColors
 import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.designsystem.SynopPageHeader
 import dev.sapphiron.weather.domain.model.DailyForecast
@@ -228,6 +229,13 @@ private fun ForecastContent(
             options = rangeOptions,
             onChange = { selectedRange = it },
         )
+        if (range == 30 && seasonalTail.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.forecast_seasonal_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         ForecastTemperatureChart(points = points, settings = settings)
         ForecastPrecipitationChart(points = points, settings = settings)
         ForecastDayList(
@@ -240,12 +248,6 @@ private fun ForecastContent(
         if (range == 30 && seasonalTail.isNotEmpty()) {
             val tail = seasonalTail.take((30 - days.size).coerceAtLeast(0))
             if (tail.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.forecast_seasonal_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
                 ForecastSeasonalList(
                     days = tail,
                     today = today,
@@ -263,6 +265,7 @@ private data class ForecastPoint(
     val tempMinC: Double,
     val tempMaxC: Double,
     val precipSumMm: Double,
+    val isTrend: Boolean,
 )
 
 private fun forecastPoints(
@@ -271,12 +274,14 @@ private fun forecastPoints(
     range: Int,
 ): List<ForecastPoint> {
     if (range <= 15) {
-        return days.take(range).map { ForecastPoint(it.date, it.tempMinC, it.tempMaxC, it.precipSumMm) }
+        return days.take(range).map { ForecastPoint(it.date, it.tempMinC, it.tempMaxC, it.precipSumMm, false) }
     }
     val byDate = linkedMapOf<LocalDate, ForecastPoint>()
-    days.take(15).forEach { byDate[it.date] = ForecastPoint(it.date, it.tempMinC, it.tempMaxC, it.precipSumMm) }
+    days.take(15).forEach {
+        byDate[it.date] = ForecastPoint(it.date, it.tempMinC, it.tempMaxC, it.precipSumMm, false)
+    }
     seasonal.forEach {
-        byDate.putIfAbsent(it.date, ForecastPoint(it.date, it.tempMinC, it.tempMaxC, it.precipSumMm))
+        byDate.putIfAbsent(it.date, ForecastPoint(it.date, it.tempMinC, it.tempMaxC, it.precipSumMm, true))
     }
     return byDate.values.sortedBy { it.date }.take(range)
 }
@@ -423,6 +428,7 @@ private fun ForecastTemperatureChart(
     val description = stringResource(R.string.forecast_temp_a11y, title, minLabel, maxLabel)
     val axisLabels = rememberDayAxisLabels(points, context)
     val barColor = MaterialTheme.colorScheme.primary
+    val trendColor = MaterialTheme.colorScheme.onSurfaceVariant
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     ForecastChartCard(
         title = title,
@@ -444,14 +450,15 @@ private fun ForecastTemperatureChart(
             val x = slot * (index + 0.5f)
             val high = yOf(temperatureDisplay(day.tempMaxC, unit))
             val low = yOf(temperatureDisplay(day.tempMinC, unit))
+            val pointColor = if (day.isTrend) trendColor else barColor
             drawLine(
-                color = barColor.copy(alpha = 0.6f),
+                color = pointColor.copy(alpha = if (day.isTrend) 0.5f else 0.6f),
                 start = Offset(x, high),
                 end = Offset(x, low),
                 strokeWidth = barWidth,
                 cap = StrokeCap.Round,
             )
-            drawCircle(color = barColor, radius = barWidth * 0.62f, center = Offset(x, high))
+            drawCircle(color = pointColor, radius = barWidth * 0.62f, center = Offset(x, high))
         }
         drawDayTickLabels(axisLabels, points.size, canvasWidth, bottom)
     }
@@ -481,7 +488,8 @@ private fun ForecastPrecipitationChart(
         WeatherFormat.precipitation(context, points.maxOf { it.precipSumMm }, unit)
     val description = stringResource(R.string.forecast_precip_a11y, title, maxLabel)
     val axisLabels = rememberDayAxisLabels(points, context)
-    val barColor = MaterialTheme.colorScheme.secondary
+    val barColor = LocalSynopChartColors.current.precipitation
+    val trendColor = MaterialTheme.colorScheme.onSurfaceVariant
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     ForecastChartCard(
         title = title,
@@ -500,20 +508,22 @@ private fun ForecastPrecipitationChart(
         val barWidth = minOf(12.dp.toPx(), slot * 0.45f).coerceAtLeast(2.dp.toPx())
         val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
         val zeroStroke = 1.5.dp.toPx()
-        points.forEachIndexed { index, _ ->
+        points.forEachIndexed { index, point ->
             val value = values[index]
             val x = slot * (index + 0.5f)
             val barTop = yOf(value)
+            val pointColor = if (point.isTrend) trendColor else barColor
+            val baseAlpha = if (point.isTrend) 0.45f else 1f
             if (bottom - barTop > 1f) {
                 drawRoundRect(
-                    color = barColor.copy(alpha = 0.6f),
+                    color = pointColor.copy(alpha = 0.6f * baseAlpha),
                     topLeft = Offset(x - barWidth / 2f, barTop),
                     size = Size(barWidth, bottom - barTop),
                     cornerRadius = radius,
                 )
             } else {
                 drawLine(
-                    color = barColor.copy(alpha = 0.55f),
+                    color = pointColor.copy(alpha = 0.55f * baseAlpha),
                     start = Offset(x - barWidth / 2f, bottom - zeroStroke / 2f),
                     end = Offset(x + barWidth / 2f, bottom - zeroStroke / 2f),
                     strokeWidth = zeroStroke,
@@ -761,6 +771,7 @@ private fun ForecastSeasonalList(
                                 text = WeatherFormat.dayLabel(context, day.date, today, zone, fullWeekday = false),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
                                 text = WeatherFormat.dateShort(context, day.date),
@@ -791,6 +802,7 @@ private fun ForecastSeasonalList(
                                 ),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text =

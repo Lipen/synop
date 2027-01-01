@@ -73,7 +73,7 @@
     <string name="forecast_week">7 days</string>
     <string name="forecast_full">15 days</string>
     <string name="forecast_30">30 days</string>
-    <string name="forecast_seasonal_note">Days 16–30: seasonal trend (ensemble mean, Open-Meteo Seasonal)</string>
+    <string name="forecast_seasonal_note">Days 16–30 in grey: seasonal trend (ensemble mean, Open-Meteo Seasonal)</string>
     <string name="forecast_seasonal_precip">Precipitation %1$s</string>
     <string name="forecast_temperature_chart">Temperature by day</string>
     <string name="forecast_precipitation_chart">Precipitation by day · %1$s</string>

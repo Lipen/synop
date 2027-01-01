@@ -7,6 +7,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -69,14 +72,28 @@ private val WeatherShapes =
         extraLarge = RoundedCornerShape(30.dp),
     )
 
+@Immutable
+data class SynopChartColors(
+    val precipitation: Color,
+)
+
+private val LightChartColors = SynopChartColors(precipitation = Color(0xFF2E7FB8))
+private val DarkChartColors = SynopChartColors(precipitation = Color(0xFF7CC4F2))
+
+val LocalSynopChartColors = staticCompositionLocalOf { LightChartColors }
+
 @Composable
 fun WeatherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        shapes = WeatherShapes,
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalSynopChartColors provides if (darkTheme) DarkChartColors else LightChartColors,
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            shapes = WeatherShapes,
+            content = content,
+        )
+    }
 }
