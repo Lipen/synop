@@ -272,6 +272,7 @@ private fun DaysContent(
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) { page ->
             val day = days[page]
+            val isActive = pagerState.settledPage == page
             DayPage(
                 day = day,
                 hours = hourlyByDate[day.date].orEmpty(),
@@ -279,6 +280,7 @@ private fun DaysContent(
                 settings = settings,
                 zone = zone,
                 today = today,
+                isActive = isActive,
             )
         }
     }
@@ -292,8 +294,17 @@ private fun DayPage(
     settings: Settings,
     zone: ZoneId,
     today: LocalDate,
+    isActive: Boolean,
 ) {
     val context = LocalContext.current
+    val listState = rememberLazyListState()
+    var wasActive by remember { mutableStateOf(isActive) }
+    LaunchedEffect(isActive) {
+        if (isActive && !wasActive) {
+            listState.scrollToItem(0)
+        }
+        wasActive = isActive
+    }
     val detail = remember(day, hours) { buildDayDetail(day, hours) }
     val isToday = day.date == today
     val chartHours =
@@ -392,7 +403,7 @@ private fun DayPage(
 
     val sectionGap = Modifier.padding(bottom = 12.dp)
     LazyColumn(
-        state = rememberLazyListState(),
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 12.dp),
     ) {
