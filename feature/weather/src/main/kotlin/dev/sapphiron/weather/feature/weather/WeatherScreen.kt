@@ -1923,38 +1923,34 @@ private fun DailyForecastCard(
                         }
                         Column(
                             horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(1.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text =
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.daily_temp_max,
                                         WeatherFormat.temperatureShort(
                                             context,
                                             day.tempMaxC,
                                             settings.temperatureUnit,
                                         ),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Text(
-                                    text = "/",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    text =
+                                    ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text =
+                                    stringResource(
+                                        R.string.daily_temp_min,
                                         WeatherFormat.temperatureShort(
                                             context,
                                             day.tempMinC,
                                             settings.temperatureUnit,
                                         ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                                    ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
                         Canvas(modifier = Modifier.size(18.dp).rotate(chevronRotation)) {

@@ -10,6 +10,8 @@
     <string name="daily_forecast">Прогноз на 5 дней</string>
     <string name="daily_temperature_title">Температура</string>
     <string name="daily_temperature_value">от %1$s до %2$s</string>
+    <string name="daily_temp_max">макс %1$s</string>
+    <string name="daily_temp_min">мин %1$s</string>
     <string name="daily_precip_title">Осадки</string>
     <string name="daily_precip_value">%1$s · %2$s</string>
     <string name="daily_wind_title">Ветер</string>
