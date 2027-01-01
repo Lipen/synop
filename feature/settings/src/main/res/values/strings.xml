@@ -31,7 +31,7 @@
     <string name="refresh_30">30 min</string>
     <string name="refresh_60">1 hr</string>
     <string name="refresh_180">3 hr</string>
-    <string name="refresh_hint">30 minutes suits most people: fresh data at minimal cost. 1 hr and 3 hr save battery but age faster. Android may delay background updates.</string>
+    <string name="refresh_hint">30 minutes is usually enough. Android may delay background updates.</string>
     <string name="section_notifications">Notification</string>
     <string name="notifications_enable">Persistent notification</string>
     <string name="notifications_hint">Compact weather summary in the status bar. Off by default.</string>

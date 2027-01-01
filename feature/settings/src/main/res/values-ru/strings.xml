@@ -31,7 +31,7 @@
     <string name="refresh_30">30 мин</string>
     <string name="refresh_60">1 ч</string>
     <string name="refresh_180">3 ч</string>
-    <string name="refresh_hint">30 минут — оптимум для большинства: данные свежие, расход минимальный. 1 ч и 3 ч экономят батарею, но прогноз стареет. Android может задерживать фоновые обновления.</string>
+    <string name="refresh_hint">Обычно хватает 30 минут. Android может задерживать фоновые обновления.</string>
     <string name="section_notifications">Уведомление</string>
     <string name="notifications_enable">Постоянное уведомление</string>
     <string name="notifications_hint">Компактная сводка в шторке. По умолчанию выключено.</string>
