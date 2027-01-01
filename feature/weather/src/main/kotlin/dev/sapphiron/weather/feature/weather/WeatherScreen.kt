@@ -1620,17 +1620,12 @@ private fun HourlyChartCanvas(
                 maxLines = 1,
             )
         }
-    val precipValueStyle =
-        MaterialTheme.typography.labelSmall.copy(
-            color = precipitationColor,
-            fontWeight = FontWeight.Bold,
-        )
     val precipitationLayout =
-        remember(selectedPrecipAmountLabel, precipValueStyle, textMeasurer) {
+        remember(selectedPrecipAmountLabel, markerValueStyle, textMeasurer) {
             selectedPrecipAmountLabel?.let { label ->
                 textMeasurer.measure(
                     text = AnnotatedString(label),
-                    style = precipValueStyle,
+                    style = markerValueStyle,
                     maxLines = 1,
                 )
             }
@@ -1902,20 +1897,30 @@ private fun HourlyChartCanvas(
                 val precipHeight =
                     (hours[selectedIndex.coerceIn(0, lastIndex)].precipMm.toFloat() / maxPrecip) *
                         barHeightMax
-                val labelLeft =
-                    (selectedX - layout.size.width / 2f).coerceIn(
+                val pillPaddingH = 4.dp.toPx()
+                val pillPaddingV = 2.dp.toPx()
+                val pillWidth = layout.size.width + 2f * pillPaddingH
+                val pillHeight = layout.size.height + 2f * pillPaddingV
+                val pillLeft =
+                    (selectedX - pillWidth / 2f).coerceIn(
                         bubbleMargin,
-                        (width - layout.size.width - bubbleMargin).coerceAtLeast(bubbleMargin),
+                        (width - pillWidth - bubbleMargin).coerceAtLeast(bubbleMargin),
                     )
-                val labelTop =
-                    (height - precipHeight - bubbleMargin - layout.size.height)
+                val pillTop =
+                    (height - precipHeight - 4.dp.toPx() - pillHeight)
                         .coerceIn(
                             bubbleMargin,
-                            (height - layout.size.height - bubbleMargin).coerceAtLeast(bubbleMargin),
+                            (height - pillHeight - bubbleMargin).coerceAtLeast(bubbleMargin),
                         )
+                drawRoundRect(
+                    color = markerBackground,
+                    topLeft = Offset(pillLeft, pillTop),
+                    size = Size(pillWidth, pillHeight),
+                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                )
                 drawText(
                     textLayoutResult = layout,
-                    topLeft = Offset(labelLeft, labelTop),
+                    topLeft = Offset(pillLeft + pillPaddingH, pillTop + pillPaddingV),
                 )
             }
         }
