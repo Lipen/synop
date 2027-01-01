@@ -26,6 +26,7 @@
     <string name="unit_inch">in</string>
 
     <string name="updated_at">Updated at\u00A0%1$s</string>
+    <string name="hour_short">%1$dh</string>
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="data_attribution">Data: Open-Meteo (CC BY 4.0)</string>

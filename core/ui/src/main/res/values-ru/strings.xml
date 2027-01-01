@@ -26,6 +26,7 @@
     <string name="unit_inch">дюйм</string>
 
     <string name="updated_at">Обновлено в\u00A0%1$s</string>
+    <string name="hour_short">%1$d\u00A0ч</string>
     <string name="today">Сегодня</string>
     <string name="tomorrow">Завтра</string>
     <string name="data_attribution">Данные: Open-Meteo (CC BY 4.0)</string>

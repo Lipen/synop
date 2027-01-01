@@ -75,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -756,9 +757,22 @@ private fun HourlyStrip(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         hours.forEachIndexed { localIndex, hour ->
             val index = startIndex + localIndex
+            val date = hour.time.atZone(zone).toLocalDate()
+            val previousDate =
+                if (localIndex > 0) {
+                    hours[localIndex - 1].time.atZone(zone).toLocalDate()
+                } else {
+                    null
+                }
+            if (previousDate != null && previousDate != date) {
+                HourlyStripDayDivider(
+                    label = WeatherFormat.dayLabel(context, date, today, zone),
+                )
+            }
             val selected = index == selectedIndex
             val containerColor by animateColorAsState(
                 targetValue =
@@ -800,19 +814,14 @@ private fun HourlyStrip(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = WeatherFormat.dayLabel(context, hour.time.atZone(zone).toLocalDate(), today, zone),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = contentColor.copy(alpha = 0.68f),
-                    maxLines = 1,
-                )
-                Text(
                     text =
                         if (index == nowIndex) {
                             stringResource(R.string.now)
                         } else {
-                            WeatherFormat.time(hour.time, zone)
+                            WeatherFormat.hourShort(context, hour.time, zone)
                         },
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = contentColor.copy(alpha = 0.82f),
                 )
                 WeatherIcon(
@@ -842,6 +851,39 @@ private fun HourlyStrip(
                     Spacer(Modifier.height(16.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HourlyStripDayDivider(label: String) {
+    val lineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.32f)
+    Column(
+        modifier = Modifier.width(58.dp).height(106.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+        Canvas(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            val x = size.width / 2f
+            drawLine(
+                color = lineColor,
+                start = Offset(x, 0f),
+                end = Offset(x, size.height),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect =
+                    PathEffect.dashPathEffect(
+                        intervals = floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
+                        phase = 0f,
+                    ),
+            )
         }
     }
 }
@@ -935,12 +977,12 @@ private fun HourlyTrendCard(
             }
 
             selected.time.atZone(zone).toLocalDate() == today -> {
-                WeatherFormat.time(selected.time, zone)
+                WeatherFormat.hourShort(context, selected.time, zone)
             }
 
             else -> {
                 val day = WeatherFormat.dayLabel(context, selected.time.atZone(zone).toLocalDate(), today, zone)
-                "$day ${WeatherFormat.time(selected.time, zone)}"
+                "$day, ${WeatherFormat.hourShort(context, selected.time, zone)}"
             }
         }
     val xLabels =
@@ -967,6 +1009,32 @@ private fun HourlyTrendCard(
                         .between(baseTime, date.atStartOfDay(zone).toInstant())
                         .toMinutes()
                         .toFloat() / 60f
+                }.toList()
+        }
+    val daySpans =
+        remember(hours, zone) {
+            val baseTime = hours.first().time
+            val firstDate = baseTime.atZone(zone).toLocalDate()
+            val lastDate =
+                hours
+                    .last()
+                    .time
+                    .atZone(zone)
+                    .toLocalDate()
+            generateSequence(firstDate) { date -> date.plusDays(1) }
+                .takeWhile { date -> !date.isAfter(lastDate) }
+                .map { date ->
+                    val start =
+                        java.time.Duration
+                            .between(baseTime, date.atStartOfDay(zone).toInstant())
+                            .toMinutes()
+                            .toFloat() / 60f
+                    val end =
+                        java.time.Duration
+                            .between(baseTime, date.plusDays(1).atStartOfDay(zone).toInstant())
+                            .toMinutes()
+                            .toFloat() / 60f
+                    DaySpan(date, start, end)
                 }.toList()
         }
 
@@ -1048,6 +1116,18 @@ private fun HourlyTrendCard(
                 )
             }
 
+            DayBandRow(
+                spans = daySpans,
+                today = today,
+                zone = zone,
+                windowStart = viewportStart,
+                windowSpan = viewportSpan,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 54.dp),
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
@@ -1119,29 +1199,12 @@ private fun HourlyTrendCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 xLabels.forEach { index ->
-                    val hourTime = hours[index].time
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(1.dp),
-                    ) {
-                        Text(
-                            text =
-                                WeatherFormat.dayLabel(
-                                    context,
-                                    hourTime.atZone(zone).toLocalDate(),
-                                    today,
-                                    zone,
-                                ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                        Text(
-                            text = WeatherFormat.time(hourTime, zone),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = WeatherFormat.hourShort(context, hours[index].time, zone),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
             Row(
@@ -1227,6 +1290,54 @@ private fun HourlyRangeButton(
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
         )
+    }
+}
+
+private data class DaySpan(
+    val date: LocalDate,
+    val start: Float,
+    val end: Float,
+)
+
+@Composable
+private fun DayBandRow(
+    spans: List<DaySpan>,
+    today: LocalDate,
+    zone: ZoneId,
+    windowStart: Float,
+    windowSpan: Float,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val windowEnd = windowStart + windowSpan
+    val visible =
+        spans.mapNotNull { span ->
+            val left = max(span.start, windowStart)
+            val right = minOf(span.end, windowEnd)
+            val width = right - left
+            if (width > 0.01f) span to width else null
+        }
+    Row(
+        modifier = modifier.height(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        visible.forEach { (span, width) ->
+            Box(
+                modifier =
+                    Modifier
+                        .weight(width)
+                        .clipToBounds(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = WeatherFormat.dayLabel(context, span.date, today, zone),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

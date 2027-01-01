@@ -149,6 +149,12 @@ object WeatherFormat {
         zone: ZoneId,
     ): String = timeFormatter.format(instant.atZone(zone))
 
+    fun hourShort(
+        context: Context,
+        instant: Instant,
+        zone: ZoneId,
+    ): String = context.getString(R.string.hour_short, instant.atZone(zone).hour)
+
     fun dayLabel(
         context: Context,
         date: LocalDate,
