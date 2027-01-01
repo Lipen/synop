@@ -81,6 +81,7 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 ├── build-logic/          Gradle convention plugins
 ├── docs/                 release guide and screenshots
 ├── .github/workflows/    CI and manually dispatched releases
+├── scripts/              bump and release helpers
 ├── VERSION               current release version
 └── Justfile              developer commands
 ```

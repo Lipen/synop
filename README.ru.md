@@ -81,6 +81,7 @@ Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 ├── build-logic/          Gradle convention-плагины
 ├── docs/                 инструкция по релизам и скриншоты
 ├── .github/workflows/    CI и релизы, запускаемые вручную
+├── scripts/              скрипты bump и release
 ├── VERSION               текущая версия
 └── Justfile              команды разработчика
 ```
