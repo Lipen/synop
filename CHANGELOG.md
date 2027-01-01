@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notification details are unlabelled where units speak for themselves.
 - Weather header shows live relative freshness next to the update time (`Updated at 18:36 (3s ago)`) and the refresh action is a quiet unboxed icon while pull-to-refresh stays available.
 - Charts have a `Now` / `Сейчас` reset: it sits in the hourly chart controls row and replaces the `Now` legend in today's day chart headers; tapping returns the selection to the current hour without shifting the layout.
+- Day charts start at the first available hour instead of leaving the earlier part of the day blank; the x-axis labels follow the visible range.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 
 ### Fixed

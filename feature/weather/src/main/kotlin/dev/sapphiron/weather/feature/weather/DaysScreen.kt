@@ -223,6 +223,15 @@ private fun DaysContent(
         expandedHourMillis = if (expandedHourMillis == millis) null else millis
         selectedHourMillis = millis
     }
+    val domainStart =
+        remember(detail.hours, zone) {
+            detail.hours
+                .firstOrNull()
+                ?.time
+                ?.atZone(zone)
+                ?.let { local -> (local.hour + local.minute / 60f) / 24f }
+                ?: 0f
+        }
     val nowFraction =
         remember(selectedDay.date, today, snapshot.current.time, zone) {
             if (selectedDay.date == today) {
@@ -279,6 +288,7 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
+                domainStart = domainStart,
                 atNow = atNow,
                 onResetToNow = resetToNow,
                 onSelect = selectHour,
@@ -289,6 +299,7 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
+                domainStart = domainStart,
                 atNow = atNow,
                 onResetToNow = resetToNow,
                 onSelect = selectHour,
@@ -299,6 +310,7 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
+                domainStart = domainStart,
                 atNow = atNow,
                 onResetToNow = resetToNow,
                 onSelect = selectHour,
@@ -696,6 +708,23 @@ private fun DayMetricCard(
     }
 }
 
+private fun dayChartAxisHours(domainStart: Float): List<Int> {
+    val startHour = domainStart * 24f
+    if (startHour <= 0.001f) {
+        return listOf(0, 6, 12, 18, 24)
+    }
+    val span = 24f - startHour
+    val intervals =
+        when {
+            span >= 10f -> 4
+            span >= 6f -> 3
+            else -> 2
+        }
+    return (0..intervals)
+        .map { index -> (startHour + span * index / intervals).roundToInt() }
+        .distinct()
+}
+
 private data class DayChartPoint(
     val fraction: Float,
     val value: Float,
@@ -710,6 +739,7 @@ private fun DayTemperatureChart(
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
+    domainStart: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
@@ -750,6 +780,7 @@ private fun DayTemperatureChart(
         fillColor = MaterialTheme.colorScheme.primary,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
+        domainStart = domainStart,
         atNow = atNow,
         onResetToNow = onResetToNow,
         onSelect = onSelect,
@@ -763,6 +794,7 @@ private fun DayPressureChart(
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
+    domainStart: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
@@ -798,6 +830,7 @@ private fun DayPressureChart(
         fillColor = MaterialTheme.colorScheme.tertiary,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
+        domainStart = domainStart,
         atNow = atNow,
         onResetToNow = onResetToNow,
         onSelect = onSelect,
@@ -811,6 +844,7 @@ private fun DayPrecipitationChart(
     zone: ZoneId,
     selectedIndex: Int,
     nowFraction: Float?,
+    domainStart: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     onSelect: (Int) -> Unit,
@@ -852,6 +886,7 @@ private fun DayPrecipitationChart(
         fillColor = MaterialTheme.colorScheme.secondary,
         selectedIndex = selectedIndex,
         nowFraction = nowFraction,
+        domainStart = domainStart,
         atNow = atNow,
         onResetToNow = onResetToNow,
         bars = true,
@@ -870,6 +905,7 @@ private fun DayChartCard(
     fillColor: Color,
     selectedIndex: Int,
     nowFraction: Float?,
+    domainStart: Float,
     atNow: Boolean,
     onResetToNow: () -> Unit,
     bars: Boolean = false,
@@ -891,6 +927,9 @@ private fun DayChartCard(
     val textMeasurer = rememberTextMeasurer()
     val safeSelected = selectedIndex.coerceIn(0, points.lastIndex)
     val selectedPoint = points[safeSelected]
+    val domainSpan = (1f - domainStart).coerceAtLeast(0.0001f)
+    val selectedFraction = ((selectedPoint.fraction - domainStart) / domainSpan).coerceIn(0f, 1f)
+    val axisHours = remember(domainStart) { dayChartAxisHours(domainStart) }
     val markerValueLayout =
         remember(selectedPoint.valueLabel, markerValueStyle, textMeasurer) {
             textMeasurer.measure(
@@ -999,13 +1038,14 @@ private fun DayChartCard(
                             .weight(1f)
                             .height(112.dp)
                             .semantics { contentDescription = chartDescription }
-                            .pointerInput(points) {
+                            .pointerInput(points, domainStart) {
                                 detectTapGestures { position ->
                                     if (size.width > 0 && points.isNotEmpty()) {
-                                        val fraction = (position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                        val displayFraction = (position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                        val dayFraction = domainStart + displayFraction * domainSpan
                                         val nearest =
                                             points.indices.minByOrNull { index ->
-                                                abs(points[index].fraction - fraction)
+                                                abs(points[index].fraction - dayFraction)
                                             } ?: 0
                                         currentOnSelect(nearest)
                                     }
@@ -1016,7 +1056,8 @@ private fun DayChartCard(
                     val bottom = size.height - 4.dp.toPx()
                     val span = axisMax - axisMin
 
-                    fun xOf(fraction: Float): Float = fraction.coerceIn(0f, 1f) * size.width
+                    fun xOf(fraction: Float): Float =
+                        ((fraction - domainStart) / domainSpan).coerceIn(0f, 1f) * size.width
 
                     fun yOf(value: Float): Float {
                         val ratio = if (span > 0.001f) ((value - axisMin) / span).coerceIn(0f, 1f) else 0.5f
@@ -1031,7 +1072,7 @@ private fun DayChartCard(
                             strokeWidth = 1.dp.toPx(),
                         )
                     }
-                    if (nowFraction != null) {
+                    if (nowFraction != null && nowFraction >= domainStart) {
                         val nowX = xOf(nowFraction)
                         drawLine(
                             color = nowColor.copy(alpha = 0.55f),
@@ -1048,7 +1089,7 @@ private fun DayChartCard(
                     }
                     if (bars) {
                         val barWidth =
-                            minOf(12.dp.toPx(), size.width / 24f * 0.55f)
+                            minOf(12.dp.toPx(), size.width / (24f * domainSpan) * 0.55f)
                                 .coerceAtLeast(2.dp.toPx())
                         val barRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                         points.forEachIndexed { index, point ->
@@ -1144,8 +1185,8 @@ private fun DayChartCard(
                 }
             }
             ChartAxisRow(
-                labels = listOf(0, 6, 12, 18, 24).map { hour -> WeatherFormat.hourShort(context, hour) },
-                selectedFraction = selectedPoint.fraction,
+                labels = axisHours.map { hour -> WeatherFormat.hourShort(context, hour) },
+                selectedFraction = selectedFraction,
                 selectedLabel = selectedPoint.timeLabel,
                 selectedVisible = true,
                 modifier =
