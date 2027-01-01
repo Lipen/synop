@@ -64,3 +64,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Notification card now uses a larger transparent-background condition icon, a bigger temperature with a `+` sign for non-negative values, and theme-aware icon tinting.
 - Saved place rows show their coordinates under the city and country.
 - Device location now resolves to a concrete place name (for example `Санкт-Петербург`) instead of showing a generic `My location` label: the Places card and the weather header show the resolved name with a `Detected on this device` caption and exact coordinates, and the name is kept or re-resolved on each coordinate refresh.
+- Persistent notification card drops the `Wind` and `Precipitation` labels and shows `6.4 m/s` and `0.2 mm · 100%` directly, so the lines are no longer ellipsized; only the feels-like temperature keeps its `Feels like` wording.

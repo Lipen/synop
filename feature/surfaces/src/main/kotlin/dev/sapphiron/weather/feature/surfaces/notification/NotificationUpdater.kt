@@ -61,12 +61,8 @@ object NotificationUpdater {
                 R.string.notification_feels,
                 WeatherFormat.temperature(localizedContext, current.feelsLikeC, settings.temperatureUnit),
             )
-        val wind =
-            localizedContext.getString(
-                R.string.notification_wind,
-                WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit),
-            )
-        val precipitationValue =
+        val wind = WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit)
+        val precipitation =
             buildString {
                 append(WeatherFormat.precipitation(localizedContext, current.precipitationMm, settings.precipUnit))
                 currentHour?.precipProbabilityPercent?.takeIf { it > 0 }?.let { probability ->
@@ -75,8 +71,6 @@ object NotificationUpdater {
                     append('%')
                 }
             }
-        val precipitation =
-            localizedContext.getString(R.string.notification_precip, precipitationValue)
         val summary = listOf(feelsLike, wind, precipitation).joinToString(" · ")
         ensureChannel(localizedContext)
         val launchIntent =
