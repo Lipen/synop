@@ -103,15 +103,16 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 - Request `ACCESS_COARSE_LOCATION` only on explicit user action; never request background location.
 - The persistent notification is disabled by default.
   Request `POST_NOTIFICATIONS` only when the user turns it on in settings, not at startup.
-- Releases are published by GitHub Actions when a `v0.x.y` tag is pushed; local builds go via adb or file transfer.
+- Releases are published by the manually dispatched Release workflow on `master`; local builds go via adb or file transfer.
 
 ## Versioning and releases
 
 - Use SemVer: `0.1.0`, `0.2.0`, ... up to `1.0.0`.
-- Local builds default to `0.5.0-dev` with `versionCode` 5.
-- Release tags look like `v0.<minor>.<patch>`; CI takes `versionName` from the tag and sets `versionCode = 1000 + GITHUB_RUN_NUMBER`, so releases always install over local builds and increase monotonically.
+- `VERSION` at the repository root is the single source of truth.
+- `just bump [patch|minor|major]` (default `minor`) raises `VERSION`, moves `[Unreleased]` changelog entries under the new version and commits `chore: release vX.Y.Z`; `major` is refused while the project is `0.x`.
+- Local builds use `<VERSION>-dev` as `versionName` and `versionCode` 1000.
+- Release builds are dispatched from `master`; CI uses `versionName` from `VERSION` and `versionCode = 1000 + GITHUB_RUN_NUMBER`, creates the `vX.Y.Z` tag and publishes the GitHub Release.
 - Release builds use R8 and resource shrinking, signed from repository secrets when present.
-- Version defaults live in the application convention plugin.
 
 ## Changelog
 
@@ -136,7 +137,7 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 
 ## Git
 
-- Default branch: `main`.
+- Default branch: `master`.
 - Conventional commits with a lowercase imperative subject only, no body.
 - Commits are signed; never commit unsigned or bypass signing.
 - Commit after each finished, verified step.

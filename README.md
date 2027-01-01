@@ -53,9 +53,8 @@ adb shell am start -n dev.sapphiron.weather/.MainActivity
 
 ## Releases
 
-- Pre-1.0 tags use `v0.<minor>.<patch>` (`v0.5.0`, `v0.6.0-rc1`).
-- CI derives `versionName` from the tag and a monotonic `versionCode` from the workflow run.
-- Tagged builds are published to GitHub Releases with the APK and its SHA-256 checksum.
+- `VERSION` holds the release version; `just bump` raises it and moves the changelog entries under the new version.
+- A manually dispatched Release workflow on `master` runs the checks, builds the APK, creates the `v0.x.y` tag and publishes the GitHub Release with the APK and its SHA-256 checksum.
 - Signing and release steps are documented in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Project layout

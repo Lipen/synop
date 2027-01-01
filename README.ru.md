@@ -53,9 +53,8 @@ adb shell am start -n dev.sapphiron.weather/.MainActivity
 
 ## Релизы
 
-- Теги до 1.0: `v0.<minor>.<patch>` (`v0.5.0`, `v0.6.0-rc1`).
-- CI берёт `versionName` из тега, а монотонный `versionCode` — из номера запуска.
-- По тегу APK и контрольная сумма SHA-256 публикуются в GitHub Releases.
+- `VERSION` хранит версию релиза; `just bump` поднимает её и переносит записи ченжлога под новую версию.
+- Release-workflow запускается вручную на `master`: проверки, сборка APK, тег `v0.x.y` и GitHub Release с APK и контрольной суммой SHA-256.
 - Подпись и порядок выпуска описаны в [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Структура

@@ -24,8 +24,18 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                     applicationId = "dev.sapphiron.weather"
                     minSdk = 29
                     targetSdk = 37
-                    versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull() ?: 5
-                    versionName = providers.environmentVariable("VERSION_NAME").orNull?.takeIf { it.isNotBlank() } ?: "0.5.0-dev"
+                    val projectVersion =
+                        providers
+                            .fileContents(rootProject.layout.projectDirectory.file("VERSION"))
+                            .asText
+                            .orNull
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                            ?: "0.0.0"
+                    versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull() ?: 1000
+                    versionName =
+                        providers.environmentVariable("VERSION_NAME").orNull?.takeIf { it.isNotBlank() }
+                            ?: "$projectVersion-dev"
                 }
                 buildFeatures { compose = true }
                 compileOptions {
