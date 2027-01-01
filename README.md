@@ -30,12 +30,12 @@ No ads, accounts or analytics.
 
 | | |
 |---|---|
-| Language | Kotlin, Java 17 bytecode |
-| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 |
-| UI | Jetpack Compose, Material 3, Navigation 3 |
-| Architecture | Koin, Room, DataStore, Ktor Client, kotlinx.serialization |
-| Background | WorkManager, Glance |
-| Build & quality | Gradle 9.9, AGP 9.5, version catalog, Spotless + ktlint, Android Lint, JUnit 4 |
+| Language | [Kotlin](https://kotlinlang.org), [Java 17](https://openjdk.org/projects/jdk/17/) bytecode |
+| SDK | [Android SDK](https://developer.android.com/studio/releases/platforms): compileSdk 37.2, targetSdk 37, minSdk 29 |
+| UI | [Jetpack Compose](https://developer.android.com/compose), [Material 3](https://m3.material.io), [Navigation 3](https://developer.android.com/guide/navigation/navigation-3) |
+| Architecture | [Koin](https://insert-koin.io), [Room](https://developer.android.com/training/data-storage/room), [DataStore](https://developer.android.com/topic/libraries/architecture/datastore), [Ktor Client](https://ktor.io/docs/client.html), [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) |
+| Background | [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager), [Glance](https://developer.android.com/develop/ui/compose/glance) |
+| Build & quality | [Gradle](https://gradle.org), [AGP](https://developer.android.com/build/releases/gradle-plugin), [version catalog](https://docs.gradle.org/current/userguide/version_catalogs.html), [Spotless](https://github.com/diffplug/spotless), [ktlint](https://github.com/pinterest/ktlint), [Android Lint](https://developer.android.com/studio/write/lint), [JUnit 4](https://junit.org/junit4/) |
 
 ## Build
 
