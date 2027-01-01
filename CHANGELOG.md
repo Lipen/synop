@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ongoing notification uses the temperature number as its small icon (visible in the status bar) and bolds the condition and parameter labels in the expanded view.
 - Days charts for today extend into the next morning so the visible range is at least 12 hours ahead of now, with a dashed midnight divider and the now line kept inside the range.
 - UV index: current value and level in the details grid, daily maximum and level in the 5-day forecast and in the Days metric grid.
+- Details grid pairs UV index with a Sun tile (sunrise, sunset, daylight duration) to keep two columns even.
 - Forecast tab with a 15-day outlook: daily temperature range and precipitation charts with a Week / 15 days toggle, and a day list that opens any forecast day in Days; Days now works for all 15 days.
 - Expanded 5-day rows now include feels-like range, hours with precipitation and UV index, plus a `More in Days` button that opens the selected day on the Days tab.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.

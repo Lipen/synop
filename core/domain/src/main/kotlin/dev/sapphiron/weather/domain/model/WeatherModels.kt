@@ -69,4 +69,6 @@ data class DailyForecast(
     val feelsLikeMinC: Double? = null,
     val uvIndexMax: Double? = null,
     val precipHours: Double? = null,
+    val sunrise: Instant? = null,
+    val sunset: Instant? = null,
 )

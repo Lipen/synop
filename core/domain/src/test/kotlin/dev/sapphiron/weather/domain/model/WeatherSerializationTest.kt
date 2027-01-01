@@ -68,6 +68,8 @@ class WeatherSerializationTest {
                             feelsLikeMinC = -2.0,
                             uvIndexMax = 0.6,
                             precipHours = 12.0,
+                            sunrise = Instant.parse("2027-01-01T07:00:00Z"),
+                            sunset = Instant.parse("2027-01-01T13:03:00Z"),
                         ),
                     ),
             )
@@ -93,5 +95,7 @@ class WeatherSerializationTest {
         assertNull(day.feelsLikeMinC)
         assertNull(day.uvIndexMax)
         assertNull(day.precipHours)
+        assertNull(day.sunrise)
+        assertNull(day.sunset)
     }
 }

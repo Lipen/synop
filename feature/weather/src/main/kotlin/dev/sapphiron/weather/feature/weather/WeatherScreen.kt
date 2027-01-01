@@ -129,6 +129,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -2370,15 +2371,55 @@ private fun DetailsGrid(state: WeatherUiState) {
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
-        current.uvIndex?.let { uv ->
-            DetailRow {
-                DetailCard(
-                    icon = DetailIconKind.UV,
-                    title = stringResource(R.string.uv_index),
-                    value = uvValue(uv),
-                    supporting = stringResource(uvLevel(uv).labelRes()),
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+        val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
+        val todayForecast = snapshot.daily.firstOrNull()
+        val sunrise = todayForecast?.sunrise
+        val sunset = todayForecast?.sunset
+        val sunValue =
+            if (sunrise != null && sunset != null) {
+                stringResource(
+                    R.string.detail_sun_range,
+                    WeatherFormat.time(sunrise, zone),
+                    WeatherFormat.time(sunset, zone),
                 )
+            } else {
+                null
+            }
+        val sunSupporting =
+            if (sunrise != null && sunset != null) {
+                val daylight = Duration.between(sunrise, sunset)
+                val hours = daylight.toHours().toInt()
+                val minutes = (daylight.toMinutes() % 60).toInt()
+                val duration =
+                    if (minutes == 0) {
+                        stringResource(R.string.duration_hours, hours)
+                    } else {
+                        stringResource(R.string.duration_hours_minutes, hours, minutes)
+                    }
+                stringResource(R.string.detail_sun_daylight, duration)
+            } else {
+                ""
+            }
+        if (current.uvIndex != null || sunValue != null) {
+            DetailRow {
+                current.uvIndex?.let { uv ->
+                    DetailCard(
+                        icon = DetailIconKind.UV,
+                        title = stringResource(R.string.uv_index),
+                        value = uvValue(uv),
+                        supporting = stringResource(uvLevel(uv).labelRes()),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+                if (sunValue != null) {
+                    DetailCard(
+                        icon = DetailIconKind.SUN,
+                        title = stringResource(R.string.detail_sun),
+                        value = sunValue,
+                        supporting = sunSupporting,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
             }
         }
     }
@@ -2451,6 +2492,7 @@ private enum class DetailIconKind {
     CLOUD,
     PRECIPITATION,
     UV,
+    SUN,
 }
 
 @Composable
@@ -2568,6 +2610,41 @@ private fun DetailIcon(
                         color = color,
                         start = Offset(x, h * 0.28f),
                         end = Offset(x - w * 0.08f, h * 0.78f),
+                        strokeWidth = strokeWidth,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+
+            DetailIconKind.SUN -> {
+                val horizonY = h * 0.74f
+                val cx = w * 0.5f
+                val cy = horizonY
+                val radius = w * 0.22f
+                drawLine(
+                    color = color,
+                    start = Offset(w * 0.12f, horizonY),
+                    end = Offset(w * 0.88f, horizonY),
+                    strokeWidth = strokeWidth,
+                    cap = StrokeCap.Round,
+                )
+                drawArc(
+                    color = color,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(cx - radius, cy - radius),
+                    size = Size(radius * 2f, radius * 2f),
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+                listOf(-135f, -90f, -45f).forEach { angleDeg ->
+                    val angle = Math.toRadians(angleDeg.toDouble())
+                    val cos = kotlin.math.cos(angle).toFloat()
+                    val sin = kotlin.math.sin(angle).toFloat()
+                    drawLine(
+                        color = color,
+                        start = Offset(cx + cos * (radius + w * 0.07f), cy + sin * (radius + w * 0.07f)),
+                        end = Offset(cx + cos * (radius + w * 0.2f), cy + sin * (radius + w * 0.2f)),
                         strokeWidth = strokeWidth,
                         cap = StrokeCap.Round,
                     )

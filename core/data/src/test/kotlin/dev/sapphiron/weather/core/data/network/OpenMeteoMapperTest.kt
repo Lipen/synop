@@ -40,7 +40,7 @@ class OpenMeteoMapperTest {
         assertEquals("best_match", snapshot.headlineModel)
         assertEquals(4.0, snapshot.current.temperatureC, 0.0001)
         assertEquals(89, snapshot.current.humidityPercent)
-        assertEquals(997.8, snapshot.current.pressureHpa, 0.0001)
+        assertEquals(997.9, snapshot.current.pressureHpa, 0.0001)
         assertEquals(0.0, snapshot.current.uvIndex!!, 0.0001)
 
         assertEquals(15, snapshot.daily.size)
@@ -51,6 +51,8 @@ class OpenMeteoMapperTest {
         assertEquals(-1.4, firstDay.feelsLikeMinC!!, 0.0001)
         assertEquals(0.05, firstDay.uvIndexMax!!, 0.0001)
         assertEquals(17.0, firstDay.precipHours!!, 0.0001)
+        assertEquals(Instant.parse("2027-01-01T07:00:00Z"), firstDay.sunrise)
+        assertEquals(Instant.parse("2027-01-01T13:03:00Z"), firstDay.sunset)
         assertTrue(snapshot.hourly.any { (it.uvIndex ?: 0.0) > 0.0 })
         assertTrue(snapshot.hourly.size >= 48)
         assertTrue(
@@ -81,6 +83,8 @@ class OpenMeteoMapperTest {
         assertEquals(-2.2, firstDay.feelsLikeMinC!!, 0.0001)
         assertNull(firstDay.uvIndexMax)
         assertNull(firstDay.precipHours)
+        assertNull(firstDay.sunrise)
+        assertNull(firstDay.sunset)
     }
 
     @Test

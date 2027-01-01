@@ -49,6 +49,11 @@
     <string name="detail_cloud_overcast">Сплошная облачность</string>
     <string name="detail_precipitation">Осадки</string>
     <string name="detail_precipitation_supporting">Вероятность\u00A0%1$d%%</string>
+    <string name="detail_sun">Солнце</string>
+    <string name="detail_sun_range">%1$s–%2$s</string>
+    <string name="detail_sun_daylight">Световой день %1$s</string>
+    <string name="duration_hours">%1$d ч</string>
+    <string name="duration_hours_minutes">%1$d ч %2$d мин</string>
     <string name="current_location">Моё местоположение</string>
     <string name="days_day_heading">%1$s, %2$s</string>
     <string name="days_avg_temperature">средняя %1$s</string>

@@ -25,7 +25,7 @@ internal fun OpenMeteoResponse.toWeatherSnapshot(
     val currentDate = currentTime.atZone(zone).toLocalDate()
     val hourlyPoints = mapHourly(zone)
     val currentUvIndex = hourlyPoints.firstOrNull { it.time == currentHour }?.uvIndex
-    val dailyPoints = mapDaily().filter { !it.date.isBefore(currentDate) }.take(15)
+    val dailyPoints = mapDaily(zone).filter { !it.date.isBefore(currentDate) }.take(15)
     return WeatherSnapshot(
         locationId = location.id,
         fetchedAt = fetchedAt,
@@ -107,7 +107,7 @@ private fun OpenMeteoResponse.mapHourly(zone: ZoneId): List<HourlyPoint> {
     }
 }
 
-private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
+private fun OpenMeteoResponse.mapDaily(zone: ZoneId): List<DailyForecast> {
     val count = daily.time.size
     require(
         listOf(
@@ -143,6 +143,8 @@ private fun OpenMeteoResponse.mapDaily(): List<DailyForecast> {
             feelsLikeMinC = daily.apparentTemperatureMin.getOrNull(index),
             uvIndexMax = daily.uvIndexMax.getOrNull(index),
             precipHours = daily.precipitationHours.getOrNull(index),
+            sunrise = daily.sunrise.getOrNull(index)?.let { parseLocalDateTime(it, zone) },
+            sunset = daily.sunset.getOrNull(index)?.let { parseLocalDateTime(it, zone) },
         )
     }
 }

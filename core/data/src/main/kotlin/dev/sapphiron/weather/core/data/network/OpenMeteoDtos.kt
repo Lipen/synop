@@ -61,6 +61,8 @@ internal data class OpenMeteoDailyDto(
     @SerialName("wind_gusts_10m_max") val windGustsMax: List<Double?>,
     @SerialName("wind_direction_10m_dominant") val windDirectionDominant: List<Int?>,
     @SerialName("uv_index_max") val uvIndexMax: List<Double?> = emptyList(),
+    val sunrise: List<String> = emptyList(),
+    val sunset: List<String> = emptyList(),
 )
 
 @Serializable
