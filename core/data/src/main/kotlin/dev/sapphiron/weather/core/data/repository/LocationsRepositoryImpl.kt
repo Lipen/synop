@@ -14,6 +14,7 @@ import dev.sapphiron.weather.domain.repository.LocationsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -31,9 +32,18 @@ class LocationsRepositoryImpl(
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : LocationsRepository {
-    override fun observeLocations(): Flow<List<Location>> = locationDao.observeLocations()
+    override fun observeLocations(): Flow<List<Location>> =
+        locationDao.observeLocations().map { locations -> locations.map(::normalize) }
 
-    override fun observePrimaryLocation(): Flow<Location?> = locationDao.observePrimaryLocation()
+    override fun observePrimaryLocation(): Flow<Location?> =
+        locationDao.observePrimaryLocation().map { it?.let(::normalize) }
+
+    private fun normalize(location: Location): Location =
+        if (location.id == CURRENT_LOCATION_ID && location.name == LEGACY_CURRENT_LOCATION_NAME) {
+            location.copy(name = "")
+        } else {
+            location
+        }
 
     override suspend fun search(query: String): Result<List<LocationSearchResult>> =
         withContext(ioDispatcher) {
@@ -147,6 +157,7 @@ class LocationsRepositoryImpl(
     private companion object {
         const val MIN_QUERY_LENGTH = 2
         const val CURRENT_LOCATION_ID = "current"
+        const val LEGACY_CURRENT_LOCATION_NAME = "Current location"
         val CACHE_TTL: Duration = Duration.ofDays(30)
     }
 }

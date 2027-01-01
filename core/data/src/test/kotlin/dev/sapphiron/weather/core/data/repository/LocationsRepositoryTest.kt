@@ -8,6 +8,7 @@ import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import dev.sapphiron.weather.domain.provider.LanguageProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -351,6 +352,37 @@ class LocationsRepositoryTest {
 
                 assertEquals("default-spb", dao.getPrimaryLocation()!!.id)
                 assertEquals(listOf("default-spb"), dao.getLocations().map { it.id })
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun legacyCurrentLocationPlaceholderNameIsReadAsUnresolved() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                val dao = db.locationDao()
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = dao,
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = FakeGeocodingProvider(Result.success(emptyList())),
+                        reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+                dao.upsert(location("current", primary = false).copy(name = "Current location"))
+
+                val device =
+                    repository
+                        .observeLocations()
+                        .first()
+                        .first { it.id == "current" }
+
+                assertEquals("", device.name)
             } finally {
                 db.close()
             }
