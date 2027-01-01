@@ -36,7 +36,6 @@
     <string name="coordinate_south">ю. ш.</string>
     <string name="coordinate_east">в. д.</string>
     <string name="coordinate_west">з. д.</string>
-    <string name="back">Назад</string>
     <string name="today">Сегодня</string>
     <string name="tomorrow">Завтра</string>
     <string name="data_attribution">Данные: Open-Meteo (CC BY 4.0)</string>

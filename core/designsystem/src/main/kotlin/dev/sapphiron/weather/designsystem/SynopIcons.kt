@@ -1,4 +1,4 @@
-package dev.sapphiron.weather.core.ui
+package dev.sapphiron.weather.designsystem
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

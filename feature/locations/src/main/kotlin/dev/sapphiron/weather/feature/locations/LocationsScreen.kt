@@ -68,7 +68,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
-import dev.sapphiron.weather.core.ui.SynopPageHeader
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.model.CoordinateError
 import dev.sapphiron.weather.domain.model.CoordinateParseResult

@@ -45,7 +45,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.AppLanguage
 import dev.sapphiron.weather.core.ui.AppLocale
-import dev.sapphiron.weather.core.ui.SynopPageHeader
+import dev.sapphiron.weather.designsystem.SynopPageHeader
 import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
