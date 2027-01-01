@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SynopPageHeader(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     subtitle: String? = null,
 ) {
     Row(
@@ -27,16 +27,18 @@ fun SynopPageHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(
-                imageVector = SynopIcons.Back,
-                contentDescription = stringResource(R.string.back),
-                modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
+        if (onBack != null) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    imageVector = SynopIcons.Back,
+                    contentDescription = stringResource(R.string.back),
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
         Column(
             modifier = Modifier.weight(1f),

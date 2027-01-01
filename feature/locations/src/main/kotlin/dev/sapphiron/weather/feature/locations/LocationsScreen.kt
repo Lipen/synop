@@ -100,7 +100,7 @@ private fun openAppSettings(context: Context) {
 
 @Composable
 fun LocationsRoute(
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     viewModel: LocationsViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -119,7 +119,7 @@ fun LocationsRoute(
 @Composable
 fun LocationsScreen(
     state: LocationsUiState,
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     onQueryChange: (String) -> Unit,
     onClearSearch: () -> Unit,
     onAddSearchResult: (LocationSearchResult) -> Unit,

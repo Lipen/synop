@@ -82,7 +82,7 @@ import java.time.ZoneId
 @Composable
 fun ForecastRoute(
     onOpenDay: (LocalDate) -> Unit = {},
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -94,7 +94,7 @@ fun ForecastScreen(
     state: WeatherUiState,
     onRefresh: () -> Unit,
     onOpenDay: (LocalDate) -> Unit = {},
-    onBack: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -161,7 +161,7 @@ private fun ForecastContent(
     state: WeatherUiState,
     snapshot: WeatherSnapshot,
     onOpenDay: (LocalDate) -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val settings = state.settings

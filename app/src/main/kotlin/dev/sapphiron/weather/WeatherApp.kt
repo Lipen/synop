@@ -1,11 +1,30 @@
 package dev.sapphiron.weather
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -16,10 +35,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import dev.sapphiron.weather.designsystem.SynopTabIcons
 import dev.sapphiron.weather.designsystem.WeatherTheme
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.SettingsRepository
@@ -33,10 +62,20 @@ import org.koin.core.context.GlobalContext
 
 private enum class AppScreen {
     Weather,
-    Day,
     Forecast,
     Locations,
+    Day,
     Settings,
+}
+
+private enum class AppTab(
+    val screen: AppScreen,
+    val labelRes: Int,
+    val icon: ImageVector,
+) {
+    Weather(AppScreen.Weather, R.string.tab_weather, SynopTabIcons.Weather),
+    Forecast(AppScreen.Forecast, R.string.tab_forecast, SynopTabIcons.Forecast),
+    Locations(AppScreen.Locations, R.string.tab_locations, SynopTabIcons.Places),
 }
 
 @Composable
@@ -60,16 +99,36 @@ fun WeatherApp() {
             ) { mutableStateListOf(AppScreen.Weather) }
         var pendingDaysDate by remember { mutableStateOf<String?>(null) }
         val screenStateHolder = rememberSaveableStateHolder()
+        val current = backStack.lastOrNull() ?: AppScreen.Weather
+        val activeTab = AppTab.entries.firstOrNull { it.screen == current }
 
         fun pop() {
             if (backStack.size > 1) {
                 backStack.removeLastOrNull()
             }
         }
-        BackHandler(enabled = backStack.size > 1) {
-            pop()
+        fun selectTab(tab: AppTab) {
+            if (current == tab.screen) {
+                return
+            }
+            backStack.clear()
+            backStack.add(tab.screen)
         }
-        Scaffold { padding ->
+        BackHandler(enabled = backStack.size > 1 || current != AppScreen.Weather) {
+            if (backStack.size > 1) {
+                pop()
+            } else {
+                backStack.clear()
+                backStack.add(AppScreen.Weather)
+            }
+        }
+        Scaffold(
+            bottomBar = {
+                if (activeTab != null) {
+                    SynopTabBar(current = activeTab, onSelect = ::selectTab)
+                }
+            },
+        ) { padding ->
             Box(
                 modifier =
                     Modifier
@@ -85,14 +144,27 @@ fun WeatherApp() {
                                 when (key) {
                                     AppScreen.Weather -> {
                                         WeatherRoute(
-                                            onOpenLocations = { backStack.add(AppScreen.Locations) },
+                                            onOpenLocations = { selectTab(AppTab.Locations) },
                                             onOpenSettings = { backStack.add(AppScreen.Settings) },
-                                            onOpenForecast = { backStack.add(AppScreen.Forecast) },
+                                            onOpenForecast = { selectTab(AppTab.Forecast) },
                                             onOpenDay = { date ->
                                                 pendingDaysDate = date.toString()
                                                 backStack.add(AppScreen.Day)
                                             },
                                         )
+                                    }
+
+                                    AppScreen.Forecast -> {
+                                        ForecastRoute(
+                                            onOpenDay = { date ->
+                                                pendingDaysDate = date.toString()
+                                                backStack.add(AppScreen.Day)
+                                            },
+                                        )
+                                    }
+
+                                    AppScreen.Locations -> {
+                                        LocationsRoute()
                                     }
 
                                     AppScreen.Day -> {
@@ -103,20 +175,6 @@ fun WeatherApp() {
                                         )
                                     }
 
-                                    AppScreen.Forecast -> {
-                                        ForecastRoute(
-                                            onOpenDay = { date ->
-                                                pendingDaysDate = date.toString()
-                                                backStack.add(AppScreen.Day)
-                                            },
-                                            onBack = { pop() },
-                                        )
-                                    }
-
-                                    AppScreen.Locations -> {
-                                        LocationsRoute(onBack = { pop() })
-                                    }
-
                                     AppScreen.Settings -> {
                                         SettingsRoute(onBack = { pop() })
                                     }
@@ -125,6 +183,91 @@ fun WeatherApp() {
                         }
                     },
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SynopTabBar(
+    current: AppTab,
+    onSelect: (AppTab) -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Column(modifier = Modifier.navigationBarsPadding()) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f))
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppTab.entries.forEach { tab ->
+                    val selected = current == tab
+                    val contentColor by animateColorAsState(
+                        targetValue =
+                            if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        label = "tabContent",
+                    )
+                    val pillColor by animateColorAsState(
+                        targetValue =
+                            if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                Color.Transparent
+                            },
+                        label = "tabPill",
+                    )
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .selectable(
+                                    selected = selected,
+                                    onClick = { onSelect(tab) },
+                                    role = Role.Tab,
+                                ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .width(54.dp)
+                                    .height(30.dp)
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(pillColor),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = stringResource(tab.labelRes),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }

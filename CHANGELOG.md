@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - UV index: current value and level in the details grid, daily maximum and level in the 5-day forecast and in the Days metric grid.
 - Details grid pairs UV index with a Sun tile (sunrise, sunset, daylight duration) to keep two columns even.
 - Forecast page with a 15-day outlook: daily temperature range and precipitation charts with a Week / 15 days toggle, and a day list that opens any forecast day on the day page; the day page works for all 15 days.
-- Navigation reworked around a single main screen with subpages: locations and settings open from the main header (location title and gear), the day page and the 15/30-day forecast open from the list and `All days` actions, each subpage has a back button. Bottom tabs are gone.
+- Navigation with a three-item bottom bar for `Weather`, `Forecast` and `Places`: tabs switch in one tap and keep their own scroll and selection state; the day page and `Settings` stay nested pages with a back button, and system back from another tab returns to Weather.
 - Chart and label cleanup: the hourly chart lost the floating value bubble (exact temperature and precipitation live in the selected-hour header), day labels use short `Today` / `Tomorrow` / weekday forms in bands, selectors and lists, the five-day list opens a day page instead of expanding inline, and `-0°` rounding artifacts are gone.
 - Forecast lists show the daily low at the same text size as the high, so sub-zero pairs like `-20° / -30°` read equally well.
 - 15-day forecast rows stay compact (day, date, condition, precipitation, high/low) and open the detailed day page on tap.
