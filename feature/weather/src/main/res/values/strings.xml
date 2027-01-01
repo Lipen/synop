@@ -43,7 +43,7 @@
     <string name="current_location">Current location</string>
     <string name="days_day_heading">%1$s, %2$s</string>
     <string name="days_avg_temperature">average %1$s</string>
-    <string name="days_min_max_percent">min %1$d%% · max %2$d%%</string>
+    <string name="days_min_max_percent">%1$d%%…%2$d%%</string>
     <string name="days_wind_supporting">%1$s · gusts %2$s</string>
     <string name="days_temperature_chart">Temperature by hour</string>
     <string name="days_pressure_chart">Pressure by hour · %1$s</string>
@@ -52,4 +52,5 @@
     <string name="days_hour_precip_wind">Precipitation %1$s · %2$s · wind %3$s</string>
     <string name="days_partial_hours">Available from %1$s</string>
     <string name="precipitation_short">%1$d%%</string>
+    <string name="precipitation_legend">Precipitation, %1$s</string>
 </resources>

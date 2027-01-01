@@ -950,6 +950,15 @@ private fun HourlyTrendCard(
             .ceil(viewportStart + viewportSpan)
             .toInt()
             .coerceIn(0, lastIndex)
+    val precipAxisMax =
+        remember(hours, firstVisible, lastVisible) {
+            max(
+                0.2f,
+                hours
+                    .subList(firstVisible, lastVisible + 1)
+                    .maxOfOrNull { it.precipMm.toFloat() } ?: 0f,
+            )
+        }
     val rawMin =
         remember(hours, firstVisible, lastVisible) {
             hours.subList(firstVisible, lastVisible + 1).minOf { it.temperatureC }.toFloat()
@@ -1131,7 +1140,7 @@ private fun HourlyTrendCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 54.dp),
+                        .padding(start = 54.dp, end = 34.dp),
             )
 
             Row(
@@ -1194,11 +1203,31 @@ private fun HourlyTrendCard(
                             selected.temperatureC,
                             settings.temperatureUnit,
                         ),
+                    selectedPrecipitationLabel =
+                        WeatherFormat.precipitation(
+                            context,
+                            selected.precipMm,
+                            settings.precipUnit,
+                        ),
+                    maxPrecip = precipAxisMax,
                     minTemp = minTemp,
                     maxTemp = maxTemp,
                     modifier =
                         Modifier
                             .weight(1f)
+                            .height(164.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                PrecipitationAxis(
+                    maxLabel =
+                        WeatherFormat.precipitationTick(
+                            context,
+                            precipAxisMax.toDouble(),
+                            settings.precipUnit,
+                        ),
+                    modifier =
+                        Modifier
+                            .width(30.dp)
                             .height(164.dp),
                 )
             }
@@ -1211,7 +1240,7 @@ private fun HourlyTrendCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 54.dp),
+                        .padding(start = 54.dp, end = 34.dp),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1230,7 +1259,11 @@ private fun HourlyTrendCard(
                                 .background(MaterialTheme.colorScheme.tertiary),
                     )
                     Text(
-                        text = stringResource(R.string.detail_precipitation),
+                        text =
+                            stringResource(
+                                R.string.precipitation_legend,
+                                WeatherFormat.precipitationUnit(context, settings.precipUnit),
+                            ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1412,6 +1445,35 @@ private fun DayBandRow(
 }
 
 @Composable
+private fun PrecipitationAxis(
+    maxLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+    ) {
+        Spacer(Modifier.weight(0.68f))
+        Box(modifier = Modifier.weight(0.32f).fillMaxWidth()) {
+            Text(
+                text = maxLabel,
+                modifier = Modifier.align(Alignment.TopEnd),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                maxLines = 1,
+            )
+            Text(
+                text = "0",
+                modifier = Modifier.align(Alignment.BottomEnd),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ChartAxisRow(
     labels: List<String>,
     selectedFraction: Float,
@@ -1483,6 +1545,8 @@ private fun HourlyChartCanvas(
     onViewportStartChange: (Float) -> Unit,
     dayBoundaries: List<Float>,
     selectedTemperatureLabel: String,
+    selectedPrecipitationLabel: String,
+    maxPrecip: Float,
     minTemp: Float,
     maxTemp: Float,
     modifier: Modifier = Modifier,
@@ -1498,12 +1562,24 @@ private fun HourlyChartCanvas(
             color = MaterialTheme.colorScheme.inverseOnSurface,
             fontWeight = FontWeight.Bold,
         )
+    val markerSecondaryLabelStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.78f),
+        )
     val textMeasurer = rememberTextMeasurer()
     val markerLabelLayout =
         remember(selectedTemperatureLabel, markerLabelStyle, textMeasurer) {
             textMeasurer.measure(
                 text = AnnotatedString(selectedTemperatureLabel),
                 style = markerLabelStyle,
+                maxLines = 1,
+            )
+        }
+    val markerPrecipLayout =
+        remember(selectedPrecipitationLabel, markerSecondaryLabelStyle, textMeasurer) {
+            textMeasurer.measure(
+                text = AnnotatedString(selectedPrecipitationLabel),
+                style = markerSecondaryLabelStyle,
                 maxLines = 1,
             )
         }
@@ -1633,13 +1709,6 @@ private fun HourlyChartCanvas(
             }
         }
 
-        val maxPrecip =
-            max(
-                0.2f,
-                hours
-                    .subList(firstVisible, lastVisible + 1)
-                    .maxOfOrNull { it.precipMm.toFloat() } ?: 0f,
-            )
         val barHeightMax = height - chartBottom - 2.dp.toPx()
         for (index in firstVisible..lastVisible) {
             val value = hours[index].precipMm.toFloat()
@@ -1732,8 +1801,15 @@ private fun HourlyChartCanvas(
             )
             val horizontalPadding = 5.dp.toPx()
             val verticalPadding = 2.dp.toPx()
-            val bubbleWidth = markerLabelLayout.size.width + 2f * horizontalPadding
-            val bubbleHeight = markerLabelLayout.size.height + 2f * verticalPadding
+            val lineGap = 1.dp.toPx()
+            val bubbleWidth =
+                maxOf(markerLabelLayout.size.width, markerPrecipLayout.size.width) +
+                    2f * horizontalPadding
+            val bubbleHeight =
+                markerLabelLayout.size.height +
+                    markerPrecipLayout.size.height +
+                    2f * verticalPadding +
+                    lineGap
             val bubbleMargin = 2.dp.toPx()
             val bubbleLeft =
                 (selectedX - bubbleWidth / 2f).coerceIn(
@@ -1741,11 +1817,12 @@ private fun HourlyChartCanvas(
                     (width - bubbleWidth - bubbleMargin).coerceAtLeast(bubbleMargin),
                 )
             val aboveTop = selectedY - 7.dp.toPx() - bubbleHeight
+            val belowTop = selectedY + 7.dp.toPx()
             val desiredTop =
-                if (aboveTop >= bubbleMargin) {
-                    aboveTop
-                } else {
-                    selectedY + 7.dp.toPx()
+                when {
+                    aboveTop >= bubbleMargin -> aboveTop
+                    belowTop + bubbleHeight <= height - bubbleMargin -> belowTop
+                    else -> bubbleMargin
                 }
             val bubbleTop =
                 desiredTop.coerceIn(
@@ -1761,6 +1838,14 @@ private fun HourlyChartCanvas(
             drawText(
                 textLayoutResult = markerLabelLayout,
                 topLeft = Offset(bubbleLeft + horizontalPadding, bubbleTop + verticalPadding),
+            )
+            drawText(
+                textLayoutResult = markerPrecipLayout,
+                topLeft =
+                    Offset(
+                        bubbleLeft + horizontalPadding,
+                        bubbleTop + verticalPadding + markerLabelLayout.size.height + lineGap,
+                    ),
             )
         }
     }

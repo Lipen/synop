@@ -163,12 +163,26 @@ object WeatherFormat {
         unit: PrecipUnit,
     ): String {
         val value = if (unit == PrecipUnit.INCH) millimeters / 25.4 else millimeters
-        val symbol =
-            context.getString(
-                if (unit == PrecipUnit.INCH) R.string.unit_inch else R.string.unit_mm,
-            )
-        return String.format(locale(context), "%.1f\u00A0%s", value, symbol)
+        return String.format(locale(context), "%.1f\u00A0%s", value, precipitationUnit(context, unit))
     }
+
+    fun precipitationTick(
+        context: Context,
+        millimeters: Double,
+        unit: PrecipUnit,
+    ): String {
+        val value = if (unit == PrecipUnit.INCH) millimeters / 25.4 else millimeters
+        val pattern = if (unit == PrecipUnit.INCH) "%.2f" else "%.1f"
+        return String.format(locale(context), pattern, value)
+    }
+
+    fun precipitationUnit(
+        context: Context,
+        unit: PrecipUnit,
+    ): String =
+        context.getString(
+            if (unit == PrecipUnit.INCH) R.string.unit_inch else R.string.unit_mm,
+        )
 
     fun windDirection(
         context: Context,

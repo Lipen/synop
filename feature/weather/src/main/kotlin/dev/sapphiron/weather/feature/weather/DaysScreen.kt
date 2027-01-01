@@ -1,9 +1,17 @@
 package dev.sapphiron.weather.feature.weather
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -31,23 +39,32 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +81,7 @@ import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -162,6 +180,35 @@ private fun DaysContent(
     val selectedDay = days.firstOrNull { it.date.toString() == selectedDateKey } ?: days.first()
     val selectedHours = hourlyByDate[selectedDay.date].orEmpty()
     val detail = remember(selectedDay, selectedHours) { buildDayDetail(selectedDay, selectedHours) }
+    val defaultHourIndex =
+        remember(selectedDay.date, selectedHours, today, snapshot.current.time, zone) {
+            if (selectedHours.isEmpty()) {
+                0
+            } else {
+                val targetHour =
+                    if (selectedDay.date == today) {
+                        snapshot.current.time
+                            .atZone(zone)
+                            .hour
+                    } else {
+                        12
+                    }
+                selectedHours.indices.minByOrNull { index ->
+                    abs(selectedHours[index].time.atZone(zone).hour - targetHour)
+                } ?: 0
+            }
+        }
+    var selectedHourIndex by rememberSaveable(selectedDay.date.toString()) { mutableIntStateOf(defaultHourIndex) }
+    val safeSelectedHour = selectedHourIndex.coerceIn(0, (detail.hours.size - 1).coerceAtLeast(0))
+    val nowFraction =
+        remember(selectedDay.date, today, snapshot.current.time, zone) {
+            if (selectedDay.date == today) {
+                val local = snapshot.current.time.atZone(zone)
+                (local.hour + local.minute / 60f + local.second / 3600f) / 24f
+            } else {
+                null
+            }
+        }
     val locationName =
         if (state.location?.id == "current") {
             stringResource(R.string.current_location)
@@ -194,8 +241,22 @@ private fun DaysContent(
         DayHeader(detail = detail, today = today, zone = zone, context = context)
         DayMetricsGrid(detail = detail, settings = settings)
         if (detail.hours.size >= 2) {
-            DayTemperatureChart(detail = detail, settings = settings, zone = zone)
-            DayPressureChart(detail = detail, settings = settings, zone = zone)
+            DayTemperatureChart(
+                detail = detail,
+                settings = settings,
+                zone = zone,
+                selectedIndex = safeSelectedHour,
+                nowFraction = nowFraction,
+                onSelect = { selectedHourIndex = it },
+            )
+            DayPressureChart(
+                detail = detail,
+                settings = settings,
+                zone = zone,
+                selectedIndex = safeSelectedHour,
+                nowFraction = nowFraction,
+                onSelect = { selectedHourIndex = it },
+            )
         }
         Text(
             text = stringResource(R.string.days_hourly_title),
@@ -216,7 +277,13 @@ private fun DaysContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            DayHoursList(hours = detail.hours, settings = settings, zone = zone)
+            DayHoursList(
+                hours = detail.hours,
+                settings = settings,
+                zone = zone,
+                selectedIndex = safeSelectedHour,
+                onSelect = { selectedHourIndex = it },
+            )
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -459,11 +526,21 @@ private fun DayMetricCard(
     }
 }
 
+private data class DayChartPoint(
+    val fraction: Float,
+    val value: Float,
+    val valueLabel: String,
+    val timeLabel: String,
+)
+
 @Composable
 private fun DayTemperatureChart(
     detail: DayDetail,
     settings: Settings,
     zone: ZoneId,
+    selectedIndex: Int,
+    nowFraction: Float?,
+    onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val unit = settings.temperatureUnit
@@ -475,11 +552,15 @@ private fun DayTemperatureChart(
     val axisMin = temperatureDisplay(axis.minC, unit)
     val axisMax = temperatureDisplay(axis.maxC, unit)
     val points =
-        remember(detail.hours, zone, unit) {
+        remember(detail.hours, zone, unit, context) {
             detail.hours.map { hour ->
                 val local = hour.time.atZone(zone)
-                val fraction = (local.hour + local.minute / 60f) / 24f
-                fraction to temperatureDisplay(hour.temperatureC.toFloat(), unit)
+                DayChartPoint(
+                    fraction = (local.hour + local.minute / 60f) / 24f,
+                    value = temperatureDisplay(hour.temperatureC.toFloat(), unit),
+                    valueLabel = WeatherFormat.temperatureExact(context, hour.temperatureC, unit),
+                    timeLabel = WeatherFormat.hourShort(context, hour.time, zone),
+                )
             }
         }
     DayChartCard(
@@ -495,6 +576,9 @@ private fun DayTemperatureChart(
         axisMax = axisMax,
         lineColor = MaterialTheme.colorScheme.primary,
         fillColor = MaterialTheme.colorScheme.primary,
+        selectedIndex = selectedIndex,
+        nowFraction = nowFraction,
+        onSelect = onSelect,
     )
 }
 
@@ -503,17 +587,24 @@ private fun DayPressureChart(
     detail: DayDetail,
     settings: Settings,
     zone: ZoneId,
+    selectedIndex: Int,
+    nowFraction: Float?,
+    onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val unit = settings.pressureUnit
-    val values = detail.hours.map { pressureDisplay(it.pressureHpa.toFloat(), unit) }
+    val values = remember(detail.hours, unit) { detail.hours.map { pressureDisplay(it.pressureHpa.toFloat(), unit) } }
     val axis = remember(values) { niceLinearAxis(values.min(), values.max()) }
     val points =
-        remember(detail.hours, zone, unit) {
+        remember(detail.hours, zone, unit, context) {
             detail.hours.map { hour ->
                 val local = hour.time.atZone(zone)
-                val fraction = (local.hour + local.minute / 60f) / 24f
-                fraction to pressureDisplay(hour.pressureHpa.toFloat(), unit)
+                DayChartPoint(
+                    fraction = (local.hour + local.minute / 60f) / 24f,
+                    value = pressureDisplay(hour.pressureHpa.toFloat(), unit),
+                    valueLabel = WeatherFormat.pressure(context, hour.pressureHpa, unit),
+                    timeLabel = WeatherFormat.hourShort(context, hour.time, zone),
+                )
             }
         }
     DayChartCard(
@@ -529,6 +620,9 @@ private fun DayPressureChart(
         axisMax = axis.max,
         lineColor = MaterialTheme.colorScheme.tertiary,
         fillColor = MaterialTheme.colorScheme.tertiary,
+        selectedIndex = selectedIndex,
+        nowFraction = nowFraction,
+        onSelect = onSelect,
     )
 }
 
@@ -536,14 +630,52 @@ private fun DayPressureChart(
 private fun DayChartCard(
     title: String,
     yLabels: List<String>,
-    points: List<Pair<Float, Float>>,
+    points: List<DayChartPoint>,
     axisMin: Float,
     axisMax: Float,
     lineColor: Color,
     fillColor: Color,
+    selectedIndex: Int,
+    nowFraction: Float?,
+    onSelect: (Int) -> Unit,
 ) {
+    if (points.isEmpty()) {
+        return
+    }
     val context = LocalContext.current
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val markerBackground = MaterialTheme.colorScheme.inverseSurface
+    val nowColor = MaterialTheme.colorScheme.secondary
+    val markerValueStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            color = MaterialTheme.colorScheme.inverseOnSurface,
+            fontWeight = FontWeight.Bold,
+        )
+    val markerTimeStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.78f),
+        )
+    val textMeasurer = rememberTextMeasurer()
+    val safeSelected = selectedIndex.coerceIn(0, points.lastIndex)
+    val selectedPoint = points[safeSelected]
+    val markerValueLayout =
+        remember(selectedPoint.valueLabel, markerValueStyle, textMeasurer) {
+            textMeasurer.measure(
+                text = AnnotatedString(selectedPoint.valueLabel),
+                style = markerValueStyle,
+                maxLines = 1,
+            )
+        }
+    val markerTimeLayout =
+        remember(selectedPoint.timeLabel, markerTimeStyle, textMeasurer) {
+            textMeasurer.measure(
+                text = AnnotatedString(selectedPoint.timeLabel),
+                style = markerTimeStyle,
+                maxLines = 1,
+            )
+        }
+    val currentOnSelect by rememberUpdatedState(onSelect)
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
@@ -554,11 +686,45 @@ private fun DayChartCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (nowFraction != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Canvas(modifier = Modifier.size(width = 14.dp, height = 10.dp)) {
+                            drawLine(
+                                color = nowColor,
+                                start = Offset(0f, size.height / 2f),
+                                end = Offset(size.width, size.height / 2f),
+                                strokeWidth = 2.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                pathEffect =
+                                    PathEffect.dashPathEffect(
+                                        intervals = floatArrayOf(4.dp.toPx(), 3.dp.toPx()),
+                                        phase = 0f,
+                                    ),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.now),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = nowColor,
+                        )
+                    }
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
@@ -581,11 +747,20 @@ private fun DayChartCard(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .height(112.dp),
+                            .height(112.dp)
+                            .pointerInput(points) {
+                                detectTapGestures { position ->
+                                    if (size.width > 0 && points.isNotEmpty()) {
+                                        val fraction = (position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                                        val nearest =
+                                            points.indices.minByOrNull { index ->
+                                                abs(points[index].fraction - fraction)
+                                            } ?: 0
+                                        currentOnSelect(nearest)
+                                    }
+                                }
+                            },
                 ) {
-                    if (points.isEmpty()) {
-                        return@Canvas
-                    }
                     val top = 8.dp.toPx()
                     val bottom = size.height - 4.dp.toPx()
                     val span = axisMax - axisMin
@@ -605,35 +780,111 @@ private fun DayChartCard(
                             strokeWidth = 1.dp.toPx(),
                         )
                     }
-                    if (points.size == 1) {
-                        drawCircle(
-                            color = lineColor,
-                            radius = 3.dp.toPx(),
-                            center = Offset(xOf(points[0].first), yOf(points[0].second)),
+                    if (nowFraction != null) {
+                        val nowX = xOf(nowFraction)
+                        drawLine(
+                            color = nowColor.copy(alpha = 0.55f),
+                            start = Offset(nowX, top),
+                            end = Offset(nowX, bottom),
+                            strokeWidth = 1.5.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            pathEffect =
+                                PathEffect.dashPathEffect(
+                                    intervals = floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
+                                    phase = 0f,
+                                ),
                         )
-                        return@Canvas
                     }
-                    val xs = FloatArray(points.size) { index -> xOf(points[index].first) }
-                    val ys = FloatArray(points.size) { index -> yOf(points[index].second) }
-                    val linePath = monotoneSmoothPath(xs, ys, closeToY = null)
-                    val fillPath = monotoneSmoothPath(xs, ys, closeToY = bottom)
-                    drawPath(
-                        path = fillPath,
-                        brush =
-                            Brush.verticalGradient(
-                                colors = listOf(fillColor.copy(alpha = 0.24f), fillColor.copy(alpha = 0f)),
-                                startY = top,
-                                endY = bottom,
-                            ),
+                    if (points.size >= 2) {
+                        val xs = FloatArray(points.size) { index -> xOf(points[index].fraction) }
+                        val ys = FloatArray(points.size) { index -> yOf(points[index].value) }
+                        val linePath = monotoneSmoothPath(xs, ys, closeToY = null)
+                        val fillPath = monotoneSmoothPath(xs, ys, closeToY = bottom)
+                        drawPath(
+                            path = fillPath,
+                            brush =
+                                Brush.verticalGradient(
+                                    colors = listOf(fillColor.copy(alpha = 0.24f), fillColor.copy(alpha = 0f)),
+                                    startY = top,
+                                    endY = bottom,
+                                ),
+                        )
+                        drawPath(
+                            path = linePath,
+                            color = lineColor,
+                            style =
+                                Stroke(
+                                    width = 2.5.dp.toPx(),
+                                    cap = StrokeCap.Round,
+                                    join = StrokeJoin.Round,
+                                ),
+                        )
+                    }
+                    val selectedX = xOf(selectedPoint.fraction)
+                    val selectedY = yOf(selectedPoint.value)
+                    drawLine(
+                        color = lineColor.copy(alpha = 0.35f),
+                        start = Offset(selectedX, top),
+                        end = Offset(selectedX, bottom),
+                        strokeWidth = 1.dp.toPx(),
+                        cap = StrokeCap.Round,
                     )
-                    drawPath(
-                        path = linePath,
+                    drawCircle(
+                        color = surfaceColor,
+                        radius = 5.5.dp.toPx(),
+                        center = Offset(selectedX, selectedY),
+                    )
+                    drawCircle(
                         color = lineColor,
-                        style =
-                            Stroke(
-                                width = 2.5.dp.toPx(),
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round,
+                        radius = 3.5.dp.toPx(),
+                        center = Offset(selectedX, selectedY),
+                    )
+                    val horizontalPadding = 5.dp.toPx()
+                    val verticalPadding = 2.dp.toPx()
+                    val lineGap = 1.dp.toPx()
+                    val bubbleWidth =
+                        maxOf(markerValueLayout.size.width, markerTimeLayout.size.width) +
+                            2f * horizontalPadding
+                    val bubbleHeight =
+                        markerValueLayout.size.height +
+                            markerTimeLayout.size.height +
+                            2f * verticalPadding +
+                            lineGap
+                    val bubbleMargin = 2.dp.toPx()
+                    val bubbleLeft =
+                        (selectedX - bubbleWidth / 2f).coerceIn(
+                            bubbleMargin,
+                            (size.width - bubbleWidth - bubbleMargin).coerceAtLeast(bubbleMargin),
+                        )
+                    val aboveTop = selectedY - 6.dp.toPx() - bubbleHeight
+                    val belowTop = selectedY + 6.dp.toPx()
+                    val desiredTop =
+                        when {
+                            aboveTop >= bubbleMargin -> aboveTop
+                            belowTop + bubbleHeight <= size.height - bubbleMargin -> belowTop
+                            else -> bubbleMargin
+                        }
+                    val bubbleTop =
+                        desiredTop.coerceIn(
+                            bubbleMargin,
+                            (size.height - bubbleHeight - bubbleMargin).coerceAtLeast(bubbleMargin),
+                        )
+                    drawRoundRect(
+                        color = markerBackground,
+                        topLeft = Offset(bubbleLeft, bubbleTop),
+                        size = Size(bubbleWidth, bubbleHeight),
+                        cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+                    )
+                    drawText(
+                        textLayoutResult = markerValueLayout,
+                        topLeft = Offset(bubbleLeft + horizontalPadding, bubbleTop + verticalPadding),
+                    )
+                    drawText(
+                        textLayoutResult = markerTimeLayout,
+                        topLeft =
+                            Offset(
+                                bubbleLeft + horizontalPadding,
+                                bubbleTop + verticalPadding + markerValueLayout.size.height + lineGap,
                             ),
                     )
                 }
@@ -662,17 +913,30 @@ private fun DayHoursList(
     hours: List<HourlyPoint>,
     settings: Settings,
     zone: ZoneId,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     Column {
         hours.forEachIndexed { index, hour ->
-            val probability =
-                hour.precipProbabilityPercent?.let {
-                    stringResource(R.string.precipitation_short, it)
-                } ?: "—"
+            val selected = index == selectedIndex
+            val containerColor by animateColorAsState(
+                targetValue =
+                    if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
+                    } else {
+                        Color.Transparent
+                    },
+                label = "hourRowColor",
+            )
             Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(containerColor)
+                        .clickable { onSelect(index) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -680,15 +944,20 @@ private fun DayHoursList(
                 ) {
                     Text(
                         text = WeatherFormat.hourShort(context, hour.time, zone),
-                        modifier = Modifier.width(46.dp),
+                        modifier = Modifier.width(42.dp),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color =
+                            if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                     )
                     WeatherIcon(
                         condition = hour.condition,
                         isDay = hour.isDay,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                     Text(
                         text = WeatherFormat.condition(context, hour.condition),
@@ -702,34 +971,56 @@ private fun DayHoursList(
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                Text(
-                    text =
-                        stringResource(
-                            R.string.days_hour_metrics,
-                            stringResource(
-                                R.string.feels_like,
-                                WeatherFormat.temperatureShort(context, hour.feelsLikeC, settings.temperatureUnit),
-                            ),
-                            hour.humidityPercent,
-                            WeatherFormat.pressure(context, hour.pressureHpa, settings.pressureUnit),
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text =
-                        stringResource(
-                            R.string.days_hour_precip_wind,
-                            probability,
-                            WeatherFormat.precipitation(context, hour.precipMm, settings.precipUnit),
-                            WeatherFormat.wind(context, hour.windMs, settings.windUnit),
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(160)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+                ) {
+                    val probability =
+                        hour.precipProbabilityPercent?.let {
+                            stringResource(R.string.precipitation_short, it)
+                        } ?: "—"
+                    Column(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.days_hour_metrics,
+                                    stringResource(
+                                        R.string.feels_like,
+                                        WeatherFormat.temperatureShort(
+                                            context,
+                                            hour.feelsLikeC,
+                                            settings.temperatureUnit,
+                                        ),
+                                    ),
+                                    hour.humidityPercent,
+                                    WeatherFormat.pressure(context, hour.pressureHpa, settings.pressureUnit),
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text =
+                                stringResource(
+                                    R.string.days_hour_precip_wind,
+                                    probability,
+                                    WeatherFormat.precipitation(context, hour.precipMm, settings.precipUnit),
+                                    WeatherFormat.wind(context, hour.windMs, settings.windUnit),
+                                ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
             if (index != hours.lastIndex) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
+                )
             }
         }
     }
