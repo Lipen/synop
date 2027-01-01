@@ -1,14 +1,14 @@
 # Release process
 
-Synop is a personal, side-loaded Android app. Releases are built from signed tags on `main`; there is no store listing and no backend.
+Synop releases are built from signed tags on `main` and published to GitHub Releases.
 
 ## Versioning
 
-- All public releases stay in `0.x` for now. Do not cut `1.0` until the core loop has been stable for several real weeks.
-- Tags use `v0.<minor>.<patch>`, optionally with a pre-release suffix, for example `v0.5.0` or `v0.5.0-rc1`.
-- `versionName` is derived from the tag without `v`; local builds default to `0.5.0-dev`.
-- `versionCode` is `1000 + GitHub Actions run number` for tagged builds and `5` locally, so tagged releases always install over local test builds and increase monotonically.
-- Keep `CHANGELOG.md` updated under `Unreleased`; move entries under the release version before tagging.
+- Public releases stay in `0.x` until the core loop has been stable across several releases.
+- Tags use `v0.<minor>.<patch>`, optionally with a pre-release suffix: `v0.5.0`, `v0.6.0-rc1`.
+- `versionName` comes from the tag without `v`; local builds default to `0.5.0-dev`.
+- `versionCode` is `1000 + GitHub Actions run number` for tagged builds and `5` locally, so releases always install over local builds and increase monotonically.
+- Keep `CHANGELOG.md` current under `Unreleased` and move entries under the release version before tagging.
 
 ## Local builds
 
@@ -18,11 +18,11 @@ Synop is a personal, side-loaded Android app. Releases are built from signed tag
 ./gradlew assembleRelease
 ```
 
-APKs appear under `app/build/outputs/apk/`. Without release keystore variables, local release builds are signed with the debug key so they are installable for testing only.
+APKs are written under `app/build/outputs/apk/`. Without release keystore variables, local release builds are signed with the debug key and are for testing only.
 
-## Signing secrets
+## Signing
 
-Create a release keystore once and store it outside the repository. Add these GitHub repository secrets:
+Create a release keystore outside the repository and add four GitHub repository secrets:
 
 | Secret | Value |
 |---|---|
@@ -31,7 +31,7 @@ Create a release keystore once and store it outside the repository. Add these Gi
 | `RELEASE_KEY_ALIAS` | Key alias |
 | `RELEASE_KEY_PASSWORD` | Key password |
 
-When all four are present, CI signs the release APK with that key. If they are absent, CI falls back to the debug key and the release is suitable only for testing. Never commit a keystore or its passwords.
+When all four are present, CI signs the release APK with that key. Otherwise CI falls back to the debug key and marks the build as test-only. Never commit a keystore or its passwords.
 
 ## Tag a release
 
@@ -44,11 +44,11 @@ When all four are present, CI signs the release APK with that key. If they are a
    git push origin v0.6.0
    ```
 
-4. The `Release` workflow checks formatting, tests, lint and builds the release APK, then attaches `synop-<version>.apk` and its `.sha256` to the GitHub Release.
-5. Install from the GitHub Release on a phone, verify the update over the previous version, and check the first launch.
+4. The `Release` workflow checks formatting, tests and lint, builds the release APK, and attaches `synop-<version>.apk` with its `.sha256` to the GitHub Release.
+5. Install from the GitHub Release and verify the update over the previous version.
 
-## Update installation
+## Update rules
 
-- Every release must be signed with the same key; otherwise Android refuses to update the app.
-- Keep the package id `dev.sapphiron.weather` stable; versioning describes product maturity, not the package rename.
+- Sign every release with the same key; otherwise Android refuses to update the app.
+- Keep the application ID `dev.sapphiron.weather` stable so updates install over previous versions.
 - Release notes come from Git history (`--generate-notes`); the changelog is the curated human summary.

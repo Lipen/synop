@@ -2,7 +2,7 @@
 
 ## Project
 
-Personal offline-first Android weather app for Saint Petersburg and Russia.
+Offline-first Android weather app for Android 10+.
 No ads, no analytics, no accounts.
 All tracked content is in English, except `README.ru.md` and Russian string resources.
 
