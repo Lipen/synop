@@ -2,6 +2,7 @@ package dev.sapphiron.weather.feature.weather
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -47,11 +48,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -201,6 +204,7 @@ private fun DaysContent(
             }
         }
     var selectedHourMillis by rememberSaveable(selectedDay.date.toString()) { mutableStateOf<Long?>(null) }
+    var expandedHourMillis by rememberSaveable(selectedDay.date.toString()) { mutableStateOf<Long?>(null) }
     val selectedHourIndex = nearestHourIndex(detail.hours, selectedHourMillis) ?: defaultHourIndex
     val safeSelectedHour = selectedHourIndex.coerceIn(0, (detail.hours.size - 1).coerceAtLeast(0))
     val selectHour: (Int) -> Unit = { index ->
@@ -209,6 +213,16 @@ private fun DaysContent(
                 .getOrNull(index)
                 ?.time
                 ?.toEpochMilli()
+        expandedHourMillis = null
+    }
+    val toggleHour: (Int) -> Unit = { index ->
+        val millis =
+            detail.hours
+                .getOrNull(index)
+                ?.time
+                ?.toEpochMilli()
+        expandedHourMillis = if (expandedHourMillis == millis) null else millis
+        selectedHourMillis = millis
     }
     val nowFraction =
         remember(selectedDay.date, today, snapshot.current.time, zone) {
@@ -306,7 +320,8 @@ private fun DaysContent(
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
-                onSelect = selectHour,
+                expandedMillis = expandedHourMillis,
+                onClick = toggleHour,
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -1107,12 +1122,15 @@ private fun DayHoursList(
     settings: Settings,
     zone: ZoneId,
     selectedIndex: Int,
-    onSelect: (Int) -> Unit,
+    expandedMillis: Long?,
+    onClick: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     Column {
         hours.forEachIndexed { index, hour ->
             val selected = index == selectedIndex
+            val expanded = expandedMillis == hour.time.toEpochMilli()
+            val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
             val containerColor by animateColorAsState(
                 targetValue =
                     if (selected) {
@@ -1122,13 +1140,17 @@ private fun DayHoursList(
                     },
                 label = "hourRowColor",
             )
+            val chevronRotation by animateFloatAsState(
+                targetValue = if (expanded) 180f else 0f,
+                label = "hourChevron",
+            )
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(containerColor)
-                        .clickable { onSelect(index) }
+                        .clickable { onClick(index) }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
                 Row(
@@ -1163,9 +1185,27 @@ private fun DayHoursList(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
+                    Canvas(
+                        modifier =
+                            Modifier
+                                .size(16.dp)
+                                .rotate(chevronRotation),
+                    ) {
+                        val chevron =
+                            Path().apply {
+                                moveTo(size.width * 0.22f, size.height * 0.38f)
+                                lineTo(size.width * 0.5f, size.height * 0.66f)
+                                lineTo(size.width * 0.78f, size.height * 0.38f)
+                            }
+                        drawPath(
+                            path = chevron,
+                            color = chevronColor,
+                            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                        )
+                    }
                 }
                 AnimatedVisibility(
-                    visible = selected,
+                    visible = expanded,
                     enter = expandVertically(tween(220)) + fadeIn(tween(160)),
                     exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
                 ) {
