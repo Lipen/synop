@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Main-to-details flow cleaned up: the five-day section links to `All days` and the forecast page opens on 15 days, the 1/2/3-day window switch is gone (fixed 24-hour window), hero chips use whole degrees, the hourly header labels precipitation, the day page opens with a `Day forecast` header, and duplicate min–max captions are dropped.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
 
+- Hourly chart shows a value label at the selected point again: whole-degree temperature and precipitation amount when there is any; the selected-hour header uses whole degrees instead of tenths.
+
 ### Fixed
 
 - Refresh progress lives inside the refresh icon and is held for at least 900 ms, so fast refreshes no longer cut the spinner and the header does not shift.

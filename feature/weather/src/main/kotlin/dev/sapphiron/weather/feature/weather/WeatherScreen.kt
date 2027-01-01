@@ -1175,7 +1175,7 @@ private fun HourlyTrendCard(
                 ) {
                     Text(
                         text =
-                            WeatherFormat.temperatureExact(
+                            WeatherFormat.temperatureShort(
                                 context,
                                 selected.temperatureC,
                                 settings.temperatureUnit,
@@ -1273,7 +1273,7 @@ private fun HourlyTrendCard(
                     onViewportStartChange = { windowStart = it },
                     dayBoundaries = dayBoundaries,
                     selectedTemperatureLabel =
-                        WeatherFormat.temperatureExact(
+                        WeatherFormat.temperatureShort(
                             context,
                             selected.temperatureC,
                             settings.temperatureUnit,
@@ -1285,6 +1285,10 @@ private fun HourlyTrendCard(
                             selected.precipMm,
                             settings.precipUnit,
                         ),
+                    selectedPrecipAmountLabel =
+                        selected.precipMm.takeIf { it > 0.0 }?.let {
+                            WeatherFormat.precipitation(context, it, settings.precipUnit)
+                        },
                     maxPrecip = precipAxisMax,
                     minTemp = minTemp,
                     maxTemp = maxTemp,
@@ -1582,6 +1586,7 @@ private fun HourlyChartCanvas(
     selectedTemperatureLabel: String,
     selectedTimeLabel: String,
     selectedPrecipitationLabel: String,
+    selectedPrecipAmountLabel: String?,
     maxPrecip: Float,
     minTemp: Float,
     maxTemp: Float,
@@ -1599,6 +1604,32 @@ private fun HourlyChartCanvas(
             selectedTemperatureLabel,
             selectedPrecipitationLabel,
         )
+    val markerBackground = MaterialTheme.colorScheme.inverseSurface
+    val markerTextColor = MaterialTheme.colorScheme.inverseOnSurface
+    val markerValueStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            color = markerTextColor,
+            fontWeight = FontWeight.Bold,
+        )
+    val textMeasurer = rememberTextMeasurer()
+    val temperatureLayout =
+        remember(selectedTemperatureLabel, markerValueStyle, textMeasurer) {
+            textMeasurer.measure(
+                text = AnnotatedString(selectedTemperatureLabel),
+                style = markerValueStyle,
+                maxLines = 1,
+            )
+        }
+    val precipitationLayout =
+        remember(selectedPrecipAmountLabel, markerValueStyle, textMeasurer) {
+            selectedPrecipAmountLabel?.let { label ->
+                textMeasurer.measure(
+                    text = AnnotatedString(label),
+                    style = markerValueStyle,
+                    maxLines = 1,
+                )
+            }
+        }
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnViewportStartChange by rememberUpdatedState(onViewportStartChange)
     val currentWindowStart by rememberUpdatedState(windowStart)
@@ -1825,6 +1856,59 @@ private fun HourlyChartCanvas(
                 strokeWidth = 1.dp.toPx(),
                 cap = StrokeCap.Round,
             )
+            val horizontalPadding = 5.dp.toPx()
+            val verticalPadding = 2.dp.toPx()
+            val lineGap = 1.dp.toPx()
+            val contentWidth =
+                maxOf(
+                    temperatureLayout.size.width.toFloat(),
+                    precipitationLayout?.size?.width?.toFloat() ?: 0f,
+                )
+            val contentHeight =
+                temperatureLayout.size.height.toFloat() +
+                    (precipitationLayout?.let { lineGap + it.size.height.toFloat() } ?: 0f)
+            val bubbleWidth = contentWidth + 2f * horizontalPadding
+            val bubbleHeight = contentHeight + 2f * verticalPadding
+            val bubbleMargin = 2.dp.toPx()
+            val bubbleLeft =
+                (selectedX - bubbleWidth / 2f).coerceIn(
+                    bubbleMargin,
+                    (width - bubbleWidth - bubbleMargin).coerceAtLeast(bubbleMargin),
+                )
+            val aboveTop = selectedY - 8.dp.toPx() - bubbleHeight
+            val belowTop = selectedY + 8.dp.toPx()
+            val desiredTop =
+                when {
+                    aboveTop >= bubbleMargin -> aboveTop
+                    belowTop + bubbleHeight <= height - bubbleMargin -> belowTop
+                    else -> bubbleMargin
+                }
+            val bubbleTop =
+                desiredTop.coerceIn(
+                    bubbleMargin,
+                    (height - bubbleHeight - bubbleMargin).coerceAtLeast(bubbleMargin),
+                )
+            drawRoundRect(
+                color = markerBackground,
+                topLeft = Offset(bubbleLeft, bubbleTop),
+                size = Size(bubbleWidth, bubbleHeight),
+                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+            )
+            val textLeft = bubbleLeft + horizontalPadding
+            val temperatureLeft = textLeft + (contentWidth - temperatureLayout.size.width) / 2f
+            drawText(
+                textLayoutResult = temperatureLayout,
+                topLeft = Offset(temperatureLeft, bubbleTop + verticalPadding),
+            )
+            precipitationLayout?.let { layout ->
+                val precipTop =
+                    bubbleTop + verticalPadding + temperatureLayout.size.height + lineGap
+                val precipLeft = textLeft + (contentWidth - layout.size.width) / 2f
+                drawText(
+                    textLayoutResult = layout,
+                    topLeft = Offset(precipLeft, precipTop),
+                )
+            }
         }
     }
 }
