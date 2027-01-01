@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Настройки</string>
+    <string name="settings_subtitle">Единицы, оформление и язык</string>
     <string name="section_units">Единицы измерения</string>
     <string name="unit_temperature">Температура</string>
     <string name="temperature_celsius">°C</string>
@@ -22,13 +23,16 @@
     <string name="theme_dark">Тёмная</string>
     <string name="section_language">Язык</string>
     <string name="language_system">Системный</string>
+    <string name="language_system_detected">Язык системы: %1$s</string>
+    <string name="language_system_unsupported">%1$s [не поддерживается], используется английский</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
     <string name="section_refresh">Фоновое обновление</string>
-    <string name="refresh_15">Каждые 15 минут</string>
-    <string name="refresh_30">Каждые 30 минут</string>
-    <string name="refresh_60">Каждый час</string>
-    <string name="refresh_180">Каждые 3 часа</string>
+    <string name="refresh_15">15 мин</string>
+    <string name="refresh_30">30 мин</string>
+    <string name="refresh_60">1 ч</string>
+    <string name="refresh_180">3 ч</string>
+    <string name="refresh_hint">Android может задерживать фоновое обновление для экономии батареи.</string>
     <string name="section_notifications">Уведомление</string>
     <string name="notifications_enable">Постоянное уведомление</string>
     <string name="notifications_hint">Компактная сводка в шторке. По умолчанию выключено.</string>

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feels_like">Feels like %1$s</string>
+    <string name="feels_like">Feels like\u00A0%1$s</string>
     <string name="hourly_forecast">Hourly forecast</string>
+    <string name="chart_title">48-hour trend</string>
+    <string name="chart_hint">Drag across the chart to inspect an hour</string>
+    <string name="now">Now</string>
     <string name="daily_forecast">5-day forecast</string>
     <string name="details">Details</string>
     <string name="refresh">Refresh</string>
@@ -12,13 +15,20 @@
     <string name="stale_data">Stale data</string>
     <string name="not_updated_yet">Not updated yet</string>
     <string name="detail_wind">Wind</string>
-    <string name="detail_wind_value">%1$s %2$s, gusts %3$s</string>
+    <string name="detail_wind_supporting">%1$s, gusts\u00A0%2$s</string>
     <string name="detail_pressure">Pressure</string>
+    <string name="detail_pressure_supporting">Reduced to sea level</string>
+    <string name="detail_feels">Feels like</string>
+    <string name="detail_feels_supporting">With wind and humidity</string>
     <string name="detail_humidity">Humidity</string>
-    <string name="detail_humidity_value">%1$d%% · dew point %2$s</string>
+    <string name="detail_humidity_supporting">Dew point\u00A0%1$s</string>
     <string name="detail_cloud">Cloud cover</string>
+    <string name="detail_cloud_clear">Clear sky</string>
+    <string name="detail_cloud_partly">Partly cloudy</string>
+    <string name="detail_cloud_mostly">Mostly cloudy</string>
+    <string name="detail_cloud_overcast">Overcast</string>
     <string name="detail_precipitation">Precipitation</string>
-    <string name="detail_precipitation_value">%1$s · probability %2$d%%</string>
+    <string name="detail_precipitation_supporting">Chance\u00A0%1$d%%</string>
     <string name="current_location">Current location</string>
     <string name="precipitation_short">%1$d%%</string>
 </resources>

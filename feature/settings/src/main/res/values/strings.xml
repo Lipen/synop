@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Units, appearance and language</string>
     <string name="section_units">Units</string>
     <string name="unit_temperature">Temperature</string>
     <string name="temperature_celsius">°C</string>
@@ -22,13 +23,16 @@
     <string name="theme_dark">Dark</string>
     <string name="section_language">Language</string>
     <string name="language_system">System</string>
+    <string name="language_system_detected">System language: %1$s</string>
+    <string name="language_system_unsupported">%1$s [not supported], fallback to English</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
     <string name="section_refresh">Background refresh</string>
-    <string name="refresh_15">Every 15 minutes</string>
-    <string name="refresh_30">Every 30 minutes</string>
-    <string name="refresh_60">Every hour</string>
-    <string name="refresh_180">Every 3 hours</string>
+    <string name="refresh_15">15 min</string>
+    <string name="refresh_30">30 min</string>
+    <string name="refresh_60">1 hr</string>
+    <string name="refresh_180">3 hr</string>
+    <string name="refresh_hint">Android may delay background updates to save battery.</string>
     <string name="section_notifications">Notification</string>
     <string name="notifications_enable">Persistent notification</string>
     <string name="notifications_hint">Compact weather summary in the status bar. Off by default.</string>

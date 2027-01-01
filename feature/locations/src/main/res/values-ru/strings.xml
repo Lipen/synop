@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Места</string>
+    <string name="locations_subtitle">Сохранённые места и поиск</string>
+    <string name="saved_places_title">Сохранённые места</string>
     <string name="search_hint">Город или координаты</string>
     <string name="coordinates_hint">Широта долгота, например 60 30 или 59.94N 30.31E</string>
     <string name="coordinates_parsed">Распознано: широта %1$.4f°, долгота %2$.4f°</string>

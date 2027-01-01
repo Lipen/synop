@@ -4,9 +4,13 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +19,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,8 +37,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,15 +104,23 @@ fun LocationsScreen(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.locations_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.locations_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.locations_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-        OutlinedButton(
+        FilledTonalButton(
             onClick = {
                 val granted =
                     ContextCompat.checkSelfPermission(
@@ -116,9 +133,17 @@ fun LocationsScreen(
                     permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
         ) {
-            Text(stringResource(R.string.use_my_location))
+            Text(
+                text = stringResource(R.string.use_my_location),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
         permissionMessage?.let { message ->
             Text(
@@ -128,31 +153,44 @@ fun LocationsScreen(
             )
         }
 
-        state.locations.forEach { location ->
-            LocationRow(
-                location = location,
-                onSetPrimary = { onSetPrimary(location) },
-                onRemove = { onRemove(location) },
+        if (state.locations.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.saved_places_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
             )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.locations.forEach { location ->
+                    LocationRow(
+                        location = location,
+                        onSetPrimary = { onSetPrimary(location) },
+                        onRemove = { onRemove(location) },
+                    )
+                }
+            }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            shape = RoundedCornerShape(20.dp),
             label = { Text(stringResource(R.string.search_hint)) },
             supportingText = { Text(stringResource(R.string.coordinates_hint)) },
         )
         CoordinateFeedback(state.coordinateInput)
         if (state.isSearching) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Text(
                     text = stringResource(R.string.searching),
-                    modifier = Modifier.padding(start = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -172,13 +210,20 @@ fun LocationsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        state.results.forEach { result ->
-            SearchResultRow(result = result, onClick = { onAddSearchResult(result) })
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.results.forEach { result ->
+                SearchResultRow(result = result, onClick = { onAddSearchResult(result) })
+            }
         }
         Text(
             text = stringResource(R.string.geocoding_attribution),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 12.dp),
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -191,26 +236,51 @@ private fun CoordinateFeedback(input: CoordinateParseResult) {
         }
 
         is CoordinateParseResult.Parsed -> {
-            Text(
+            FeedbackBanner(
                 text = stringResource(R.string.coordinates_parsed, input.latitude, input.longitude),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+                container = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f),
+                content = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
 
         is CoordinateParseResult.Invalid -> {
-            val color =
-                if (input.error == CoordinateError.INCOMPLETE) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.error
-                }
-            Text(
+            val incomplete = input.error == CoordinateError.INCOMPLETE
+            FeedbackBanner(
                 text = stringResource(input.error.messageRes()),
-                style = MaterialTheme.typography.bodySmall,
-                color = color,
+                container =
+                    if (incomplete) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
+                    },
+                content =
+                    if (incomplete) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    },
             )
         }
+    }
+}
+
+@Composable
+private fun FeedbackBanner(
+    text: String,
+    container: androidx.compose.ui.graphics.Color,
+    content: androidx.compose.ui.graphics.Color,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = container,
+        contentColor = content,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
@@ -230,20 +300,52 @@ private fun LocationRow(
     onSetPrimary: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(20.dp)
+    val isPrimary = location.isPrimary
+    val containerColor =
+        if (isPrimary) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)
+        }
+    val contentColor =
+        if (isPrimary) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    val subtitleColor =
+        if (isPrimary) {
+            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = !location.isPrimary, onClick = onSetPrimary)
-                .padding(vertical = 4.dp),
+                .clip(shape)
+                .background(containerColor)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                    shape = shape,
+                ).clickable(enabled = !isPrimary, onClick = onSetPrimary)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
-            selected = location.isPrimary,
+            selected = isPrimary,
             onClick = onSetPrimary,
-            enabled = !location.isPrimary,
+            enabled = !isPrimary,
         )
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             Text(
                 text =
                     if (location.id == "current") {
@@ -252,6 +354,8 @@ private fun LocationRow(
                         location.name
                     },
                 style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
             )
             val subtitle =
                 listOfNotNull(location.admin1, location.country)
@@ -261,18 +365,19 @@ private fun LocationRow(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = subtitleColor,
                 )
             }
-            if (location.isPrimary) {
+            if (isPrimary) {
                 Text(
                     text = stringResource(R.string.primary_location),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    color = subtitleColor,
                 )
             }
         }
-        if (!location.isPrimary) {
+        if (!isPrimary) {
             TextButton(onClick = onRemove) {
                 Text(stringResource(R.string.delete_location))
             }
@@ -285,24 +390,48 @@ private fun SearchResultRow(
     result: LocationSearchResult,
     onClick: () -> Unit,
 ) {
-    Column(
+    val shape = RoundedCornerShape(18.dp)
+    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(vertical = 8.dp),
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f))
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                    shape = shape,
+                ).clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(text = result.name, style = MaterialTheme.typography.bodyLarge)
-        val subtitle =
-            listOfNotNull(result.admin1, result.country)
-                .distinct()
-                .joinToString(", ")
-        if (subtitle.isNotEmpty()) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = result.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
             )
+            val subtitle =
+                listOfNotNull(result.admin1, result.country)
+                    .distinct()
+                    .joinToString(", ")
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
+        Text(
+            text = "+",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }

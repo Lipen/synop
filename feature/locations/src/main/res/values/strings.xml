@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Locations</string>
+    <string name="locations_subtitle">Saved places and search</string>
+    <string name="saved_places_title">Saved places</string>
     <string name="search_hint">City or coordinates</string>
     <string name="coordinates_hint">Latitude longitude, e.g. 60 30 or 59.94N 30.31E</string>
     <string name="coordinates_parsed">Parsed: latitude %1$.4f°, longitude %2$.4f°</string>

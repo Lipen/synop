@@ -25,19 +25,19 @@
     <string name="unit_mm">мм</string>
     <string name="unit_inch">дюйм</string>
 
-    <string name="updated_at">Обновлено в %1$s</string>
+    <string name="updated_at">Обновлено в\u00A0%1$s</string>
     <string name="today">Сегодня</string>
     <string name="tomorrow">Завтра</string>
     <string name="data_attribution">Данные: Open-Meteo (CC BY 4.0)</string>
 
     <string-array name="wind_directions">
-        <item>С</item>
-        <item>СВ</item>
-        <item>В</item>
-        <item>ЮВ</item>
-        <item>Ю</item>
-        <item>ЮЗ</item>
-        <item>З</item>
-        <item>СЗ</item>
+        <item>северный</item>
+        <item>северо-восточный</item>
+        <item>восточный</item>
+        <item>юго-восточный</item>
+        <item>южный</item>
+        <item>юго-западный</item>
+        <item>западный</item>
+        <item>северо-западный</item>
     </string-array>
 </resources>

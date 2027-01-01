@@ -2,6 +2,7 @@ package dev.sapphiron.weather
 
 import android.app.Application
 import dev.sapphiron.weather.core.data.di.dataModule
+import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.domain.settings.SettingsRepository
 import dev.sapphiron.weather.feature.locations.locationsModule
 import dev.sapphiron.weather.feature.settings.settingsModule
@@ -23,6 +24,7 @@ class WeatherApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppLocale.init(this)
         startKoin {
             androidContext(this@WeatherApplication)
             modules(

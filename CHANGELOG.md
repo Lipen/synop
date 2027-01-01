@@ -19,3 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Localized widgets, notifications, number and date formatting, and app-language geocoding requests.
 - Home screen widgets in 2x2 and 4x2 sizes with manual refresh.
 - Compact persistent notification with an open action.
+- Redesigned weather screen with atmospheric hero, selectable hourly cards, interactive 48-hour temperature and precipitation chart, labeled axes, and equal-height detail cards with full wind directions.
+- Redesigned settings and locations screens with grouped cards, segmented selectors, language system-language sublabels, and clearer controls.
+- Non-breaking spaces in units and labels, plus clearer precipitation and cloud details.

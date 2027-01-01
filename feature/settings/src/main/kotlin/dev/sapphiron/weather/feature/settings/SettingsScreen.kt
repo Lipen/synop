@@ -5,19 +5,25 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,12 +33,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.AppLanguage
+import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
@@ -85,189 +97,360 @@ fun SettingsScreen(
             }
         }
 
+    val systemName = AppLocale.systemLanguageName()
+    val systemSubtitle =
+        if (AppLocale.systemLanguageSupported()) {
+            stringResource(R.string.language_system_detected, systemName)
+        } else {
+            stringResource(R.string.language_system_unsupported, systemName)
+        }
+
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
-
-        Section(stringResource(R.string.section_units))
-        OptionLabel(stringResource(R.string.unit_temperature))
-        OptionRow(stringResource(R.string.temperature_celsius), settings.temperatureUnit == TemperatureUnit.CELSIUS) {
-            onTemperatureUnit(TemperatureUnit.CELSIUS)
-        }
-        OptionRow(
-            stringResource(R.string.temperature_fahrenheit),
-            settings.temperatureUnit == TemperatureUnit.FAHRENHEIT,
-        ) {
-            onTemperatureUnit(TemperatureUnit.FAHRENHEIT)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.settings_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
-        OptionLabel(stringResource(R.string.unit_wind))
-        OptionRow(stringResource(R.string.wind_ms), settings.windUnit == WindUnit.MS) { onWindUnit(WindUnit.MS) }
-        OptionRow(stringResource(R.string.wind_kmh), settings.windUnit == WindUnit.KMH) { onWindUnit(WindUnit.KMH) }
-        OptionRow(stringResource(R.string.wind_mph), settings.windUnit == WindUnit.MPH) { onWindUnit(WindUnit.MPH) }
-
-        OptionLabel(stringResource(R.string.unit_pressure))
-        OptionRow(stringResource(R.string.pressure_mmhg), settings.pressureUnit == PressureUnit.MMHG) {
-            onPressureUnit(PressureUnit.MMHG)
-        }
-        OptionRow(stringResource(R.string.pressure_hpa), settings.pressureUnit == PressureUnit.HPA) {
-            onPressureUnit(PressureUnit.HPA)
-        }
-
-        OptionLabel(stringResource(R.string.unit_precipitation))
-        OptionRow(
-            stringResource(R.string.precip_mm),
-            settings.precipUnit == PrecipUnit.MM,
-        ) { onPrecipUnit(PrecipUnit.MM) }
-        OptionRow(stringResource(R.string.precip_inch), settings.precipUnit == PrecipUnit.INCH) {
-            onPrecipUnit(PrecipUnit.INCH)
-        }
-
-        Section(stringResource(R.string.section_appearance))
-        OptionLabel(stringResource(R.string.theme_title))
-        OptionRow(stringResource(R.string.theme_system), settings.themeMode == ThemeMode.SYSTEM) {
-            onThemeMode(ThemeMode.SYSTEM)
-        }
-        OptionRow(
-            stringResource(R.string.theme_light),
-            settings.themeMode == ThemeMode.LIGHT,
-        ) { onThemeMode(ThemeMode.LIGHT) }
-        OptionRow(
-            stringResource(R.string.theme_dark),
-            settings.themeMode == ThemeMode.DARK,
-        ) { onThemeMode(ThemeMode.DARK) }
-
-        Section(stringResource(R.string.section_language))
-        OptionRow(stringResource(R.string.language_system), language == AppLanguage.SYSTEM) {
-            onLanguage(AppLanguage.SYSTEM)
-        }
-        OptionRow(stringResource(R.string.language_english), language == AppLanguage.ENGLISH) {
-            onLanguage(AppLanguage.ENGLISH)
-        }
-        OptionRow(stringResource(R.string.language_russian), language == AppLanguage.RUSSIAN) {
-            onLanguage(AppLanguage.RUSSIAN)
+        SettingsCard {
+            SettingsSectionTitle(stringResource(R.string.section_units))
+            SegmentedField(
+                label = stringResource(R.string.unit_temperature),
+                options =
+                    listOf(
+                        TemperatureUnit.CELSIUS to stringResource(R.string.temperature_celsius),
+                        TemperatureUnit.FAHRENHEIT to stringResource(R.string.temperature_fahrenheit),
+                    ),
+                selected = settings.temperatureUnit,
+                onSelect = onTemperatureUnit,
+            )
+            SegmentedField(
+                label = stringResource(R.string.unit_wind),
+                options =
+                    listOf(
+                        WindUnit.MS to stringResource(R.string.wind_ms),
+                        WindUnit.KMH to stringResource(R.string.wind_kmh),
+                        WindUnit.MPH to stringResource(R.string.wind_mph),
+                    ),
+                selected = settings.windUnit,
+                onSelect = onWindUnit,
+            )
+            SegmentedField(
+                label = stringResource(R.string.unit_pressure),
+                options =
+                    listOf(
+                        PressureUnit.MMHG to stringResource(R.string.pressure_mmhg),
+                        PressureUnit.HPA to stringResource(R.string.pressure_hpa),
+                    ),
+                selected = settings.pressureUnit,
+                onSelect = onPressureUnit,
+            )
+            SegmentedField(
+                label = stringResource(R.string.unit_precipitation),
+                options =
+                    listOf(
+                        PrecipUnit.MM to stringResource(R.string.precip_mm),
+                        PrecipUnit.INCH to stringResource(R.string.precip_inch),
+                    ),
+                selected = settings.precipUnit,
+                onSelect = onPrecipUnit,
+            )
         }
 
-        Section(stringResource(R.string.section_refresh))
-        listOf(15, 30, 60, 180).forEach { minutes ->
-            val label =
-                stringResource(
-                    when (minutes) {
-                        15 -> R.string.refresh_15
-                        30 -> R.string.refresh_30
-                        60 -> R.string.refresh_60
-                        else -> R.string.refresh_180
-                    },
+        SettingsCard {
+            SettingsSectionTitle(stringResource(R.string.section_appearance))
+            SegmentedField(
+                label = stringResource(R.string.theme_title),
+                options =
+                    listOf(
+                        ThemeMode.SYSTEM to stringResource(R.string.theme_system),
+                        ThemeMode.LIGHT to stringResource(R.string.theme_light),
+                        ThemeMode.DARK to stringResource(R.string.theme_dark),
+                    ),
+                selected = settings.themeMode,
+                onSelect = onThemeMode,
+            )
+        }
+
+        SettingsCard {
+            SettingsSectionTitle(stringResource(R.string.section_language))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LanguageOption(
+                    title = stringResource(R.string.language_system),
+                    subtitle = systemSubtitle,
+                    selected = language == AppLanguage.SYSTEM,
+                    onClick = { onLanguage(AppLanguage.SYSTEM) },
                 )
-            OptionRow(label, settings.refreshIntervalMinutes == minutes) { onRefreshInterval(minutes) }
-        }
-
-        Section(stringResource(R.string.section_notifications))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.notifications_enable), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.notifications_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                LanguageOption(
+                    title = stringResource(R.string.language_english),
+                    subtitle = null,
+                    selected = language == AppLanguage.ENGLISH,
+                    onClick = { onLanguage(AppLanguage.ENGLISH) },
+                )
+                LanguageOption(
+                    title = stringResource(R.string.language_russian),
+                    subtitle = null,
+                    selected = language == AppLanguage.RUSSIAN,
+                    onClick = { onLanguage(AppLanguage.RUSSIAN) },
                 )
             }
-            Switch(
-                checked = settings.notificationsEnabled,
-                onCheckedChange = { enabled ->
-                    if (!enabled) {
-                        permissionDenied = false
-                        onNotificationsEnabled(false)
-                    } else {
-                        val permissionGranted =
-                            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.POST_NOTIFICATIONS,
-                                ) == PackageManager.PERMISSION_GRANTED
-                        if (permissionGranted) {
-                            permissionDenied = false
-                            onNotificationsEnabled(true)
-                        } else {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    }
-                },
-            )
         }
-        if (permissionDenied) {
+
+        SettingsCard {
+            SettingsSectionTitle(stringResource(R.string.section_refresh))
+            SegmentedField(
+                options =
+                    listOf(
+                        15 to stringResource(R.string.refresh_15),
+                        30 to stringResource(R.string.refresh_30),
+                        60 to stringResource(R.string.refresh_60),
+                        180 to stringResource(R.string.refresh_180),
+                    ),
+                selected = settings.refreshIntervalMinutes,
+                onSelect = onRefreshInterval,
+            )
             Text(
-                text = stringResource(R.string.notification_permission_denied),
+                text = stringResource(R.string.refresh_hint),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        Section(stringResource(R.string.section_sources))
-        Text(stringResource(R.string.sources_text), style = MaterialTheme.typography.bodyMedium)
+        SettingsCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.notifications_enable),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.notifications_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = settings.notificationsEnabled,
+                    onCheckedChange = { enabled ->
+                        if (!enabled) {
+                            permissionDenied = false
+                            onNotificationsEnabled(false)
+                        } else {
+                            val permissionGranted =
+                                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS,
+                                    ) == PackageManager.PERMISSION_GRANTED
+                            if (permissionGranted) {
+                                permissionDenied = false
+                                onNotificationsEnabled(true)
+                            } else {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        }
+                    },
+                )
+            }
+            if (permissionDenied) {
+                Text(
+                    text = stringResource(R.string.notification_permission_denied),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
 
-        Section(stringResource(R.string.section_about))
-        Text(stringResource(R.string.about_text), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.version_format, appVersion(context)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        SettingsCard {
+            SettingsSectionTitle(stringResource(R.string.section_sources))
+            Text(
+                text = stringResource(R.string.sources_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        SettingsCard {
+            SettingsSectionTitle(stringResource(R.string.section_about))
+            Text(
+                text = stringResource(R.string.about_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.version_format, appVersion(context)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.End,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content,
         )
     }
 }
 
 @Composable
-private fun Section(title: String) {
-    Spacer(Modifier.height(8.dp))
+private fun SettingsSectionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.primary,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
 @Composable
-private fun OptionLabel(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+private fun <T> SegmentedField(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: String? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        label?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            options.forEach { (value, text) ->
+                val isSelected = value == selected
+                val containerColor by animateColorAsState(
+                    targetValue =
+                        if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                        },
+                    label = "segmentColor",
+                )
+                val contentColor =
+                    if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(containerColor)
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(value) },
+                            ).padding(horizontal = 6.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = contentColor,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun OptionRow(
-    label: String,
+private fun LanguageOption(
+    title: String,
+    subtitle: String?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val containerColor by animateColorAsState(
+        targetValue =
+            if (selected) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+            } else {
+                Color.Transparent
+            },
+        label = "languageColor",
+    )
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .selectable(selected = selected, onClick = onClick)
-                .padding(vertical = 2.dp),
+                .clip(RoundedCornerShape(18.dp))
+                .background(containerColor)
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                ).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            )
+            subtitle?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
+            }
+        }
         RadioButton(selected = selected, onClick = null)
-        Text(
-            text = label,
-            modifier = Modifier.padding(start = 8.dp),
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
 }
 

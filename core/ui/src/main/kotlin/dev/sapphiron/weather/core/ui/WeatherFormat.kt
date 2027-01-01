@@ -59,7 +59,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
             )
-        return String.format(locale(context), "%.1f %s", value, symbol)
+        return String.format(locale(context), "%.1f\u00A0%s", value, symbol)
     }
 
     fun temperatureRange(
@@ -74,7 +74,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
             )
-        return String.format(locale(context), "%.0f…%.0f %s", min, max, symbol)
+        return String.format(locale(context), "%.0f…%.0f\u00A0%s", min, max, symbol)
     }
 
     fun wind(
@@ -96,7 +96,7 @@ object WeatherFormat {
                     WindUnit.MPH -> R.string.unit_mph
                 },
             )
-        return String.format(locale(context), "%.1f %s", value, symbol)
+        return String.format(locale(context), "%.1f\u00A0%s", value, symbol)
     }
 
     fun pressure(
@@ -109,7 +109,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == PressureUnit.MMHG) R.string.unit_mmhg else R.string.unit_hpa,
             )
-        return String.format(locale(context), "%.0f %s", value, symbol)
+        return String.format(locale(context), "%.0f\u00A0%s", value, symbol)
     }
 
     fun precipitation(
@@ -122,7 +122,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == PrecipUnit.INCH) R.string.unit_inch else R.string.unit_mm,
             )
-        return String.format(locale(context), "%.1f %s", value, symbol)
+        return String.format(locale(context), "%.1f\u00A0%s", value, symbol)
     }
 
     fun windDirection(

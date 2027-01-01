@@ -21,10 +21,10 @@ class WeatherFormatTest {
         val russian = app.withLocale(Locale.forLanguageTag("ru"))
         val english = app.withLocale(Locale.forLanguageTag("en"))
 
-        assertEquals("4,1 °C", WeatherFormat.temperature(russian, 4.1, TemperatureUnit.CELSIUS))
-        assertEquals("4.1 °C", WeatherFormat.temperature(english, 4.1, TemperatureUnit.CELSIUS))
-        assertEquals("6,0 м/с", WeatherFormat.wind(russian, 6.0, WindUnit.MS))
-        assertEquals("6.0 m/s", WeatherFormat.wind(english, 6.0, WindUnit.MS))
+        assertEquals("4,1\u00A0°C", WeatherFormat.temperature(russian, 4.1, TemperatureUnit.CELSIUS))
+        assertEquals("4.1\u00A0°C", WeatherFormat.temperature(english, 4.1, TemperatureUnit.CELSIUS))
+        assertEquals("6,0\u00A0м/с", WeatherFormat.wind(russian, 6.0, WindUnit.MS))
+        assertEquals("6.0\u00A0m/s", WeatherFormat.wind(english, 6.0, WindUnit.MS))
     }
 
     private fun Context.withLocale(locale: Locale): Context {
