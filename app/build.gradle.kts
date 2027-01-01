@@ -6,6 +6,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 dependencies {
@@ -19,6 +24,7 @@ dependencies {
     implementation(project(":feature:surfaces"))
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(platform(libs.androidx.compose.bom))

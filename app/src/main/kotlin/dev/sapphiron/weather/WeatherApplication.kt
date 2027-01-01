@@ -26,6 +26,7 @@ class WeatherApplication : Application() {
         startKoin {
             androidContext(this@WeatherApplication)
             modules(
+                appModule,
                 dataModule,
                 weatherModule,
                 locationsModule,

@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,7 +49,14 @@ fun WeatherApp() {
             ThemeMode.DARK -> true
         }
     WeatherTheme(darkTheme = darkTheme) {
-        val backStack = remember { mutableStateListOf<AppTab>(AppTab.Weather) }
+        val backStack =
+            rememberSaveable(
+                saver =
+                    listSaver(
+                        save = { stack -> stack.map { it.name } },
+                        restore = { names -> names.map { AppTab.valueOf(it) }.toMutableStateList() },
+                    ),
+            ) { mutableStateListOf(AppTab.Weather) }
         val current = backStack.lastOrNull() ?: AppTab.Weather
         Scaffold(
             bottomBar = {

@@ -2,6 +2,8 @@ package dev.sapphiron.weather.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.sapphiron.weather.core.ui.AppLanguage
+import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
@@ -10,8 +12,10 @@ import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
 import dev.sapphiron.weather.domain.settings.WindUnit
 import dev.sapphiron.weather.domain.surfaces.SurfaceUpdater
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -21,12 +25,24 @@ class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val surfaceUpdater: SurfaceUpdater,
 ) : ViewModel() {
+    private val _language = MutableStateFlow(AppLocale.currentOption())
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
     val settings: StateFlow<Settings> =
         settingsRepository.settings.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = Settings(),
         )
+
+    fun setLanguage(language: AppLanguage) {
+        if (_language.value == language) {
+            return
+        }
+        _language.value = language
+        AppLocale.apply(language)
+        viewModelScope.launch { surfaceUpdater.updateAll() }
+    }
 
     fun setTemperatureUnit(unit: TemperatureUnit) {
         update { it.copy(temperatureUnit = unit) }

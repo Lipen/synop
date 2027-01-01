@@ -28,6 +28,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.WeatherCondition
@@ -59,9 +60,10 @@ class WeatherWidget : GlanceAppWidget() {
         val snapshot = koin.get<WeatherRepository>().observePrimaryWeather().first()
         val settings = koin.get<SettingsRepository>().settings.first()
         val location = koin.get<LocationsRepository>().observePrimaryLocation().first()
+        val localizedContext = AppLocale.localizedContext(context)
         provideContent {
             WidgetContent(
-                context = context,
+                context = localizedContext,
                 snapshot = snapshot,
                 settings = settings,
                 location = location,
@@ -99,9 +101,9 @@ private fun WidgetContent(
     }
     val current = snapshot.current
     val zone = runCatching { ZoneId.of(location?.timezone ?: "Europe/Moscow") }.getOrDefault(ZoneId.of("Europe/Moscow"))
-    val temperature = WeatherFormat.temperatureShort(current.temperatureC, settings.temperatureUnit)
+    val temperature = WeatherFormat.temperatureShort(context, current.temperatureC, settings.temperatureUnit)
     val condition = WeatherFormat.condition(context, current.condition)
-    val feels = WeatherFormat.temperatureShort(current.feelsLikeC, settings.temperatureUnit)
+    val feels = WeatherFormat.temperatureShort(context, current.feelsLikeC, settings.temperatureUnit)
     val updated = WeatherFormat.time(snapshot.fetchedAt, zone)
     if (compact) {
         Column(
@@ -178,7 +180,7 @@ private fun WidgetContent(
                         text = "${WeatherFormat.time(
                             hour.time,
                             zone,
-                        )}  ${WeatherFormat.temperatureShort(hour.temperatureC, settings.temperatureUnit)}",
+                        )}  ${WeatherFormat.temperatureShort(context, hour.temperatureC, settings.temperatureUnit)}",
                         style = TextStyle(color = ColorProvider(Color(0xFF1B2B3A)), fontSize = 12.sp),
                     )
                 }

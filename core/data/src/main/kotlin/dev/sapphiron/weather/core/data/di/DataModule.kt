@@ -50,7 +50,7 @@ val dataModule =
 
         single { RefreshOrchestrator(get(), get(), get(), get(), get()) }
         single<WeatherRepository> { WeatherRepositoryImpl(get(), get(), get(), get()) }
-        single<LocationsRepository> { LocationsRepositoryImpl(get(), get(), get(), get(), get(), get()) }
+        single<LocationsRepository> { LocationsRepositoryImpl(get(), get(), get(), get(), get(), get(), get()) }
         single<SettingsRepository> { SettingsRepositoryImpl(androidContext().settingsDataStore) }
     }
 

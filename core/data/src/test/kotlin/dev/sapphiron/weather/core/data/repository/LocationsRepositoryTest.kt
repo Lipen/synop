@@ -5,6 +5,7 @@ import dev.sapphiron.weather.core.data.FakeGeocodingProvider
 import dev.sapphiron.weather.core.data.FakeReverseGeocodingProvider
 import dev.sapphiron.weather.core.data.db.buildDatabase
 import dev.sapphiron.weather.domain.model.LocationSearchResult
+import dev.sapphiron.weather.domain.provider.LanguageProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -66,6 +67,7 @@ class LocationsRepositoryTest {
                         geocodingCacheDao = db.geocodingCacheDao(),
                         geocodingProvider = fakeProvider,
                         reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
                         json = json,
                         clock = clock,
                         ioDispatcher = Dispatchers.Unconfined,
@@ -117,6 +119,7 @@ class LocationsRepositoryTest {
                         geocodingCacheDao = db.geocodingCacheDao(),
                         geocodingProvider = geocodingProvider,
                         reverseGeocodingProvider = reverseProvider,
+                        languageProvider = LanguageProvider { "ru" },
                         json = json,
                         clock = clock,
                         ioDispatcher = Dispatchers.Unconfined,
@@ -131,6 +134,36 @@ class LocationsRepositoryTest {
 
                 repository.search("60 30").getOrThrow()
                 assertEquals(1, reverseProvider.calls.size)
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun searchUsesCurrentLanguageAndSeparatesCacheByLanguage() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                var currentLanguage = "ru"
+                val geocodingProvider = FakeGeocodingProvider(Result.success(emptyList()))
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = db.locationDao(),
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = geocodingProvider,
+                        reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { currentLanguage },
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+
+                repository.search("Paris").getOrThrow()
+                currentLanguage = "en"
+                repository.search("Paris").getOrThrow()
+
+                assertEquals(listOf("ru", "en"), geocodingProvider.languages)
+                assertEquals(2, geocodingProvider.calls)
             } finally {
                 db.close()
             }
@@ -165,6 +198,7 @@ class LocationsRepositoryTest {
                         geocodingCacheDao = db.geocodingCacheDao(),
                         geocodingProvider = geocodingProvider,
                         reverseGeocodingProvider = reverseProvider,
+                        languageProvider = LanguageProvider { "ru" },
                         json = json,
                         clock = clock,
                         ioDispatcher = Dispatchers.Unconfined,
@@ -192,6 +226,7 @@ class LocationsRepositoryTest {
                         geocodingCacheDao = db.geocodingCacheDao(),
                         geocodingProvider = fakeProvider,
                         reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
                         json = json,
                         clock = clock,
                         ioDispatcher = Dispatchers.Unconfined,

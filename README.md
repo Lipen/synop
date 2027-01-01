@@ -21,7 +21,7 @@ One snapshot drives the app, the home screen widget and the status bar notificat
 
 ## Current state
 
-The app is functional: Open-Meteo data layer with an offline Room cache, weather home screen with current conditions, 48-hour hourly strip and chart, 5-day forecast and details, locations search by city or coordinates (latitude/longitude, N/S/E/W, DMS) with live parsing feedback and current location, settings, 2x2 and 4x2 home screen widgets, compact persistent notification and 30-minute background refresh.
+The app is functional: Open-Meteo data layer with an offline Room cache, weather home screen with current conditions, 48-hour hourly strip and chart, 5-day forecast and details, locations search by city or coordinates (latitude/longitude, N/S/E/W, DMS) with live parsing feedback and current location, English and Russian interface with in-app language switch, settings, 2x2 and 4x2 home screen widgets, compact persistent notification and 30-minute background refresh.
 Build, lint, tests and formatting checks pass.
 
 ## Stack

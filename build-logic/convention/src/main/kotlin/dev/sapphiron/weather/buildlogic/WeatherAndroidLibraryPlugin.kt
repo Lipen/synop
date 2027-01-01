@@ -29,6 +29,7 @@ class WeatherAndroidLibraryPlugin : Plugin<Project> {
                     warningsAsErrors = true
                     abortOnError = true
                     checkTestSources = false
+                    disable += "AppBundleLocaleChanges"
                 }
             }
             configureSpotless()

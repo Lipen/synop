@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sapphiron.weather.core.ui.AppLanguage
 import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
@@ -43,13 +44,16 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun SettingsRoute(viewModel: SettingsViewModel = koinViewModel()) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
     SettingsScreen(
         settings = settings,
+        language = language,
         onTemperatureUnit = viewModel::setTemperatureUnit,
         onWindUnit = viewModel::setWindUnit,
         onPressureUnit = viewModel::setPressureUnit,
         onPrecipUnit = viewModel::setPrecipUnit,
         onThemeMode = viewModel::setThemeMode,
+        onLanguage = viewModel::setLanguage,
         onRefreshInterval = viewModel::setRefreshInterval,
         onNotificationsEnabled = viewModel::setNotificationsEnabled,
     )
@@ -58,11 +62,13 @@ fun SettingsRoute(viewModel: SettingsViewModel = koinViewModel()) {
 @Composable
 fun SettingsScreen(
     settings: Settings,
+    language: AppLanguage,
     onTemperatureUnit: (TemperatureUnit) -> Unit,
     onWindUnit: (WindUnit) -> Unit,
     onPressureUnit: (PressureUnit) -> Unit,
     onPrecipUnit: (PrecipUnit) -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
+    onLanguage: (AppLanguage) -> Unit,
     onRefreshInterval: (Int) -> Unit,
     onNotificationsEnabled: (Boolean) -> Unit,
 ) {
@@ -105,17 +111,26 @@ fun SettingsScreen(
         }
 
         OptionLabel(stringResource(R.string.unit_wind))
-        OptionRow("м/с / m/s", settings.windUnit == WindUnit.MS) { onWindUnit(WindUnit.MS) }
-        OptionRow("км/ч / km/h", settings.windUnit == WindUnit.KMH) { onWindUnit(WindUnit.KMH) }
-        OptionRow("mph", settings.windUnit == WindUnit.MPH) { onWindUnit(WindUnit.MPH) }
+        OptionRow(stringResource(R.string.wind_ms), settings.windUnit == WindUnit.MS) { onWindUnit(WindUnit.MS) }
+        OptionRow(stringResource(R.string.wind_kmh), settings.windUnit == WindUnit.KMH) { onWindUnit(WindUnit.KMH) }
+        OptionRow(stringResource(R.string.wind_mph), settings.windUnit == WindUnit.MPH) { onWindUnit(WindUnit.MPH) }
 
         OptionLabel(stringResource(R.string.unit_pressure))
-        OptionRow("мм рт. ст. / mmHg", settings.pressureUnit == PressureUnit.MMHG) { onPressureUnit(PressureUnit.MMHG) }
-        OptionRow("hPa", settings.pressureUnit == PressureUnit.HPA) { onPressureUnit(PressureUnit.HPA) }
+        OptionRow(stringResource(R.string.pressure_mmhg), settings.pressureUnit == PressureUnit.MMHG) {
+            onPressureUnit(PressureUnit.MMHG)
+        }
+        OptionRow(stringResource(R.string.pressure_hpa), settings.pressureUnit == PressureUnit.HPA) {
+            onPressureUnit(PressureUnit.HPA)
+        }
 
         OptionLabel(stringResource(R.string.unit_precipitation))
-        OptionRow("мм / mm", settings.precipUnit == PrecipUnit.MM) { onPrecipUnit(PrecipUnit.MM) }
-        OptionRow("in", settings.precipUnit == PrecipUnit.INCH) { onPrecipUnit(PrecipUnit.INCH) }
+        OptionRow(
+            stringResource(R.string.precip_mm),
+            settings.precipUnit == PrecipUnit.MM,
+        ) { onPrecipUnit(PrecipUnit.MM) }
+        OptionRow(stringResource(R.string.precip_inch), settings.precipUnit == PrecipUnit.INCH) {
+            onPrecipUnit(PrecipUnit.INCH)
+        }
 
         Section(stringResource(R.string.section_appearance))
         OptionLabel(stringResource(R.string.theme_title))
@@ -130,6 +145,17 @@ fun SettingsScreen(
             stringResource(R.string.theme_dark),
             settings.themeMode == ThemeMode.DARK,
         ) { onThemeMode(ThemeMode.DARK) }
+
+        Section(stringResource(R.string.section_language))
+        OptionRow(stringResource(R.string.language_system), language == AppLanguage.SYSTEM) {
+            onLanguage(AppLanguage.SYSTEM)
+        }
+        OptionRow(stringResource(R.string.language_english), language == AppLanguage.ENGLISH) {
+            onLanguage(AppLanguage.ENGLISH)
+        }
+        OptionRow(stringResource(R.string.language_russian), language == AppLanguage.RUSSIAN) {
+            onLanguage(AppLanguage.RUSSIAN)
+        }
 
         Section(stringResource(R.string.section_refresh))
         listOf(15, 30, 60, 180).forEach { minutes ->

@@ -2,6 +2,7 @@ package dev.sapphiron.weather
 
 import dev.sapphiron.weather.core.data.di.dataModule
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
+import dev.sapphiron.weather.domain.provider.LanguageProvider
 import dev.sapphiron.weather.domain.provider.WeatherProvider
 import dev.sapphiron.weather.domain.repository.LocationsRepository
 import dev.sapphiron.weather.domain.repository.WeatherRepository
@@ -35,6 +36,7 @@ class AppGraphTest {
                 startKoin {
                     androidContext(context)
                     modules(
+                        appModule,
                         dataModule,
                         weatherModule,
                         locationsModule,
@@ -49,6 +51,7 @@ class AppGraphTest {
                 assertNotNull(koin.get<SettingsRepository>())
                 assertNotNull(koin.get<WeatherProvider>())
                 assertNotNull(koin.get<GeocodingProvider>())
+                assertNotNull(koin.get<LanguageProvider>())
                 assertNotNull(koin.get<SurfaceUpdater>())
 
                 val primary = koin.get<LocationsRepository>().observePrimaryLocation().first()

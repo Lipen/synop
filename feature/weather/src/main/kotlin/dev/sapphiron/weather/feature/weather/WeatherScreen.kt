@@ -217,7 +217,7 @@ private fun WeatherContent(
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(
-                    text = WeatherFormat.temperatureShort(current.temperatureC, settings.temperatureUnit),
+                    text = WeatherFormat.temperatureShort(context, current.temperatureC, settings.temperatureUnit),
                     style = MaterialTheme.typography.displayLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -330,7 +330,7 @@ private fun HourlyStrip(
                     modifier = Modifier.size(32.dp),
                 )
                 Text(
-                    text = WeatherFormat.temperatureShort(hour.temperatureC, settings.temperatureUnit),
+                    text = WeatherFormat.temperatureShort(context, hour.temperatureC, settings.temperatureUnit),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                 )

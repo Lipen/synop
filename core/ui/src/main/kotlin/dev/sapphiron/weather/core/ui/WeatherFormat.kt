@@ -13,7 +13,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object WeatherFormat {
-    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+
+    private fun locale(context: Context): Locale = context.resources.configuration.locales[0]
 
     fun condition(
         context: Context,
@@ -39,11 +41,12 @@ object WeatherFormat {
         )
 
     fun temperatureShort(
+        context: Context,
         celsius: Double,
         unit: TemperatureUnit,
     ): String {
         val value = convertTemperature(celsius, unit)
-        return String.format(Locale.getDefault(), "%.0f°", value)
+        return String.format(locale(context), "%.0f°", value)
     }
 
     fun temperature(
@@ -56,7 +59,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
             )
-        return String.format(Locale.getDefault(), "%.1f %s", value, symbol)
+        return String.format(locale(context), "%.1f %s", value, symbol)
     }
 
     fun temperatureRange(
@@ -71,7 +74,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
             )
-        return String.format(Locale.getDefault(), "%.0f…%.0f %s", min, max, symbol)
+        return String.format(locale(context), "%.0f…%.0f %s", min, max, symbol)
     }
 
     fun wind(
@@ -93,7 +96,7 @@ object WeatherFormat {
                     WindUnit.MPH -> R.string.unit_mph
                 },
             )
-        return String.format(Locale.getDefault(), "%.1f %s", value, symbol)
+        return String.format(locale(context), "%.1f %s", value, symbol)
     }
 
     fun pressure(
@@ -106,7 +109,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == PressureUnit.MMHG) R.string.unit_mmhg else R.string.unit_hpa,
             )
-        return String.format(Locale.getDefault(), "%.0f %s", value, symbol)
+        return String.format(locale(context), "%.0f %s", value, symbol)
     }
 
     fun precipitation(
@@ -119,7 +122,7 @@ object WeatherFormat {
             context.getString(
                 if (unit == PrecipUnit.INCH) R.string.unit_inch else R.string.unit_mm,
             )
-        return String.format(Locale.getDefault(), "%.1f %s", value, symbol)
+        return String.format(locale(context), "%.1f %s", value, symbol)
     }
 
     fun windDirection(
@@ -146,7 +149,7 @@ object WeatherFormat {
         when (date) {
             today -> context.getString(R.string.today)
             today.plusDays(1) -> context.getString(R.string.tomorrow)
-            else -> DateTimeFormatter.ofPattern("EEE", Locale.getDefault()).format(date.atStartOfDay(zone))
+            else -> DateTimeFormatter.ofPattern("EEE", locale(context)).format(date.atStartOfDay(zone))
         }
 
     fun updatedAt(

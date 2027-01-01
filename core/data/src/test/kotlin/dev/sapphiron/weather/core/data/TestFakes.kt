@@ -49,6 +49,7 @@ internal class FakeGeocodingProvider(
     var calls: Int = 0
         private set
     val queries = mutableListOf<String>()
+    val languages = mutableListOf<String>()
 
     override suspend fun search(
         query: String,
@@ -56,6 +57,7 @@ internal class FakeGeocodingProvider(
     ): Result<List<LocationSearchResult>> {
         calls += 1
         queries += query
+        languages += language
         return result
     }
 }

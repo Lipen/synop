@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.repository.LocationsRepository
 import dev.sapphiron.weather.domain.repository.WeatherRepository
@@ -27,6 +28,7 @@ object NotificationUpdater {
 
     @SuppressLint("MissingPermission")
     suspend fun update(context: Context) {
+        val localizedContext = AppLocale.localizedContext(context)
         val manager = NotificationManagerCompat.from(context)
         val koin = GlobalContext.get()
         val settings = koin.get<SettingsRepository>().settings.first()
@@ -45,14 +47,17 @@ object NotificationUpdater {
                 .getOrDefault(ZoneId.of("Europe/Moscow"))
         val current = snapshot.current
         val title =
-            "${WeatherFormat.temperatureShort(current.temperatureC, settings.temperatureUnit)} · " +
-                WeatherFormat.condition(context, current.condition)
+            "${WeatherFormat.temperatureShort(
+                localizedContext,
+                current.temperatureC,
+                settings.temperatureUnit,
+            )} · ${WeatherFormat.condition(localizedContext, current.condition)}"
         val body =
-            context.getString(
+            localizedContext.getString(
                 R.string.notification_feels,
-                WeatherFormat.temperatureShort(current.feelsLikeC, settings.temperatureUnit),
-            ) + " · " + WeatherFormat.updatedAt(context, snapshot.fetchedAt, zone)
-        ensureChannel(context)
+                WeatherFormat.temperatureShort(localizedContext, current.feelsLikeC, settings.temperatureUnit),
+            ) + " · " + WeatherFormat.updatedAt(localizedContext, snapshot.fetchedAt, zone)
+        ensureChannel(localizedContext)
         val launchIntent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -66,12 +71,12 @@ object NotificationUpdater {
             )
         val notification =
             NotificationCompat
-                .Builder(context, CHANNEL_ID)
+                .Builder(localizedContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_weather)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setContentIntent(pendingIntent)
-                .addAction(0, context.getString(R.string.notification_open), pendingIntent)
+                .addAction(0, localizedContext.getString(R.string.notification_open), pendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
@@ -87,7 +92,7 @@ object NotificationUpdater {
     }
 
     fun createChannel(context: Context) {
-        ensureChannel(context)
+        ensureChannel(AppLocale.localizedContext(context))
     }
 
     private fun ensureChannel(context: Context) {

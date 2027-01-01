@@ -8,6 +8,7 @@ import dev.sapphiron.weather.domain.model.CoordinateParser
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import dev.sapphiron.weather.domain.provider.GeocodingProvider
+import dev.sapphiron.weather.domain.provider.LanguageProvider
 import dev.sapphiron.weather.domain.provider.ReverseGeocodingProvider
 import dev.sapphiron.weather.domain.repository.LocationsRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,6 +26,7 @@ class LocationsRepositoryImpl(
     private val geocodingCacheDao: GeocodingCacheDao,
     private val geocodingProvider: GeocodingProvider,
     private val reverseGeocodingProvider: ReverseGeocodingProvider,
+    private val languageProvider: LanguageProvider,
     private val json: Json,
     private val clock: Clock,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -40,9 +42,10 @@ class LocationsRepositoryImpl(
                 return@withContext Result.success(emptyList())
             }
             val now = clock.instant()
+            val language = languageProvider.currentLanguage()
             val coordinate = CoordinateParser.parse(query)
             val cacheKey = if (coordinate is CoordinateParseResult.Parsed) "coord:v2:$normalized" else normalized
-            val cached = geocodingCacheDao.get(cacheKey, LANGUAGE)
+            val cached = geocodingCacheDao.get(cacheKey, language)
             if (cached != null && isCacheValid(cached.fetchedAt, now)) {
                 val decoded = decodeResults(cached.payload)
                 if (decoded != null) {
@@ -50,12 +53,12 @@ class LocationsRepositoryImpl(
                 }
             }
             if (coordinate is CoordinateParseResult.Parsed) {
-                return@withContext searchCoordinates(cacheKey, coordinate, now)
+                return@withContext searchCoordinates(cacheKey, coordinate, language, now)
             }
-            geocodingProvider.search(normalized, LANGUAGE).fold(
+            geocodingProvider.search(normalized, language).fold(
                 onSuccess = { results ->
                     val sorted = results.sortedByDescending { it.countryCode == "RU" }
-                    cacheResults(normalized, sorted, now)
+                    cacheResults(normalized, language, sorted, now)
                     Result.success(sorted)
                 },
                 onFailure = { Result.failure(it) },
@@ -65,15 +68,16 @@ class LocationsRepositoryImpl(
     private suspend fun searchCoordinates(
         query: String,
         coordinate: CoordinateParseResult.Parsed,
+        language: String,
         now: Instant,
     ): Result<List<LocationSearchResult>> =
         reverseGeocodingProvider
-            .reverse(coordinate.latitude, coordinate.longitude, LANGUAGE)
+            .reverse(coordinate.latitude, coordinate.longitude, language)
             .fold(
                 onSuccess = { place ->
                     val results = listOfNotNull(place)
                     if (results.isNotEmpty()) {
-                        cacheResults(query, results, now)
+                        cacheResults(query, language, results, now)
                     }
                     Result.success(results)
                 },
@@ -82,13 +86,14 @@ class LocationsRepositoryImpl(
 
     private suspend fun cacheResults(
         query: String,
+        language: String,
         results: List<LocationSearchResult>,
         now: Instant,
     ) {
         geocodingCacheDao.upsert(
             GeocodingCacheEntity(
                 query = query,
-                language = LANGUAGE,
+                language = language,
                 fetchedAt = now.toEpochMilli(),
                 payload =
                     json.encodeToString(
@@ -124,7 +129,6 @@ class LocationsRepositoryImpl(
         }
 
     private companion object {
-        const val LANGUAGE = "ru"
         const val MIN_QUERY_LENGTH = 2
         val CACHE_TTL: Duration = Duration.ofDays(30)
     }
