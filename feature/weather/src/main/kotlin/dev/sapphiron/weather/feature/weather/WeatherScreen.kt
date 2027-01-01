@@ -82,7 +82,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -1845,8 +1844,6 @@ private fun DailyForecastCard(
     BackHandler(enabled = expandedDate != null) {
         expandedDate = null
     }
-    val weekMin = days.minOfOrNull { it.tempMinC } ?: 0.0
-    val weekMax = days.maxOfOrNull { it.tempMaxC } ?: 0.0
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -1968,13 +1965,6 @@ private fun DailyForecastCard(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TemperatureRangeBar(
-                                minC = day.tempMinC,
-                                maxC = day.tempMaxC,
-                                weekMinC = weekMin,
-                                weekMaxC = weekMax,
-                                modifier = Modifier.width(78.dp).height(6.dp),
-                            )
                         }
                         val chevronColor = MaterialTheme.colorScheme.onSurfaceVariant
                         Canvas(modifier = Modifier.size(18.dp).rotate(chevronRotation)) {
@@ -2025,15 +2015,7 @@ private fun DailyForecastCard(
                                             settings.temperatureUnit,
                                         ),
                                     ),
-                            ) {
-                                TemperatureRangeBar(
-                                    minC = day.tempMinC,
-                                    maxC = day.tempMaxC,
-                                    weekMinC = weekMin,
-                                    weekMaxC = weekMax,
-                                    modifier = Modifier.fillMaxWidth().height(8.dp),
-                                )
-                            }
+                            )
                             DailyDetailRow(
                                 icon = DetailIconKind.PRECIPITATION,
                                 title = stringResource(R.string.daily_precip_title),
@@ -2086,7 +2068,6 @@ private fun DailyDetailRow(
     title: String,
     value: String,
     supporting: String? = null,
-    extra: (@Composable () -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.Top,
@@ -2114,52 +2095,7 @@ private fun DailyDetailRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            extra?.invoke()
         }
-    }
-}
-
-@Composable
-private fun TemperatureRangeBar(
-    minC: Double,
-    maxC: Double,
-    weekMinC: Double,
-    weekMaxC: Double,
-    modifier: Modifier = Modifier,
-) {
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    val startColor = MaterialTheme.colorScheme.primary
-    val endColor = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier = modifier) {
-        val radius = size.height / 2f
-        drawRoundRect(
-            color = trackColor,
-            cornerRadius = CornerRadius(radius, radius),
-        )
-        val weekSpan = weekMaxC - weekMinC
-        if (weekSpan < 0.1) {
-            drawRoundRect(
-                color = startColor,
-                cornerRadius = CornerRadius(radius, radius),
-            )
-            return@Canvas
-        }
-        val startFraction = ((minC - weekMinC) / weekSpan).toFloat().coerceIn(0f, 1f)
-        val endFraction = ((maxC - weekMinC) / weekSpan).toFloat().coerceIn(0f, 1f)
-        val left = size.width * minOf(startFraction, endFraction)
-        val right = size.width * maxOf(startFraction, endFraction)
-        val segmentWidth = max(4.dp.toPx(), right - left).coerceAtMost(size.width - left)
-        drawRoundRect(
-            brush =
-                Brush.horizontalGradient(
-                    colors = listOf(startColor, endColor),
-                    startX = left,
-                    endX = left + segmentWidth,
-                ),
-            topLeft = Offset(left, 0f),
-            size = Size(segmentWidth, size.height),
-            cornerRadius = CornerRadius(radius, radius),
-        )
     }
 }
 
