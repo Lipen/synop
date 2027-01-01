@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -42,34 +43,36 @@ object NotificationUpdater {
             return
         }
         val current = snapshot.current
-        val title =
-            "${WeatherFormat.temperatureShort(
-                localizedContext,
-                current.temperatureC,
-                settings.temperatureUnit,
-            )} · ${WeatherFormat.condition(localizedContext, current.condition)}"
+        val condition = WeatherFormat.condition(localizedContext, current.condition)
+        val temperature =
+            WeatherFormat.temperatureShort(localizedContext, current.temperatureC, settings.temperatureUnit)
+        val title = "$temperature · $condition"
         val hour = current.time.truncatedTo(ChronoUnit.HOURS)
         val currentHour =
             snapshot.hourly.firstOrNull { it.time == hour }
                 ?: snapshot.hourly.firstOrNull { !it.time.isBefore(hour) }
-        val summary =
-            buildList {
-                add(
-                    localizedContext.getString(
-                        R.string.notification_feels,
-                        WeatherFormat.temperature(localizedContext, current.feelsLikeC, settings.temperatureUnit),
-                    ),
-                )
+        val feelsLike =
+            localizedContext.getString(
+                R.string.notification_feels,
+                WeatherFormat.temperature(localizedContext, current.feelsLikeC, settings.temperatureUnit),
+            )
+        val wind =
+            localizedContext.getString(
+                R.string.notification_wind,
+                WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit),
+            )
+        val precipitationValue =
+            buildString {
+                append(WeatherFormat.precipitation(localizedContext, current.precipitationMm, settings.precipUnit))
                 currentHour?.precipProbabilityPercent?.takeIf { it > 0 }?.let { probability ->
-                    add(localizedContext.getString(R.string.notification_precip, probability))
+                    append(" · ")
+                    append(probability)
+                    append('%')
                 }
-                add(
-                    localizedContext.getString(
-                        R.string.notification_wind,
-                        WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit),
-                    ),
-                )
-            }.joinToString(" · ")
+            }
+        val precipitation =
+            localizedContext.getString(R.string.notification_precip, precipitationValue)
+        val summary = listOf(feelsLike, wind, precipitation).joinToString(" · ")
         ensureChannel(localizedContext)
         val launchIntent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -82,15 +85,26 @@ object NotificationUpdater {
                 launchIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
+        val icon = notificationIcon(current.condition, current.isDay)
+        val views =
+            RemoteViews(localizedContext.packageName, R.layout.notification_weather).apply {
+                setImageViewResource(R.id.notification_icon, icon)
+                setTextViewText(R.id.notification_temperature, temperature)
+                setTextViewText(R.id.notification_feels, feelsLike)
+                setTextViewText(R.id.notification_wind, wind)
+                setTextViewText(R.id.notification_precip, precipitation)
+                setOnClickPendingIntent(R.id.notification_root, pendingIntent)
+            }
         val notification =
             NotificationCompat
                 .Builder(localizedContext, CHANNEL_ID)
-                .setSmallIcon(notificationIcon(current.condition, current.isDay))
+                .setSmallIcon(icon)
                 .setContentTitle(title)
                 .setContentText(summary)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(summary))
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(views)
+                .setCustomBigContentView(views)
                 .setContentIntent(pendingIntent)
-                .addAction(0, localizedContext.getString(R.string.notification_open), pendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)

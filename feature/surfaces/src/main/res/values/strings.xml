@@ -4,8 +4,7 @@
     <string name="notification_channel_description">Current weather summary</string>
     <string name="notification_feels">Feels like %1$s</string>
     <string name="notification_wind">Wind %1$s</string>
-    <string name="notification_precip">Precipitation %1$d%%</string>
-    <string name="notification_open">Open</string>
+    <string name="notification_precip">Precipitation %1$s</string>
     <string name="widget_open">Open app</string>
     <string name="widget_refresh">Refresh</string>
     <string name="widget_no_data">Open the app to load weather</string>
