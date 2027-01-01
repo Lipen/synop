@@ -50,7 +50,10 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 
 ## Toolchain constraints
 
-- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29. Do not lower `minSdk` without checking Glance and WorkManager usage.
+- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29.
+  `minSdk` 29 (Android 10) is a deliberate modern baseline, not a hard library floor: the libraries support API 23–24 and `java.time`/notification channels need 26.
+  Raising it further only drops devices and saves a few compatibility branches.
+  Lowering it to 26 requires API 26–28 device/emulator testing and updates to this file and both READMEs.
 - Kotlin 2.5.0 is the current stable version pinned in `gradle/libs.versions.toml`.
 - AGP 9.5.3 uses built-in Kotlin: never apply `org.jetbrains.kotlin.android`.
   Apply `org.jetbrains.kotlin.plugin.compose` in Compose modules and `org.jetbrains.kotlin.plugin.serialization` in data modules.

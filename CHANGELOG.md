@@ -31,3 +31,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cross-screen navigation improvements: location title opens Locations, Back from a secondary tab returns to Weather, Back collapses an expanded day, and per-tab state is preserved.
 - Clear-search action, duplicate-place reuse when adding search results, and a Retry action on the weather error banner.
 - Active-location card and location-mode icons that clearly distinguish device location from a fixed saved place, with a refresh label matching the current mode.
+- Layout-stable refresh progress and selected-hour readout, animated error/stale banners, and documented rationale for the Android 10 `minSdk` 29 baseline.

@@ -30,12 +30,14 @@ Build, lint, tests and formatting checks pass.
 |---|---|
 | Language | Kotlin 2.5.0, Java 17 bytecode |
 | Build | Gradle 9.9.4, AGP 9.5.3, version catalog, build-logic convention plugins |
-| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 |
+| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 (Android 10 baseline) |
 | UI | Jetpack Compose (BOM 2026.12.00), Material 3, Navigation 3 |
 | DI | Koin 4.2.2 |
 | Data | Room (KSP 2.3.16), DataStore, Ktor Client, kotlinx.serialization |
 | Background | WorkManager, Glance |
 | Quality | Spotless + ktlint, Android Lint, JUnit 4 |
+
+`minSdk` 29 is a deliberate modern baseline. The app code and libraries would also support API 26 (needed by `java.time` and notification channels), but Android 8–9 is not a support target; lowering it requires testing on API 26–28.
 
 ## Project layout
 

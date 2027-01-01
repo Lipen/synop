@@ -30,12 +30,14 @@
 |---|---|
 | Язык | Kotlin 2.5.0, байткод Java 17 |
 | Сборка | Gradle 9.9.4, AGP 9.5.3, version catalog, convention-плагины в build-logic |
-| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 |
+| SDK | compileSdk 37.2, targetSdk 37, minSdk 29 (база Android 10) |
 | UI | Jetpack Compose (BOM 2026.12.00), Material 3, Navigation 3 |
 | DI | Koin 4.2.2 |
 | Данные | Room (KSP 2.3.16), DataStore, Ktor Client, kotlinx.serialization |
 | Фон | WorkManager, Glance |
 | Качество | Spotless + ktlint, Android Lint, JUnit 4 |
+
+`minSdk` 29 — осознанная современная база. Код и библиотеки допускают и API 26 (его требуют `java.time` и каналы уведомлений), но Android 8–9 не входит в цели поддержки; для снижения нужна проверка на API 26–28.
 
 ## Структура проекта
 

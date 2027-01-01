@@ -464,21 +464,14 @@ private fun WeatherContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                AnimatedVisibility(
-                    visible = state.isRefreshing,
-                    enter = fadeIn(tween(180)),
-                    exit = fadeOut(tween(180)),
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                            .height(3.dp),
                 ) {
-                    LinearProgressIndicator(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp)
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(2.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                    )
+                    RefreshProgress(visible = state.isRefreshing)
                 }
             }
             FilledTonalButton(
@@ -494,7 +487,11 @@ private fun WeatherContent(
             }
         }
 
-        if (state.error != null) {
+        AnimatedVisibility(
+            visible = state.error != null,
+            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+        ) {
             Banner(
                 text = stringResource(R.string.error_body),
                 container = MaterialTheme.colorScheme.errorContainer,
@@ -503,7 +500,11 @@ private fun WeatherContent(
                 onAction = onRefresh,
             )
         }
-        if (state.freshness == Freshness.STALE || state.freshness == Freshness.OLD) {
+        AnimatedVisibility(
+            visible = state.freshness == Freshness.STALE || state.freshness == Freshness.OLD,
+            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+        ) {
             Banner(
                 text = stringResource(R.string.stale_data),
                 container = MaterialTheme.colorScheme.secondaryContainer,
@@ -697,6 +698,25 @@ private fun InfoChip(text: String) {
             text = text,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@Composable
+private fun RefreshProgress(visible: Boolean) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(180)),
+        exit = fadeOut(tween(180)),
+    ) {
+        LinearProgressIndicator(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
         )
     }
 }
@@ -1058,7 +1078,7 @@ private fun HourlyTrendCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(
@@ -1076,30 +1096,39 @@ private fun HourlyTrendCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = selectedTime,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = WeatherFormat.temperatureShort(context, selected.temperatureC, settings.temperatureUnit),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    selected.precipProbabilityPercent?.takeIf { it > 0 }?.let { probability ->
-                        Text(
-                            text = stringResource(R.string.precipitation_short, probability),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
                 WeatherIcon(
                     condition = selected.condition,
                     isDay = selected.isDay,
                     modifier = Modifier.size(36.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = selectedTime,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = WeatherFormat.temperatureShort(context, selected.temperatureC, settings.temperatureUnit),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                val probability = selected.precipProbabilityPercent?.takeIf { it > 0 }
+                Text(
+                    text =
+                        probability?.let {
+                            stringResource(R.string.precipitation_short, it)
+                        } ?: "\u00A0",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
                 )
             }
 
