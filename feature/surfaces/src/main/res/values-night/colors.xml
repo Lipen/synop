@@ -2,5 +2,5 @@
 <resources>
     <color name="notification_primary_text">#F2F4F8</color>
     <color name="notification_secondary_text">#BFC5D4</color>
-    <color name="notification_icon_background">#4A5F9E</color>
+    <color name="notification_icon_tint">#F2F4F8</color>
 </resources>

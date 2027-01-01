@@ -585,16 +585,19 @@ private fun SavedPlaceRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val detail =
-                if (subtitle.isNotEmpty()) {
-                    subtitle
-                } else {
-                    WeatherFormat.coordinates(context, location.latitude, location.longitude)
-                }
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = WeatherFormat.coordinates(context, location.latitude, location.longitude),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

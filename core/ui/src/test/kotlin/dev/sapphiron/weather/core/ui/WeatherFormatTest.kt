@@ -27,6 +27,17 @@ class WeatherFormatTest {
         assertEquals("6.0\u00A0m/s", WeatherFormat.wind(english, 6.0, WindUnit.MS))
     }
 
+    @Test
+    fun signedShortTemperatureShowsPlusForNonNegativeValues() {
+        val app = RuntimeEnvironment.getApplication()
+        val russian = app.withLocale(Locale.forLanguageTag("ru"))
+
+        assertEquals("+3°", WeatherFormat.temperatureShort(russian, 3.2, TemperatureUnit.CELSIUS, signed = true))
+        assertEquals("0°", WeatherFormat.temperatureShort(russian, -0.2, TemperatureUnit.CELSIUS, signed = true))
+        assertEquals("-4°", WeatherFormat.temperatureShort(russian, -4.4, TemperatureUnit.CELSIUS, signed = true))
+        assertEquals("3°", WeatherFormat.temperatureShort(russian, 3.2, TemperatureUnit.CELSIUS))
+    }
+
     private fun Context.withLocale(locale: Locale): Context {
         val configuration = Configuration(resources.configuration)
         configuration.setLocale(locale)

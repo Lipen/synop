@@ -45,7 +45,12 @@ object NotificationUpdater {
         val current = snapshot.current
         val condition = WeatherFormat.condition(localizedContext, current.condition)
         val temperature =
-            WeatherFormat.temperatureShort(localizedContext, current.temperatureC, settings.temperatureUnit)
+            WeatherFormat.temperatureShort(
+                localizedContext,
+                current.temperatureC,
+                settings.temperatureUnit,
+                signed = true,
+            )
         val title = "$temperature · $condition"
         val hour = current.time.truncatedTo(ChronoUnit.HOURS)
         val currentHour =
