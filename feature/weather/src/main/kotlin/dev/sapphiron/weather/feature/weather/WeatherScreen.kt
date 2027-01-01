@@ -413,18 +413,16 @@ private fun WeatherContent(
         hours.indexOfFirst { !it.time.isBefore(nowHour) }.let { index ->
             if (index == -1) hours.lastIndex.coerceAtLeast(0) else index
         }
-    var selectedHourIndex by rememberSaveable { mutableIntStateOf(nowIndex) }
-    var manualHourSelection by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(nowIndex, hours.size) {
-        if (!manualHourSelection) {
-            selectedHourIndex = nowIndex
-        }
-        selectedHourIndex = selectedHourIndex.coerceIn(0, (hours.size - 1).coerceAtLeast(0))
-    }
+    var selectedHourMillis by rememberSaveable { mutableStateOf<Long?>(null) }
+    val selectedHourIndex = nearestHourIndex(hours, selectedHourMillis) ?: nowIndex
     val safeSelectedHour = selectedHourIndex.coerceIn(0, (hours.size - 1).coerceAtLeast(0))
     val selectHour: (Int) -> Unit = { index ->
-        selectedHourIndex = index
-        manualHourSelection = index != nowIndex
+        selectedHourMillis =
+            if (index == nowIndex) {
+                null
+            } else {
+                hours.getOrNull(index)?.time?.toEpochMilli()
+            }
     }
 
     Column(

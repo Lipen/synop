@@ -46,3 +46,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hourly chart now has a precipitation scale on the right, units in the legend, and selected-point labels with both exact temperature and precipitation amount.
 - Day charts are interactive with a compact value label near the selected point, a selected-time chip on the bottom axis, and a current-time line for today (temperature and pressure curves, precipitation bars); the hourly list is now compact with only the selected hour expanding, synced with all charts; percentage ranges use `86%…91%`.
 - Axis rows now hide labels that would collide with the selected-time chip instead of drawing text over text.
+- Day plan card on «Дни»: longest dry window with its peak precipitation chance and the warmest hour with feels-like temperature.
+- Selected hour on the main and days charts is anchored to its timestamp, so background refreshes no longer shift the selected hour to a neighbour.
+- Unit tests for nearest-hour resolution, precipitation nice-axis scaling, day aggregation, and day plan calculation.

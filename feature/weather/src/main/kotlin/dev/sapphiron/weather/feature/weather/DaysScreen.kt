@@ -39,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -199,8 +198,16 @@ private fun DaysContent(
                 } ?: 0
             }
         }
-    var selectedHourIndex by rememberSaveable(selectedDay.date.toString()) { mutableIntStateOf(defaultHourIndex) }
+    var selectedHourMillis by rememberSaveable(selectedDay.date.toString()) { mutableStateOf<Long?>(null) }
+    val selectedHourIndex = nearestHourIndex(detail.hours, selectedHourMillis) ?: defaultHourIndex
     val safeSelectedHour = selectedHourIndex.coerceIn(0, (detail.hours.size - 1).coerceAtLeast(0))
+    val selectHour: (Int) -> Unit = { index ->
+        selectedHourMillis =
+            detail.hours
+                .getOrNull(index)
+                ?.time
+                ?.toEpochMilli()
+    }
     val nowFraction =
         remember(selectedDay.date, today, snapshot.current.time, zone) {
             if (selectedDay.date == today) {
@@ -241,6 +248,9 @@ private fun DaysContent(
         )
         DayHeader(detail = detail, today = today, zone = zone, context = context)
         DayMetricsGrid(detail = detail, settings = settings)
+        if (detail.hours.isNotEmpty()) {
+            DayPlanCard(detail = detail, settings = settings, zone = zone)
+        }
         if (detail.hours.size >= 2) {
             DayTemperatureChart(
                 detail = detail,
@@ -248,7 +258,7 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
-                onSelect = { selectedHourIndex = it },
+                onSelect = selectHour,
             )
             DayPrecipitationChart(
                 detail = detail,
@@ -256,7 +266,7 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
-                onSelect = { selectedHourIndex = it },
+                onSelect = selectHour,
             )
             DayPressureChart(
                 detail = detail,
@@ -264,7 +274,7 @@ private fun DaysContent(
                 zone = zone,
                 selectedIndex = safeSelectedHour,
                 nowFraction = nowFraction,
-                onSelect = { selectedHourIndex = it },
+                onSelect = selectHour,
             )
         }
         Text(
@@ -291,7 +301,7 @@ private fun DaysContent(
                 settings = settings,
                 zone = zone,
                 selectedIndex = safeSelectedHour,
-                onSelect = { selectedHourIndex = it },
+                onSelect = selectHour,
             )
         }
         Spacer(Modifier.height(12.dp))
@@ -487,6 +497,120 @@ private fun DayMetricsGrid(
                     Spacer(Modifier.weight(1f))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DayPlanCard(
+    detail: DayDetail,
+    settings: Settings,
+    zone: ZoneId,
+) {
+    val context = LocalContext.current
+    val plan = remember(detail.hours, zone) { buildDayPlan(detail.hours, zone) } ?: return
+    val dryWindow = plan.dryWindow
+    val dryValue =
+        when {
+            dryWindow == null -> {
+                stringResource(R.string.days_plan_dry_none)
+            }
+
+            dryWindow.startHour == 0 && dryWindow.endHour >= 24 -> {
+                stringResource(R.string.days_plan_dry_all_day)
+            }
+
+            else -> {
+                stringResource(
+                    R.string.days_plan_dry_range,
+                    WeatherFormat.hourShort(context, dryWindow.startHour),
+                    WeatherFormat.hourShort(context, dryWindow.endHour),
+                )
+            }
+        }
+    val drySupport =
+        if (dryWindow == null) {
+            stringResource(R.string.days_plan_dry_support_none)
+        } else {
+            dryWindow.maxProbabilityPercent
+                ?.let {
+                    stringResource(R.string.days_plan_dry_support, it)
+                }.orEmpty()
+        }
+    val warmestValue =
+        stringResource(
+            R.string.days_plan_warmest_value,
+            WeatherFormat.hourShort(context, plan.warmestHour),
+            WeatherFormat.temperatureShort(context, plan.warmestTemperatureC, settings.temperatureUnit),
+        )
+    val warmestSupport =
+        stringResource(
+            R.string.feels_like,
+            WeatherFormat.temperatureShort(context, plan.warmestFeelsLikeC, settings.temperatureUnit),
+        )
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.days_plan_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DayPlanMetric(
+                    title = stringResource(R.string.days_plan_dry),
+                    value = dryValue,
+                    supporting = drySupport,
+                    modifier = Modifier.weight(1f),
+                )
+                DayPlanMetric(
+                    title = stringResource(R.string.days_plan_warmest),
+                    value = warmestValue,
+                    supporting = warmestSupport,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayPlanMetric(
+    title: String,
+    value: String,
+    supporting: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        if (supporting.isNotEmpty()) {
+            Text(
+                text = supporting,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -1073,7 +1197,7 @@ private fun DayHoursList(
     }
 }
 
-private data class DayDetail(
+internal data class DayDetail(
     val date: LocalDate,
     val day: DailyForecast,
     val hours: List<HourlyPoint>,
@@ -1089,7 +1213,7 @@ private data class DayDetail(
     val maxCloudCover: Int?,
 )
 
-private fun buildDayDetail(
+internal fun buildDayDetail(
     day: DailyForecast,
     hours: List<HourlyPoint>,
 ): DayDetail {
@@ -1128,7 +1252,7 @@ private fun niceLinearAxis(
     return LinearAxis(center - step, center + step)
 }
 
-private fun nicePrecipitationAxisMax(max: Float): Float {
+internal fun nicePrecipitationAxisMax(max: Float): Float {
     if (max <= 0f) {
         return 1f
     }

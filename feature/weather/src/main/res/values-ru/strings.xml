@@ -45,6 +45,15 @@
     <string name="days_avg_temperature">средняя %1$s</string>
     <string name="days_min_max_percent">%1$d%%…%2$d%%</string>
     <string name="days_wind_supporting">%1$s · порывы %2$s</string>
+    <string name="days_plan_title">Погодный план</string>
+    <string name="days_plan_dry">Без осадков</string>
+    <string name="days_plan_dry_range">%1$s–%2$s</string>
+    <string name="days_plan_dry_all_day">Весь день</string>
+    <string name="days_plan_dry_none">Нет</string>
+    <string name="days_plan_dry_support">Вероятность до %1$d%%</string>
+    <string name="days_plan_dry_support_none">Нет двух сухих часов подряд</string>
+    <string name="days_plan_warmest">Теплее всего</string>
+    <string name="days_plan_warmest_value">%1$s · %2$s</string>
     <string name="days_temperature_chart">Температура по часам</string>
     <string name="days_pressure_chart">Давление по часам · %1$s</string>
     <string name="days_precipitation_chart">Осадки по часам · %1$s</string>
