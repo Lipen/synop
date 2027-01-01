@@ -50,8 +50,8 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 
 ## Toolchain constraints
 
-- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29.
-  `minSdk` 29 (Android 10) is a deliberate modern baseline, not a hard library floor: the libraries support API 23–24 and `java.time`/notification channels need 26.
+- SDK: `compileSdk` 37.2, `targetSdk` 37, `minSdk` 29 (Android 10).
+  `minSdk` 29 is a deliberate modern baseline, not a hard library floor: the libraries support API 23–24 and `java.time`/notification channels need 26.
   Raising it further only drops devices and saves a few compatibility branches.
   Lowering it to 26 requires API 26–28 device/emulator testing and updates to this file and both READMEs.
 - Kotlin 2.5.0 is the current stable version pinned in `gradle/libs.versions.toml`.
@@ -103,15 +103,15 @@ Requirements: JDK 17 or newer, Android SDK platform 37.2, build-tools 37.0.0.
 - Request `ACCESS_COARSE_LOCATION` only on explicit user action; never request background location.
 - The persistent notification is disabled by default.
   Request `POST_NOTIFICATIONS` only when the user turns it on in settings, not at startup.
-- The app ships as a locally built, signed APK installed via adb or file transfer.
-  No automatic release publishing unless asked.
+- Releases are published by GitHub Actions when a `v0.x.y` tag is pushed; local builds go via adb or file transfer.
 
 ## Versioning and releases
 
 - Use SemVer: `0.1.0`, `0.2.0`, ... up to `1.0.0`.
-- Increment `versionCode` by one per release build.
-- Release builds use the local signing configuration, R8 and resource shrinking.
-- Version name and version code live in the application convention plugin.
+- Local builds default to `0.5.0-dev` with `versionCode` 5.
+- Release tags look like `v0.<minor>.<patch>`; CI takes `versionName` from the tag and sets `versionCode = 1000 + GITHUB_RUN_NUMBER`, so releases always install over local builds and increase monotonically.
+- Release builds use R8 and resource shrinking, signed from repository secrets when present.
+- Version defaults live in the application convention plugin.
 
 ## Changelog
 
