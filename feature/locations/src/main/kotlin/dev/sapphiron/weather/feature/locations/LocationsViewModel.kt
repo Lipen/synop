@@ -2,6 +2,7 @@ package dev.sapphiron.weather.feature.locations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.sapphiron.weather.domain.model.CoordinateParser
 import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import dev.sapphiron.weather.domain.provider.WeatherProviderException
@@ -62,8 +63,13 @@ class LocationsViewModel(
     init {
         viewModelScope.launch {
             query
-                .debounce(400)
-                .distinctUntilChanged()
+                .debounce { value ->
+                    if (CoordinateParser.parse(value) != null) {
+                        COORDINATE_DEBOUNCE_MS
+                    } else {
+                        SEARCH_DEBOUNCE_MS
+                    }
+                }.distinctUntilChanged()
                 .collectLatest { value ->
                     if (value.trim().length < 2) {
                         results.value = emptyList()
@@ -157,6 +163,8 @@ class LocationsViewModel(
 
     private companion object {
         const val CURRENT_LOCATION_ID = "current"
+        const val SEARCH_DEBOUNCE_MS = 400L
+        const val COORDINATE_DEBOUNCE_MS = 1_200L
     }
 }
 

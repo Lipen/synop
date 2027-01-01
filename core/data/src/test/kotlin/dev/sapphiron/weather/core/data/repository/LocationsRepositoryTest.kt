@@ -5,7 +5,6 @@ import dev.sapphiron.weather.core.data.FakeGeocodingProvider
 import dev.sapphiron.weather.core.data.FakeReverseGeocodingProvider
 import dev.sapphiron.weather.core.data.db.buildDatabase
 import dev.sapphiron.weather.domain.model.LocationSearchResult
-import dev.sapphiron.weather.domain.provider.ReverseGeocodedPlace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -90,51 +89,26 @@ class LocationsRepositoryTest {
         }
 
     @Test
-    fun coordinateInputResolvesPlaceAndPutsMoreImportantCandidateFirst() =
+    fun coordinateInputUsesLongitudeThenLatitudeWithoutSwapping() =
         runTest {
             val db = buildDatabase(context, null)
             try {
                 val geocodingProvider = FakeGeocodingProvider(Result.success(emptyList()))
                 val reverseProvider =
                     FakeReverseGeocodingProvider { latitude, longitude ->
-                        when (latitude to longitude) {
-                            30.0 to 60.0 -> {
-                                ReverseGeocodedPlace(
-                                    location =
-                                        LocationSearchResult(
-                                            id = null,
-                                            name = "دهستان نصرت آباد",
-                                            country = "Иран",
-                                            admin1 = "Систан и Белуджистан",
-                                            latitude = latitude,
-                                            longitude = longitude,
-                                            timezone = "Asia/Tehran",
-                                            countryCode = "IR",
-                                        ),
-                                    importance = 0.46,
-                                )
-                            }
-
-                            60.0 to 30.0 -> {
-                                ReverseGeocodedPlace(
-                                    location =
-                                        LocationSearchResult(
-                                            id = null,
-                                            name = "Санкт-Петербург",
-                                            country = "Россия",
-                                            admin1 = "Северо-Западный федеральный округ",
-                                            latitude = latitude,
-                                            longitude = longitude,
-                                            timezone = "Europe/Moscow",
-                                            countryCode = "RU",
-                                        ),
-                                    importance = 0.81,
-                                )
-                            }
-
-                            else -> {
-                                null
-                            }
+                        if (latitude == 60.0 && longitude == 30.0) {
+                            LocationSearchResult(
+                                id = null,
+                                name = "Санкт-Петербург",
+                                country = "Россия",
+                                admin1 = "Северо-Западный федеральный округ",
+                                latitude = latitude,
+                                longitude = longitude,
+                                timezone = "Europe/Moscow",
+                                countryCode = "RU",
+                            )
+                        } else {
+                            null
                         }
                     }
                 val repository =
@@ -150,16 +124,13 @@ class LocationsRepositoryTest {
 
                 val results = repository.search("30 60").getOrThrow()
 
-                assertEquals("Санкт-Петербург", results.first().name)
-                assertEquals("Europe/Moscow", results.first().timezone)
+                assertEquals(listOf("Санкт-Петербург"), results.map { it.name })
+                assertEquals("Europe/Moscow", results.single().timezone)
                 assertEquals(0, geocodingProvider.calls)
-                assertEquals(
-                    listOf(30.0 to 60.0, 60.0 to 30.0),
-                    reverseProvider.calls,
-                )
+                assertEquals(listOf(60.0 to 30.0), reverseProvider.calls)
 
                 repository.search("30 60").getOrThrow()
-                assertEquals(2, reverseProvider.calls.size)
+                assertEquals(1, reverseProvider.calls.size)
             } finally {
                 db.close()
             }

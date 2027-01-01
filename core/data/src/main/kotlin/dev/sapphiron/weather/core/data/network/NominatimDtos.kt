@@ -8,7 +8,6 @@ internal data class NominatimReverseDto(
     val name: String? = null,
     @SerialName("display_name") val displayName: String? = null,
     val address: NominatimAddressDto? = null,
-    val importance: Double = 0.0,
     val error: String? = null,
 )
 

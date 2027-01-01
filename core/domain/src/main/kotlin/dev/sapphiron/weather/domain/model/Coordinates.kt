@@ -9,40 +9,16 @@ object CoordinateParser {
     private val NUMBER = Regex("^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$")
     private val SEPARATORS = Regex("[\\s,;]+")
 
-    fun parse(query: String): List<CoordinateCandidate> {
+    fun parse(query: String): CoordinateCandidate? {
         val tokens = query.trim().split(SEPARATORS).filter { it.isNotEmpty() }
         if (tokens.size != 2 || tokens.any { !NUMBER.matches(it) }) {
-            return emptyList()
+            return null
         }
-        val first = tokens[0].toDoubleOrNull() ?: return emptyList()
-        val second = tokens[1].toDoubleOrNull() ?: return emptyList()
-        val firstLatitude = first in -90.0..90.0
-        val secondLatitude = second in -90.0..90.0
-        val firstLongitude = first in -180.0..180.0
-        val secondLongitude = second in -180.0..180.0
-        val candidates =
-            when {
-                !firstLatitude && firstLongitude && secondLatitude -> {
-                    listOf(CoordinateCandidate(latitude = second, longitude = first))
-                }
-
-                !secondLatitude && secondLongitude && firstLatitude -> {
-                    listOf(CoordinateCandidate(latitude = first, longitude = second))
-                }
-
-                firstLatitude && firstLongitude && secondLatitude && secondLongitude -> {
-                    listOf(
-                        CoordinateCandidate(latitude = first, longitude = second),
-                        CoordinateCandidate(latitude = second, longitude = first),
-                    ).distinct()
-                }
-
-                else -> {
-                    emptyList()
-                }
-            }
-        return candidates.filter {
-            it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0
+        val longitude = tokens[0].toDoubleOrNull() ?: return null
+        val latitude = tokens[1].toDoubleOrNull() ?: return null
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) {
+            return null
         }
+        return CoordinateCandidate(latitude = latitude, longitude = longitude)
     }
 }

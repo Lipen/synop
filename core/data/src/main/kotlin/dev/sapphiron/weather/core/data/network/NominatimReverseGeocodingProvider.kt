@@ -1,7 +1,6 @@
 package dev.sapphiron.weather.core.data.network
 
 import dev.sapphiron.weather.domain.model.LocationSearchResult
-import dev.sapphiron.weather.domain.provider.ReverseGeocodedPlace
 import dev.sapphiron.weather.domain.provider.ReverseGeocodingProvider
 import dev.sapphiron.weather.domain.provider.WeatherProviderException
 import io.ktor.client.HttpClient
@@ -21,7 +20,7 @@ class NominatimReverseGeocodingProvider(
         latitude: Double,
         longitude: Double,
         language: String,
-    ): Result<ReverseGeocodedPlace?> =
+    ): Result<LocationSearchResult?> =
         safeNetworkCall {
             val response =
                 client.get("$nominatimBaseUrl/reverse") {
@@ -39,32 +38,8 @@ class NominatimReverseGeocodingProvider(
             if (dto.error != null) {
                 return@safeNetworkCall null
             }
-            val address = dto.address
-            val name =
-                listOf(
-                    address?.city,
-                    address?.town,
-                    address?.village,
-                    address?.municipality,
-                    dto.name,
-                    address?.state,
-                    dto.displayName?.substringBefore(','),
-                ).firstOrNull { !it.isNullOrBlank() } ?: return@safeNetworkCall null
             val timezone = fetchTimezone(latitude, longitude)
-            ReverseGeocodedPlace(
-                location =
-                    LocationSearchResult(
-                        id = null,
-                        name = name,
-                        country = address?.country,
-                        admin1 = address?.state,
-                        latitude = latitude,
-                        longitude = longitude,
-                        timezone = timezone,
-                        countryCode = address?.countryCode?.uppercase(),
-                    ),
-                importance = dto.importance,
-            )
+            dto.toLocationSearchResult(latitude, longitude, timezone)
         }
 
     private suspend fun fetchTimezone(
