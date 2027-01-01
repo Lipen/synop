@@ -1,6 +1,22 @@
 package dev.sapphiron.weather.feature.weather
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -31,10 +47,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -107,52 +123,187 @@ fun WeatherScreen(
             darkTheme = darkTheme,
         )
 
+    val phase =
+        when {
+            snapshot != null -> WeatherPhase.Content
+            state.error != null -> WeatherPhase.Error
+            else -> WeatherPhase.Loading
+        }
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(background),
     ) {
-        when {
-            snapshot == null && state.error != null -> {
-                ErrorContent(onRetry = onRefresh)
-            }
+        Crossfade(
+            targetState = phase,
+            animationSpec = tween(320),
+            label = "weatherPhase",
+            modifier = Modifier.fillMaxSize(),
+        ) { currentPhase ->
+            when (currentPhase) {
+                WeatherPhase.Loading -> {
+                    WeatherSkeleton()
+                }
 
-            snapshot == null -> {
-                LoadingContent()
-            }
+                WeatherPhase.Error -> {
+                    ErrorContent(onRetry = onRefresh)
+                }
 
-            else -> {
-                PullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    WeatherContent(
-                        state = state,
+                WeatherPhase.Content -> {
+                    PullToRefreshBox(
+                        isRefreshing = state.isRefreshing,
                         onRefresh = onRefresh,
-                        darkTheme = darkTheme,
-                    )
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        WeatherContent(
+                            state = state,
+                            onRefresh = onRefresh,
+                            darkTheme = darkTheme,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+private enum class WeatherPhase {
+    Loading,
+    Error,
+    Content,
+}
+
 @Composable
-private fun LoadingContent() {
+private fun rememberShimmerBrush(): Brush {
+    val transition = rememberInfiniteTransition(label = "skeletonShimmer")
+    val offset by transition.animateFloat(
+        initialValue = -600f,
+        targetValue = 1600f,
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = 1300, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+        label = "skeletonOffset",
+    )
+    val base = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+    return Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(offset, 0f),
+        end = Offset(offset + 420f, 0f),
+    )
+}
+
+@Composable
+private fun SkeletonBox(
+    modifier: Modifier,
+    brush: Brush,
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
+) {
+    Box(
+        modifier =
+            modifier
+                .clip(shape)
+                .background(brush),
+    )
+}
+
+@Composable
+private fun WeatherSkeleton() {
+    val brush = rememberShimmerBrush()
     Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        CircularProgressIndicator()
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.loading_weather),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SkeletonBox(Modifier.width(190.dp).height(28.dp), brush)
+                SkeletonBox(Modifier.width(120.dp).height(14.dp), brush)
+            }
+            SkeletonBox(Modifier.width(94.dp).height(48.dp), brush, RoundedCornerShape(24.dp))
+        }
+
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                    .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                SkeletonBox(Modifier.size(96.dp), brush, RoundedCornerShape(48.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SkeletonBox(Modifier.width(150.dp).height(64.dp), brush, RoundedCornerShape(18.dp))
+                    SkeletonBox(Modifier.width(112.dp).height(24.dp), brush)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SkeletonBox(Modifier.width(144.dp).height(34.dp), brush, RoundedCornerShape(17.dp))
+                SkeletonBox(Modifier.width(86.dp).height(34.dp), brush, RoundedCornerShape(17.dp))
+            }
+        }
+
+        SkeletonBox(Modifier.width(178.dp).height(24.dp), brush)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            repeat(5) {
+                SkeletonBox(Modifier.width(74.dp).height(126.dp), brush, RoundedCornerShape(20.dp))
+            }
+        }
+
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkeletonBox(Modifier.width(160.dp).height(22.dp), brush)
+                Spacer(Modifier.weight(1f))
+                SkeletonBox(Modifier.width(64.dp).height(22.dp), brush)
+            }
+            SkeletonBox(Modifier.fillMaxWidth().height(164.dp), brush, RoundedCornerShape(16.dp))
+        }
+
+        SkeletonBox(Modifier.width(132.dp).height(24.dp), brush)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(2) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    repeat(2) {
+                        SkeletonBox(Modifier.weight(1f).height(112.dp), brush, RoundedCornerShape(22.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -243,6 +394,22 @@ private fun WeatherContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                AnimatedVisibility(
+                    visible = state.isRefreshing,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(180)),
+                ) {
+                    LinearProgressIndicator(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(2.dp)),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    )
+                }
             }
             FilledTonalButton(
                 onClick = onRefresh,
@@ -364,21 +531,48 @@ private fun HeroCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(
-                        text = WeatherFormat.temperatureShort(context, current.temperatureC, settings.temperatureUnit),
-                        style =
-                            MaterialTheme.typography.displayLarge.copy(
-                                fontSize = 68.sp,
-                                lineHeight = 68.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-2).sp,
+                    AnimatedContent(
+                        targetState =
+                            WeatherFormat.temperatureShort(
+                                context,
+                                current.temperatureC,
+                                settings.temperatureUnit,
                             ),
-                    )
-                    Text(
-                        text = WeatherFormat.condition(context, current.condition),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                        transitionSpec = {
+                            (
+                                fadeIn(tween(260)) +
+                                    slideInVertically(tween(260)) { height -> height / 12 }
+                            ) togetherWith (
+                                fadeOut(tween(160)) +
+                                    slideOutVertically(tween(160)) { height -> -height / 12 }
+                            )
+                        },
+                        label = "heroTemperature",
+                    ) { temperature ->
+                        Text(
+                            text = temperature,
+                            style =
+                                MaterialTheme.typography.displayLarge.copy(
+                                    fontSize = 68.sp,
+                                    lineHeight = 68.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-2).sp,
+                                ),
+                        )
+                    }
+                    AnimatedContent(
+                        targetState = WeatherFormat.condition(context, current.condition),
+                        transitionSpec = {
+                            fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                        },
+                        label = "heroCondition",
+                    ) { condition ->
+                        Text(
+                            text = condition,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
             FlowRow(
@@ -723,6 +917,11 @@ private fun HourlyChartCanvas(
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val surfaceColor = MaterialTheme.colorScheme.surface
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val animatedSelectedIndex by animateFloatAsState(
+        targetValue = selectedIndex.coerceIn(0, hours.lastIndex).toFloat(),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = 450f),
+        label = "chartSelectedIndex",
+    )
 
     Canvas(
         modifier =
@@ -857,9 +1056,21 @@ private fun HourlyChartCanvas(
                 ),
         )
 
-        val selected = selectedIndex.coerceIn(0, hours.lastIndex)
-        val selectedX = xOf(selected)
-        val selectedY = yOf(temps[selected])
+        val selectedPosition = animatedSelectedIndex.coerceIn(0f, hours.lastIndex.toFloat())
+        val lower =
+            kotlin.math
+                .floor(selectedPosition)
+                .toInt()
+                .coerceIn(0, hours.lastIndex)
+        val upper =
+            kotlin.math
+                .ceil(selectedPosition)
+                .toInt()
+                .coerceIn(0, hours.lastIndex)
+        val fraction = selectedPosition - kotlin.math.floor(selectedPosition)
+        val selectedTemp = temps[lower] + (temps[upper] - temps[lower]) * fraction
+        val selectedX = xOf(lower) + (xOf(upper) - xOf(lower)) * fraction
+        val selectedY = yOf(selectedTemp)
         drawLine(
             color = primary.copy(alpha = 0.45f),
             start = Offset(selectedX, 0f),

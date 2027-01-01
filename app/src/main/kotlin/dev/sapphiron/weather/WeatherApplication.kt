@@ -36,8 +36,8 @@ class WeatherApplication : Application() {
                 surfacesModule,
             )
         }
-        NotificationUpdater.createChannel(this)
         applicationScope.launch {
+            runCatching { NotificationUpdater.createChannel(this@WeatherApplication) }
             val interval =
                 runCatching {
                     GlobalContext
