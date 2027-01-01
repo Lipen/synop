@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redesigned settings and locations screens with grouped cards, segmented selectors, language system-language sublabels, and clearer controls.
 - Non-breaking spaces in units and labels, plus clearer precipitation and cloud details.
 - Shimmer loading skeleton for the weather screen, animated hero temperature and condition updates, refresh progress line and animated chart selection.
-- Six past hours on the hourly chart, 24/48/72-hour zoom with animated morphing and horizontal scrolling across the full forecast, plus −1 h/+1 h selection buttons.
+- Six past hours on the hourly chart, 1/2/3-day overview with animated morphing and horizontal scrolling across the full forecast, plus −1 h/+1 h selection buttons.
 - Monotone cubic smoothing for the temperature curve, integer nice axis labels, and Today/Tomorrow/weekday labels on the chart axis.
 - Expandable daily forecast rows with animated details, explicit temperature range, precipitation probability and amount, and wind/gust details.
 - Dashed vertical midnight separators on the hourly chart.
@@ -38,3 +38,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Integer nice-number temperature axis on the hourly chart and a precise micro-label beside the selected point.
 - Removed the redundant 24-hour strip: the interactive chart is now the single hourly forecast, with selected condition/temperature readout and a highlighted selected-time chip on its bottom axis.
 - Removed obvious on-screen instructional hints from the hourly chart and 5-day forecast headers.
+- Removed the unnecessary chart title and replaced boxy `24/48/72 h` buttons with a full-width segmented `1/2/3 days` control; the selected hour readout now serves as the chart header.

@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feels_like">Feels like\u00A0%1$s</string>
-    <string name="hourly_forecast">Hourly forecast</string>
-    <string name="range_24">24 h</string>
-    <string name="range_48">48 h</string>
-    <string name="range_72">72 h</string>
+    <string name="range_24">1 day</string>
+    <string name="range_48">2 days</string>
+    <string name="range_72">3 days</string>
     <string name="hour_back">−1 h</string>
     <string name="hour_forward">+1 h</string>
     <string name="now">Now</string>

@@ -1075,24 +1075,11 @@ private fun HourlyTrendCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.hourly_forecast),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
                 WeatherIcon(
                     condition = selected.condition,
                     isDay = selected.isDay,
                     modifier = Modifier.size(36.dp),
                 )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(1.dp),
@@ -1111,43 +1098,29 @@ private fun HourlyTrendCard(
                         maxLines = 1,
                     )
                 }
-                Text(
-                    text = WeatherFormat.temperatureShort(context, selected.temperatureC, settings.temperatureUnit),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                val probability = selected.precipProbabilityPercent?.takeIf { it > 0 }
-                Text(
-                    text =
-                        probability?.let {
-                            stringResource(R.string.precipitation_short, it)
-                        } ?: "\u00A0",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    Text(
+                        text = WeatherFormat.temperatureShort(context, selected.temperatureC, settings.temperatureUnit),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    val probability = selected.precipProbabilityPercent?.takeIf { it > 0 }
+                    Text(
+                        text =
+                            probability?.let {
+                                stringResource(R.string.precipitation_short, it)
+                            } ?: "\u00A0",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                HourlyRangeButton(
-                    label = stringResource(R.string.range_24),
-                    selected = rangeHours == 24,
-                    onClick = { rangeHours = 24 },
-                )
-                HourlyRangeButton(
-                    label = stringResource(R.string.range_48),
-                    selected = rangeHours == 48,
-                    onClick = { rangeHours = 48 },
-                )
-                HourlyRangeButton(
-                    label = stringResource(R.string.range_72),
-                    selected = rangeHours == 72,
-                    onClick = { rangeHours = 72 },
-                )
-            }
+            HourRangeControl(selectedHours = rangeHours, onSelect = { rangeHours = it })
 
             DayBandRow(
                 spans = daySpans,
@@ -1285,44 +1258,66 @@ private fun HourlyTrendCard(
 }
 
 @Composable
-private fun HourlyRangeButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun HourRangeControl(
+    selectedHours: Int,
+    onSelect: (Int) -> Unit,
 ) {
-    val containerColor by animateColorAsState(
-        targetValue =
-            if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-            },
-        label = "rangeButtonColor",
-    )
-    val contentColor =
-        if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        }
-    Box(
-        modifier =
-            Modifier
-                .height(48.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(containerColor)
-                .selectable(
-                    selected = selected,
-                    role = Role.RadioButton,
-                    onClick = onClick,
-                ).padding(horizontal = 14.dp),
-        contentAlignment = Alignment.Center,
+    val options = listOf(24 to R.string.range_24, 48 to R.string.range_48, 72 to R.string.range_72)
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+        modifier = Modifier.fillMaxWidth().height(48.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(50)),
+        ) {
+            options.forEach { (hours, labelRes) ->
+                val selected = selectedHours == hours
+                val containerColor by animateColorAsState(
+                    targetValue =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            Color.Transparent
+                        },
+                    label = "rangeContainer",
+                )
+                val contentColor by animateColorAsState(
+                    targetValue =
+                        if (selected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    label = "rangeContent",
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(containerColor)
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(hours) },
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = contentColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
     }
 }
 

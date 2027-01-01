@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feels_like">Ощущается как\u00A0%1$s</string>
-    <string name="hourly_forecast">Почасовой прогноз</string>
-    <string name="range_24">24 ч</string>
-    <string name="range_48">48 ч</string>
-    <string name="range_72">72 ч</string>
+    <string name="range_24">1 день</string>
+    <string name="range_48">2 дня</string>
+    <string name="range_72">3 дня</string>
     <string name="hour_back">−1 ч</string>
     <string name="hour_forward">+1 ч</string>
     <string name="now">Сейчас</string>
