@@ -1,5 +1,6 @@
 package dev.sapphiron.weather.feature.weather
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -69,6 +70,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -111,15 +113,14 @@ import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.ThemeMode
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 @Composable
 fun WeatherRoute(
@@ -698,6 +699,8 @@ private fun InfoChip(text: String) {
     }
 }
 
+private const val MIN_REFRESH_SPINNER_VISIBLE_MS = 900L
+
 @Composable
 private fun RefreshButton(
     isRefreshing: Boolean,
@@ -705,9 +708,24 @@ private fun RefreshButton(
 ) {
     val description = stringResource(R.string.refresh)
     val contentColor = LocalContentColor.current
+    var spinnerVisible by remember { mutableStateOf(isRefreshing) }
+    var spinnerStartedAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            spinnerStartedAt = SystemClock.uptimeMillis()
+            spinnerVisible = true
+        } else if (spinnerVisible) {
+            val elapsed = SystemClock.uptimeMillis() - spinnerStartedAt
+            val remaining = MIN_REFRESH_SPINNER_VISIBLE_MS - elapsed
+            if (remaining > 0L) {
+                delay(remaining)
+            }
+            spinnerVisible = false
+        }
+    }
     FilledTonalButton(
         onClick = {
-            if (!isRefreshing) {
+            if (!isRefreshing && !spinnerVisible) {
                 onClick()
             }
         },
@@ -720,17 +738,28 @@ private fun RefreshButton(
         shape = CircleShape,
         contentPadding = PaddingValues(0.dp),
     ) {
-        if (isRefreshing) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = contentColor,
-                strokeWidth = 2.5.dp,
-            )
-        } else {
-            RefreshIcon(
-                modifier = Modifier.size(20.dp),
-                tint = contentColor,
-            )
+        Box(
+            modifier = Modifier.size(22.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(
+                targetState = spinnerVisible,
+                animationSpec = tween(durationMillis = 160),
+                label = "refreshButtonContent",
+            ) { spinning ->
+                if (spinning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        color = contentColor,
+                        strokeWidth = 2.5.dp,
+                    )
+                } else {
+                    RefreshIcon(
+                        modifier = Modifier.size(20.dp),
+                        tint = contentColor,
+                    )
+                }
+            }
         }
     }
 }
@@ -742,42 +771,84 @@ private fun RefreshIcon(
 ) {
     Canvas(modifier = modifier) {
         val minSide = minOf(size.width, size.height)
-        val strokeWidth = 2.dp.toPx()
-        val radius = (minSide - strokeWidth) / 2f
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawArc(
-            color = tint,
-            startAngle = -45f,
-            sweepAngle = 280f,
-            useCenter = false,
-            topLeft = Offset(center.x - radius, center.y - radius),
-            size = Size(radius * 2f, radius * 2f),
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-        )
-        val endRadians = Math.toRadians((-45f + 280f).toDouble())
-        val tip =
-            Offset(
-                center.x + radius * cos(endRadians).toFloat(),
-                center.y + radius * sin(endRadians).toFloat(),
-            )
-        val tangent = Offset(-sin(endRadians).toFloat(), cos(endRadians).toFloat())
-        val length = minSide * 0.2f
-        val back = Offset(tip.x - tangent.x * length, tip.y - tangent.y * length)
-        val normal = Offset(-tangent.y * length * 0.7f, tangent.x * length * 0.7f)
-        drawLine(
-            color = tint,
-            start = tip,
-            end = Offset(back.x + normal.x, back.y + normal.y),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = tint,
-            start = tip,
-            end = Offset(back.x - normal.x, back.y - normal.y),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round,
-        )
+        val scale = minSide / 18f
+        val offset = (minSide - 16f * scale) / 2f
+
+        fun coordinate(value: Float): Float = (value - 4f) * scale + offset
+        val path =
+            Path().apply {
+                moveTo(coordinate(17.65f), coordinate(6.35f))
+                cubicTo(
+                    coordinate(16.2f),
+                    coordinate(4.9f),
+                    coordinate(14.21f),
+                    coordinate(4f),
+                    coordinate(12f),
+                    coordinate(4f),
+                )
+                cubicTo(
+                    coordinate(7.58f),
+                    coordinate(4f),
+                    coordinate(4f),
+                    coordinate(7.58f),
+                    coordinate(4f),
+                    coordinate(12f),
+                )
+                cubicTo(
+                    coordinate(4f),
+                    coordinate(16.42f),
+                    coordinate(7.58f),
+                    coordinate(20f),
+                    coordinate(12f),
+                    coordinate(20f),
+                )
+                cubicTo(
+                    coordinate(15.73f),
+                    coordinate(20f),
+                    coordinate(18.84f),
+                    coordinate(17.45f),
+                    coordinate(19.73f),
+                    coordinate(14f),
+                )
+                lineTo(coordinate(17.65f), coordinate(14f))
+                cubicTo(
+                    coordinate(16.83f),
+                    coordinate(16.33f),
+                    coordinate(14.61f),
+                    coordinate(18f),
+                    coordinate(12f),
+                    coordinate(18f),
+                )
+                cubicTo(
+                    coordinate(8.69f),
+                    coordinate(18f),
+                    coordinate(6f),
+                    coordinate(15.31f),
+                    coordinate(6f),
+                    coordinate(12f),
+                )
+                cubicTo(
+                    coordinate(6f),
+                    coordinate(8.69f),
+                    coordinate(8.69f),
+                    coordinate(6f),
+                    coordinate(12f),
+                    coordinate(6f),
+                )
+                cubicTo(
+                    coordinate(13.66f),
+                    coordinate(6f),
+                    coordinate(15.14f),
+                    coordinate(6.69f),
+                    coordinate(16.22f),
+                    coordinate(7.78f),
+                )
+                lineTo(coordinate(13f), coordinate(11f))
+                lineTo(coordinate(20f), coordinate(11f))
+                lineTo(coordinate(20f), coordinate(4f))
+                close()
+            }
+        drawPath(path = path, color = tint)
     }
 }
 

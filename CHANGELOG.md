@@ -32,4 +32,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clear-search action, duplicate-place reuse when adding search results, and a Retry action on the weather error banner.
 - Active-location card and location-mode icons that clearly distinguish device location from a fixed saved place, with a refresh label matching the current mode.
 - Layout-stable refresh progress and selected-hour readout, animated error/stale banners, and documented rationale for the Android 10 `minSdk` 29 baseline.
-- Compact circular refresh button whose icon becomes an inline progress spinner; pull-to-refresh remains available and keeps its indicator only for the pull gesture.
+- Compact circular refresh button whose icon crossfades into an inline progress spinner, held for at least 900 ms so fast refreshes do not cut the animation; pull-to-refresh remains available and keeps its indicator only for the pull gesture.
