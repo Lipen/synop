@@ -37,7 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import dev.sapphiron.weather.designsystem.SynopTabIcons
 import dev.sapphiron.weather.designsystem.WeatherTheme
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.SettingsRepository
@@ -58,12 +59,12 @@ import org.koin.core.context.GlobalContext
 
 private enum class AppTab(
     val labelRes: Int,
-    val iconRes: Int,
+    val icon: ImageVector,
 ) {
-    Weather(R.string.tab_weather, R.drawable.ic_tab_weather),
-    Days(R.string.tab_days, R.drawable.ic_tab_days),
-    Locations(R.string.tab_locations, R.drawable.ic_tab_places),
-    Settings(R.string.tab_settings, R.drawable.ic_tab_settings),
+    Weather(R.string.tab_weather, SynopTabIcons.Weather),
+    Days(R.string.tab_days, SynopTabIcons.Days),
+    Locations(R.string.tab_locations, SynopTabIcons.Places),
+    Settings(R.string.tab_settings, SynopTabIcons.Settings),
 }
 
 @Composable
@@ -212,7 +213,7 @@ private fun SynopTabBar(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                painter = painterResource(tab.iconRes),
+                                imageVector = tab.icon,
                                 contentDescription = null,
                                 tint = contentColor,
                                 modifier = Modifier.size(21.dp),

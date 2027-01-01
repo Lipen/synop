@@ -32,6 +32,9 @@ interface LocationDao {
     @Query("SELECT * FROM locations WHERE id = :id")
     suspend fun getLocation(id: String): Location?
 
+    @Query("SELECT * FROM locations ORDER BY sortOrder, name")
+    suspend fun getLocations(): List<Location>
+
     @Upsert
     suspend fun upsert(location: Location)
 

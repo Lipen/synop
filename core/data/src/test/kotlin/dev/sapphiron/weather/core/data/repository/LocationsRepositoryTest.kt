@@ -4,6 +4,7 @@ import dev.sapphiron.weather.core.data.FakeClock
 import dev.sapphiron.weather.core.data.FakeGeocodingProvider
 import dev.sapphiron.weather.core.data.FakeReverseGeocodingProvider
 import dev.sapphiron.weather.core.data.db.buildDatabase
+import dev.sapphiron.weather.domain.model.Location
 import dev.sapphiron.weather.domain.model.LocationSearchResult
 import dev.sapphiron.weather.domain.provider.LanguageProvider
 import kotlinx.coroutines.Dispatchers
@@ -240,4 +241,133 @@ class LocationsRepositoryTest {
                 db.close()
             }
         }
+
+    @Test
+    fun removingActiveSavedPlaceFallsBackToDeviceLocation() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                val dao = db.locationDao()
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = dao,
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = FakeGeocodingProvider(Result.success(emptyList())),
+                        reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+                dao.upsert(location("current", primary = false))
+                dao.upsert(location("berlin", primary = true))
+                dao.setPrimary("berlin")
+
+                repository.remove("berlin")
+
+                assertEquals("current", dao.getPrimaryLocation()!!.id)
+                assertEquals(null, dao.getLocation("berlin"))
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun removingActiveSavedPlaceWithoutDeviceLocationFallsBackToAnotherPlace() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                val dao = db.locationDao()
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = dao,
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = FakeGeocodingProvider(Result.success(emptyList())),
+                        reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+                dao.upsert(location("berlin", primary = true))
+                dao.setPrimary("berlin")
+
+                repository.remove("berlin")
+
+                assertEquals("default-spb", dao.getPrimaryLocation()!!.id)
+                assertEquals(null, dao.getLocation("berlin"))
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun removingDeviceLocationIsIgnored() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                val dao = db.locationDao()
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = dao,
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = FakeGeocodingProvider(Result.success(emptyList())),
+                        reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+                dao.upsert(location("current", primary = false))
+
+                repository.remove("current")
+
+                assertEquals("default-spb", dao.getPrimaryLocation()!!.id)
+                assertEquals(setOf("default-spb", "current"), dao.getLocations().map { it.id }.toSet())
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun removingLastPlaceIsIgnored() =
+        runTest {
+            val db = buildDatabase(context, null)
+            try {
+                val dao = db.locationDao()
+                val repository =
+                    LocationsRepositoryImpl(
+                        locationDao = dao,
+                        geocodingCacheDao = db.geocodingCacheDao(),
+                        geocodingProvider = FakeGeocodingProvider(Result.success(emptyList())),
+                        reverseGeocodingProvider = FakeReverseGeocodingProvider(),
+                        languageProvider = LanguageProvider { "ru" },
+                        json = json,
+                        clock = clock,
+                        ioDispatcher = Dispatchers.Unconfined,
+                    )
+
+                repository.remove("default-spb")
+
+                assertEquals("default-spb", dao.getPrimaryLocation()!!.id)
+                assertEquals(listOf("default-spb"), dao.getLocations().map { it.id })
+            } finally {
+                db.close()
+            }
+        }
+
+    private fun location(
+        id: String,
+        primary: Boolean,
+    ) = Location(
+        id = id,
+        name = id,
+        country = null,
+        admin1 = null,
+        latitude = 0.0,
+        longitude = 0.0,
+        timezone = "UTC",
+        isPrimary = primary,
+        sortOrder = 1,
+    )
 }

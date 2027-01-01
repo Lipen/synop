@@ -109,7 +109,23 @@ class LocationsRepositoryImpl(
     }
 
     override suspend fun remove(locationId: String) {
-        withContext(ioDispatcher) { locationDao.deleteById(locationId) }
+        withContext(ioDispatcher) {
+            val target = locationDao.getLocation(locationId) ?: return@withContext
+            if (target.id == CURRENT_LOCATION_ID) {
+                return@withContext
+            }
+            val remaining = locationDao.getLocations().filterNot { it.id == locationId }
+            if (remaining.isEmpty()) {
+                return@withContext
+            }
+            if (target.isPrimary) {
+                val fallback =
+                    remaining.firstOrNull { it.id == CURRENT_LOCATION_ID }
+                        ?: remaining.first()
+                locationDao.setPrimary(fallback.id)
+            }
+            locationDao.deleteById(locationId)
+        }
     }
 
     override suspend fun setPrimary(locationId: String) {
@@ -130,6 +146,7 @@ class LocationsRepositoryImpl(
 
     private companion object {
         const val MIN_QUERY_LENGTH = 2
+        const val CURRENT_LOCATION_ID = "current"
         val CACHE_TTL: Duration = Duration.ofDays(30)
     }
 }

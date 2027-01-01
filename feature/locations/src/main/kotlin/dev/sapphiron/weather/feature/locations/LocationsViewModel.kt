@@ -178,18 +178,7 @@ class LocationsViewModel(
     }
 
     fun remove(location: Location) {
-        if (location.id == CURRENT_LOCATION_ID) {
-            return
-        }
-        viewModelScope.launch {
-            if (location.isPrimary) {
-                val fallback = nextPrimaryAfterRemoval(uiState.value.locations, location)
-                if (fallback != null) {
-                    locationsRepository.setPrimary(fallback.id)
-                }
-            }
-            locationsRepository.remove(location.id)
-        }
+        viewModelScope.launch { locationsRepository.remove(location.id) }
     }
 
     private companion object {
@@ -197,14 +186,6 @@ class LocationsViewModel(
         const val SEARCH_DEBOUNCE_MS = 400L
         const val COORDINATE_DEBOUNCE_MS = 1_200L
     }
-}
-
-internal fun nextPrimaryAfterRemoval(
-    locations: List<Location>,
-    removed: Location,
-): Location? {
-    val remaining = locations.filterNot { it.id == removed.id }
-    return remaining.firstOrNull { it.id == "current" } ?: remaining.firstOrNull()
 }
 
 val locationsModule =
