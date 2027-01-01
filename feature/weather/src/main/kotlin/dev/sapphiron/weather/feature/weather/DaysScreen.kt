@@ -27,15 +27,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -267,6 +266,8 @@ private fun DaysContent(
         HorizontalPager(
             state = pagerState,
             pageSpacing = 16.dp,
+            beyondViewportPageCount = 1,
+            key = { page -> days[page].date },
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) { page ->
             val day = days[page]
@@ -388,69 +389,81 @@ private fun DayPage(
             }
         }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 12.dp),
+    LazyColumn(
+        state = rememberLazyListState(),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        DayHeader(detail = detail, today = today, zone = zone, context = context)
-        DayMetricsGrid(detail = detail, settings = settings)
+        item(key = "header") {
+            DayHeader(detail = detail, today = today, zone = zone, context = context)
+        }
+        item(key = "metrics") {
+            DayMetricsGrid(detail = detail, settings = settings)
+        }
         if (detail.hours.isNotEmpty()) {
-            DayPlanCard(detail = detail, settings = settings, zone = zone)
+            item(key = "plan") {
+                DayPlanCard(detail = detail, settings = settings, zone = zone)
+            }
         }
         if (detail.hours.size >= 2) {
             val atNow = isToday && safeSelectedHour == defaultHourIndex
             val resetToNow = { selectHour(defaultHourIndex) }
-            DayTemperatureChart(
-                hours = chartHours,
-                dayStart = dayStart,
-                settings = settings,
-                zone = zone,
-                selectedIndex = safeSelectedHour,
-                nowFraction = nowFraction,
-                domainStart = domainStart,
-                domainEnd = domainEnd,
-                atNow = atNow,
-                onResetToNow = resetToNow,
-                onSelect = selectHour,
-            )
-            DayPrecipitationChart(
-                hours = chartHours,
-                dayStart = dayStart,
-                settings = settings,
-                zone = zone,
-                selectedIndex = safeSelectedHour,
-                nowFraction = nowFraction,
-                domainStart = domainStart,
-                domainEnd = domainEnd,
-                atNow = atNow,
-                onResetToNow = resetToNow,
-                onSelect = selectHour,
-            )
-            DayPressureChart(
-                hours = chartHours,
-                dayStart = dayStart,
-                settings = settings,
-                zone = zone,
-                selectedIndex = safeSelectedHour,
-                nowFraction = nowFraction,
-                domainStart = domainStart,
-                domainEnd = domainEnd,
-                atNow = atNow,
-                onResetToNow = resetToNow,
-                onSelect = selectHour,
-            )
+            item(key = "temp-chart") {
+                DayTemperatureChart(
+                    hours = chartHours,
+                    dayStart = dayStart,
+                    settings = settings,
+                    zone = zone,
+                    selectedIndex = safeSelectedHour,
+                    nowFraction = nowFraction,
+                    domainStart = domainStart,
+                    domainEnd = domainEnd,
+                    atNow = atNow,
+                    onResetToNow = resetToNow,
+                    onSelect = selectHour,
+                )
+            }
+            item(key = "precip-chart") {
+                DayPrecipitationChart(
+                    hours = chartHours,
+                    dayStart = dayStart,
+                    settings = settings,
+                    zone = zone,
+                    selectedIndex = safeSelectedHour,
+                    nowFraction = nowFraction,
+                    domainStart = domainStart,
+                    domainEnd = domainEnd,
+                    atNow = atNow,
+                    onResetToNow = resetToNow,
+                    onSelect = selectHour,
+                )
+            }
+            item(key = "pressure-chart") {
+                DayPressureChart(
+                    hours = chartHours,
+                    dayStart = dayStart,
+                    settings = settings,
+                    zone = zone,
+                    selectedIndex = safeSelectedHour,
+                    nowFraction = nowFraction,
+                    domainStart = domainStart,
+                    domainEnd = domainEnd,
+                    atNow = atNow,
+                    onResetToNow = resetToNow,
+                    onSelect = selectHour,
+                )
+            }
         }
         val listSelectedIndex =
             detail.hours.indexOfFirst { it.time == chartHours.getOrNull(safeSelectedHour)?.time }
-        Text(
-            text = stringResource(R.string.days_hourly_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
+        item(key = "hourly-title") {
+            Text(
+                text = stringResource(R.string.days_hourly_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        }
         if (detail.hours.isNotEmpty()) {
             val firstHour =
                 detail.hours
@@ -459,20 +472,28 @@ private fun DayPage(
                     .atZone(zone)
                     .hour
             if (firstHour > 0) {
-                Text(
-                    text = stringResource(R.string.days_partial_hours, WeatherFormat.hourShort(context, firstHour)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                item(key = "partial-note") {
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.days_partial_hours,
+                                WeatherFormat.hourShort(context, firstHour),
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            item(key = "hourly-list") {
+                DayHoursList(
+                    hours = detail.hours,
+                    settings = settings,
+                    zone = zone,
+                    selectedIndex = listSelectedIndex,
+                    expandedMillis = expandedHourMillis,
+                    onClick = toggleHour,
                 )
             }
-            DayHoursList(
-                hours = detail.hours,
-                settings = settings,
-                zone = zone,
-                selectedIndex = listSelectedIndex,
-                expandedMillis = expandedHourMillis,
-                onClick = toggleHour,
-            )
         }
     }
 }
