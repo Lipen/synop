@@ -1620,12 +1620,17 @@ private fun HourlyChartCanvas(
                 maxLines = 1,
             )
         }
+    val precipValueStyle =
+        MaterialTheme.typography.labelSmall.copy(
+            color = precipitationColor,
+            fontWeight = FontWeight.Bold,
+        )
     val precipitationLayout =
-        remember(selectedPrecipAmountLabel, markerValueStyle, textMeasurer) {
+        remember(selectedPrecipAmountLabel, precipValueStyle, textMeasurer) {
             selectedPrecipAmountLabel?.let { label ->
                 textMeasurer.measure(
                     text = AnnotatedString(label),
-                    style = markerValueStyle,
+                    style = precipValueStyle,
                     maxLines = 1,
                 )
             }
@@ -1858,17 +1863,8 @@ private fun HourlyChartCanvas(
             )
             val horizontalPadding = 5.dp.toPx()
             val verticalPadding = 2.dp.toPx()
-            val lineGap = 1.dp.toPx()
-            val contentWidth =
-                maxOf(
-                    temperatureLayout.size.width.toFloat(),
-                    precipitationLayout?.size?.width?.toFloat() ?: 0f,
-                )
-            val contentHeight =
-                temperatureLayout.size.height.toFloat() +
-                    (precipitationLayout?.let { lineGap + it.size.height.toFloat() } ?: 0f)
-            val bubbleWidth = contentWidth + 2f * horizontalPadding
-            val bubbleHeight = contentHeight + 2f * verticalPadding
+            val bubbleWidth = temperatureLayout.size.width + 2f * horizontalPadding
+            val bubbleHeight = temperatureLayout.size.height + 2f * verticalPadding
             val bubbleMargin = 2.dp.toPx()
             val bubbleLeft =
                 (selectedX - bubbleWidth / 2f).coerceIn(
@@ -1894,19 +1890,32 @@ private fun HourlyChartCanvas(
                 size = Size(bubbleWidth, bubbleHeight),
                 cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
             )
-            val textLeft = bubbleLeft + horizontalPadding
-            val temperatureLeft = textLeft + (contentWidth - temperatureLayout.size.width) / 2f
             drawText(
                 textLayoutResult = temperatureLayout,
-                topLeft = Offset(temperatureLeft, bubbleTop + verticalPadding),
+                topLeft =
+                    Offset(
+                        bubbleLeft + (bubbleWidth - temperatureLayout.size.width) / 2f,
+                        bubbleTop + verticalPadding,
+                    ),
             )
             precipitationLayout?.let { layout ->
-                val precipTop =
-                    bubbleTop + verticalPadding + temperatureLayout.size.height + lineGap
-                val precipLeft = textLeft + (contentWidth - layout.size.width) / 2f
+                val precipHeight =
+                    (hours[selectedIndex.coerceIn(0, lastIndex)].precipMm.toFloat() / maxPrecip) *
+                        barHeightMax
+                val labelLeft =
+                    (selectedX - layout.size.width / 2f).coerceIn(
+                        bubbleMargin,
+                        (width - layout.size.width - bubbleMargin).coerceAtLeast(bubbleMargin),
+                    )
+                val labelTop =
+                    (height - precipHeight - bubbleMargin - layout.size.height)
+                        .coerceIn(
+                            bubbleMargin,
+                            (height - layout.size.height - bubbleMargin).coerceAtLeast(bubbleMargin),
+                        )
                 drawText(
                     textLayoutResult = layout,
-                    topLeft = Offset(precipLeft, precipTop),
+                    topLeft = Offset(labelLeft, labelTop),
                 )
             }
         }
