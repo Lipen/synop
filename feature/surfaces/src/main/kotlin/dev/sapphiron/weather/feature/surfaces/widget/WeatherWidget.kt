@@ -225,6 +225,7 @@ private fun WidgetContent(
                 colors = colors,
                 today = today,
                 zone = zone,
+                now = now,
                 dense = dense,
                 refreshing = refreshing,
                 rootModifier = rootModifier,
@@ -446,6 +447,7 @@ private fun WideWidget(
     colors: WidgetColors,
     today: LocalDate,
     zone: ZoneId,
+    now: Instant,
     dense: Boolean,
     refreshing: Boolean,
     rootModifier: GlanceModifier,
@@ -479,7 +481,7 @@ private fun WideWidget(
             }
         }
     val extraLine =
-        if (height >= 250f && !dense) {
+        if (height >= 185f && !dense) {
             context.getString(
                 R.string.widget_wind,
                 WeatherFormat.wind(context, current.windMs, settings.windUnit),
@@ -511,6 +513,19 @@ private fun WideWidget(
     val labelFont = (tempFont * 0.82f).coerceIn(12f, 24f)
     val precipFont = (tempFont * 0.66f).coerceIn(11f, 20f)
     val showPrecipLine = config.showPrecip && !dense && height >= 185f
+    val showHourly = !dense && height >= 180f
+    val upcomingHours =
+        if (showHourly) {
+            snapshot.hourly
+                .filter { !it.time.isBefore(now) }
+                .take(6)
+                .ifEmpty { snapshot.hourly.take(6) }
+        } else {
+            emptyList()
+        }
+    val hourCellWidth = (width - padding.value * 2) / 6f
+    val hourFont = (hourCellWidth / 2.9f).coerceIn(13f, 20f)
+    val hourIconDp = (hourFont * 1.15f).roundToInt().coerceIn(14, 22)
     Column(
         modifier = rootModifier.padding(horizontal = padding.value.dp, vertical = verticalPadding.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -586,11 +601,75 @@ private fun WideWidget(
                 }
             }
         }
+        if (upcomingHours.isNotEmpty()) {
+            Row(
+                modifier =
+                    GlanceModifier
+                        .fillMaxWidth()
+                        .padding(top = if (height < 175f) 4.dp else (7 * bodyScale).dp),
+            ) {
+                upcomingHours.forEach { hour ->
+                    val hourTemp =
+                        WeatherFormat.temperatureShort(
+                            context,
+                            hour.temperatureC,
+                            settings.temperatureUnit,
+                            signed = true,
+                        )
+                    val hourTime = WeatherFormat.time(hour.time, zone)
+                    val hourCondition = WeatherFormat.condition(context, hour.condition)
+                    Column(
+                        modifier =
+                            GlanceModifier
+                                .defaultWeight()
+                                .clickable(
+                                    actionStartActivity(
+                                        widgetIntent(context, "weather://home?hour=${hour.time.toEpochMilli()}"),
+                                    ),
+                                ).semantics {
+                                    contentDescription = "$hourTime, $hourTemp, $hourCondition"
+                                },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        WidgetText(
+                            text = hourTime,
+                            color = colors.secondary,
+                            fontSize = hourFont.roundToInt(),
+                            textAlign = TextAlign.Center,
+                        )
+                        ConditionIcon(
+                            condition = hour.condition,
+                            isDay = hour.isDay,
+                            color = colors.secondary,
+                            sizeDp = hourIconDp,
+                        )
+                        WidgetText(
+                            text = hourTemp,
+                            color = colors.onSurface,
+                            fontSize = (hourFont + 2f).roundToInt(),
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
         Row(
             modifier =
                 GlanceModifier
                     .fillMaxWidth()
-                    .padding(top = if (height < 175f) 3.dp else (5 * bodyScale).dp),
+                    .padding(
+                        top =
+                            if (upcomingHours.isNotEmpty()) {
+                                5.dp
+                            } else if (height <
+                                175f
+                            ) {
+                                3.dp
+                            } else {
+                                (5 * bodyScale).dp
+                            },
+                    ),
         ) {
             days.forEach { day ->
                 DayColumn(
