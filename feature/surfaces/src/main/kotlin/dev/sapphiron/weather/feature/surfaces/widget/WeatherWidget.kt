@@ -481,7 +481,7 @@ private fun WideWidget(
             }
         }
     val extraLine =
-        if (height >= 185f && !dense) {
+        if (height >= 250f && !dense) {
             context.getString(
                 R.string.widget_wind,
                 WeatherFormat.wind(context, current.windMs, settings.windUnit),
@@ -513,7 +513,7 @@ private fun WideWidget(
     val labelFont = (tempFont * 0.82f).coerceIn(12f, 24f)
     val precipFont = (tempFont * 0.66f).coerceIn(11f, 20f)
     val showPrecipLine = config.showPrecip && !dense && height >= 185f
-    val showHourly = !dense && height >= 180f
+    val showHourly = !dense && height >= 250f
     val upcomingHours =
         if (showHourly) {
             snapshot.hourly
