@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Widget clock text never wraps or gets clipped: its font is measured against the available width and shrunk if needed, and the clock block takes only the width it needs.
 - The 5×2 widget forecast shows left-aligned day columns with a condition icon and separate high/low temperatures (`+4° +2°`) in larger adaptive typography; wide weather details scale with the widget size.
 - Wide widget top row splits into a left clock block (large `SAT, 2 Jan` date under the time) and a right-aligned weather block: icon with temperature, condition/feels line, place line, and the refresh button spanning the last two lines.
-- Wide widgets 5×3 and taller show precipitation probability and amount under each forecast day; 5×4 and taller add a six-hour forecast strip (13:00–18:00 with icons and temperatures, tapping opens that hour) and a wind/humidity line above the place. Short widgets keep no precipitation or extra lines.
+- Wide widgets 5×3 and taller show precipitation probability and amount under each forecast day; 5×4 and taller add a six-hour forecast strip (13:00–18:00 with icons and temperatures, tapping opens that hour), a wind/humidity line above the place, and adaptive spacing between the clock/weather, hourly and daily blocks. Short widgets keep no precipitation or extra lines.
 
 ## [0.2.0] - 2027-01-02
 

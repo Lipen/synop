@@ -526,6 +526,7 @@ private fun WideWidget(
     val hourCellWidth = (width - padding.value * 2) / 6f
     val hourFont = (hourCellWidth / 2.9f).coerceIn(13f, 20f)
     val hourIconDp = (hourFont * 1.15f).roundToInt().coerceIn(14, 22)
+    val sectionGap = ((height - 185f) / 7f).coerceIn(8f, 22f).dp
     Column(
         modifier = rootModifier.padding(horizontal = padding.value.dp, vertical = verticalPadding.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -606,7 +607,16 @@ private fun WideWidget(
                 modifier =
                     GlanceModifier
                         .fillMaxWidth()
-                        .padding(top = if (height < 175f) 4.dp else (7 * bodyScale).dp),
+                        .padding(
+                            top =
+                                if (upcomingHours.isNotEmpty()) {
+                                    sectionGap
+                                } else if (height < 175f) {
+                                    4.dp
+                                } else {
+                                    (7 * bodyScale).dp
+                                },
+                        ),
             ) {
                 upcomingHours.forEach { hour ->
                     val hourTemp =
@@ -661,7 +671,7 @@ private fun WideWidget(
                     .padding(
                         top =
                             if (upcomingHours.isNotEmpty()) {
-                                5.dp
+                                sectionGap
                             } else if (height <
                                 175f
                             ) {
