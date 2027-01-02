@@ -491,30 +491,25 @@ private fun WideWidget(
     val dayCount = (width / 78f).toInt().coerceIn(3, 5)
     val days = upcomingDays(snapshot, today, dayCount)
     val dayWidth = (width - padding.value * 2) / dayCount
-    val maxRangeChars =
+    val heightFactor = (height / 135f).coerceIn(0.9f, 1.4f)
+    val maxTempChars =
         days
             .maxOf {
                 WeatherFormat
-                    .temperatureRange(
-                        context,
-                        it.tempMinC,
-                        it.tempMaxC,
-                        settings.temperatureUnit,
-                        signed = true,
-                        withUnit = false,
-                    ).length
-            }.coerceAtLeast(5)
-    val maxLabelChars =
-        days.maxOf { WeatherFormat.dayLabel(context, it.date, today, zone).length }.coerceAtLeast(5)
-    val heightFactor = (height / 135f).coerceIn(0.9f, 1.4f)
-    val rangeFont =
+                    .temperatureShort(context, it.tempMaxC, settings.temperatureUnit, signed = true)
+                    .length +
+                    WeatherFormat
+                        .temperatureShort(context, it.tempMinC, settings.temperatureUnit, signed = true)
+                        .length
+            }.coerceAtLeast(6)
+    val iconDp = (28f * heightFactor).coerceIn(16f, 24f).roundToInt()
+    val tempFont =
         minOf(
-            dayWidth * 0.92f / (maxRangeChars * 0.30f),
-            dayWidth * 0.92f / (maxLabelChars * 0.30f) + 4f,
-            32f * heightFactor,
-        ).coerceIn(14f, 32f)
-    val labelFont = (rangeFont * 0.82f).coerceIn(12f, 26f)
-    val precipFont = (rangeFont * 0.66f).coerceIn(11f, 21f)
+            (dayWidth * 0.94f - iconDp - 4f) / (maxTempChars * 0.30f),
+            30f * heightFactor,
+        ).coerceIn(14f, 30f)
+    val labelFont = (tempFont * 0.82f).coerceIn(12f, 24f)
+    val precipFont = (tempFont * 0.66f).coerceIn(11f, 20f)
     val showPrecipLine = config.showPrecip && !dense && height >= 185f
     Column(
         modifier = rootModifier.padding(horizontal = padding.value.dp, vertical = verticalPadding.dp),
@@ -604,8 +599,9 @@ private fun WideWidget(
                     today = today,
                     zone = zone,
                     labelFont = labelFont,
-                    rangeFont = rangeFont,
+                    tempFont = tempFont,
                     precipFont = precipFont,
+                    iconDp = iconDp,
                     showPrecip = showPrecipLine,
                 )
             }
@@ -681,19 +677,15 @@ private fun DayColumn(
     today: LocalDate,
     zone: ZoneId,
     labelFont: Float,
-    rangeFont: Float,
+    tempFont: Float,
     precipFont: Float,
+    iconDp: Int,
     showPrecip: Boolean,
 ) {
-    val range =
-        WeatherFormat.temperatureRange(
-            context,
-            day.tempMinC,
-            day.tempMaxC,
-            settings.temperatureUnit,
-            signed = true,
-            withUnit = false,
-        )
+    val high =
+        WeatherFormat.temperatureShort(context, day.tempMaxC, settings.temperatureUnit, signed = true)
+    val low =
+        WeatherFormat.temperatureShort(context, day.tempMinC, settings.temperatureUnit, signed = true)
     val precip =
         if (!showPrecip) {
             null
@@ -715,34 +707,45 @@ private fun DayColumn(
                 }
             }
         }
+    val label = WeatherFormat.dayLabel(context, day.date, today, zone)
     Column(
         modifier =
             modifier
                 .clickable(actionStartActivity(widgetIntent(context, "weather://day?date=${day.date}")))
-                .semantics { contentDescription = listOfNotNull(range, precip).joinToString(", ") },
-        horizontalAlignment = Alignment.CenterHorizontally,
+                .semantics { contentDescription = listOfNotNull(label, high, low, precip).joinToString(", ") },
+        horizontalAlignment = Alignment.Start,
     ) {
         WidgetText(
-            text = WeatherFormat.dayLabel(context, day.date, today, zone),
-            color = colors.onSurface,
+            text = label,
+            color = colors.secondary,
             fontSize = labelFont.roundToInt(),
-            textAlign = TextAlign.Center,
+            modifier = GlanceModifier.fillMaxWidth(),
         )
-        WidgetText(
-            text = range,
-            color = colors.onSurface,
-            fontSize = rangeFont.roundToInt(),
-            fontWeight = FontWeight.Medium,
+        Row(
             modifier = GlanceModifier.padding(top = 1.dp),
-            textAlign = TextAlign.Center,
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ConditionIcon(day.condition, true, colors.secondary, iconDp)
+            Spacer(GlanceModifier.width(2.dp))
+            WidgetText(
+                text = high,
+                color = colors.onSurface,
+                fontSize = tempFont.roundToInt(),
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(GlanceModifier.width(3.dp))
+            WidgetText(
+                text = low,
+                color = colors.secondary,
+                fontSize = tempFont.roundToInt(),
+            )
+        }
         if (precip != null) {
             WidgetText(
                 text = precip,
                 color = colors.precipitation,
                 fontSize = precipFont.roundToInt(),
                 modifier = GlanceModifier.padding(top = 1.dp),
-                textAlign = TextAlign.Center,
             )
         }
     }

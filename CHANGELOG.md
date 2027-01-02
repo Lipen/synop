@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Widget clock text never wraps or gets clipped: its font is measured against the available width and shrunk if needed, and the clock block takes only the width it needs.
-- The 5×2 widget forecast uses larger adaptive day labels and temperature ranges (`+1…+4°`) instead of tiny text, and wide weather details scale with the widget size.
+- The 5×2 widget forecast shows left-aligned day columns with a condition icon and separate high/low temperatures (`+4° +2°`) in larger adaptive typography; wide weather details scale with the widget size.
 
 ## [0.2.0] - 2027-01-02
 
