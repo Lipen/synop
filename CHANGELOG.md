@@ -39,8 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - UV index: current value and level in the details grid, daily maximum and level in the 5-day forecast and in the Days metric grid.
 - Details grid pairs UV index with a Sun tile (sunrise, sunset, daylight duration) to keep two columns even.
 - Forecast page with a 15-day outlook: daily temperature range and precipitation charts with a Week / 15 days toggle, and a day list that opens any forecast day on the day page; the day page works for all 15 days.
-- Navigation with a three-item bottom bar for `Weather`, `Forecast` and `Places`: tabs switch in one tap and keep their own scroll and selection state; the day page and `Settings` stay nested pages with a back button, and system back from another tab returns to Weather.
-- Chart and label cleanup: the hourly chart lost the floating value bubble (exact temperature and precipitation live in the selected-hour header), day labels use short `Today` / `Tomorrow` / weekday forms in bands, selectors and lists, the five-day list opens a day page instead of expanding inline, and `-0°` rounding artifacts are gone.
+- Chart and label cleanup: day labels use short `Today` / `Tomorrow` / weekday forms in bands, selectors and lists, the five-day list opens a day page instead of expanding inline, and `-0°` rounding artifacts are gone.
 - Forecast lists show the daily low at the same text size as the high, so sub-zero pairs like `-20° / -30°` read equally well.
 - 15-day forecast rows stay compact (day, date, condition, precipitation, high/low) and open the detailed day page on tap.
 - Forecast page adds a `30 days` range: days 16-30 come from the free Open-Meteo Seasonal API (ensemble mean), shown as temperature-range and precipitation charts plus a seasonal-trend list; days 1-15 stay on the standard daily forecast.
@@ -50,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Day page composes lazily and prefetches neighbouring days, and hourly rows render as lazy list items, so swiping between days and scrolling the hourly list stay smooth.
 - Main-to-details flow cleaned up: the five-day section links to `All days` and the forecast page opens on 15 days, the 1/2/3-day window switch is gone (fixed 24-hour window), hero chips use whole degrees, the hourly header labels precipitation, the day page opens with a `Day forecast` header, and duplicate min–max captions are dropped.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
-- Hourly chart shows a value label at the selected point again: whole-degree temperature and precipitation amount when there is any; the selected-hour header uses whole degrees instead of tenths.
+- Hourly chart shows the selected point's temperature in a label above the marker and precipitation as a pill above its bar; the selected-hour header uses whole degrees instead of tenths.
 
 ### Fixed
 
