@@ -44,7 +44,6 @@ jobs:
             exit 1
           fi
           echo "VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Install missing Android SDK packages
         run: |

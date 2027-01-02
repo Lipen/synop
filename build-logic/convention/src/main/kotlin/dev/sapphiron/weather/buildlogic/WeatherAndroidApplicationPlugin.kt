@@ -6,6 +6,9 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 
+private const val RELEASE_VERSION_CODE_OFFSET = 50
+private const val DEV_VERSION_CODE_OFFSET = 60
+
 class WeatherAndroidApplicationPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
@@ -32,10 +35,14 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                             ?.trim()
                             ?.takeIf { it.isNotEmpty() }
                             ?: "0.0.0"
-                    versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull() ?: 1000
-                    versionName =
-                        providers.environmentVariable("VERSION_NAME").orNull?.takeIf { it.isNotBlank() }
-                            ?: "$projectVersion-dev"
+                    val parts = projectVersion.split(".")
+                    val baseVersionCode =
+                        (parts.getOrNull(0)?.toIntOrNull() ?: 0) * 1_000_000 +
+                            (parts.getOrNull(1)?.toIntOrNull() ?: 0) * 10_000 +
+                            (parts.getOrNull(2)?.toIntOrNull() ?: 0) * 100
+                    val releaseName = providers.environmentVariable("VERSION_NAME").orNull?.takeIf { it.isNotBlank() }
+                    versionCode = baseVersionCode + if (releaseName != null) RELEASE_VERSION_CODE_OFFSET else DEV_VERSION_CODE_OFFSET
+                    versionName = releaseName ?: "$projectVersion-dev"
                 }
                 buildFeatures { compose = true }
                 compileOptions {
@@ -69,6 +76,11 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                     }
                 }
                 buildTypes {
+                    debug {
+                        signingConfig =
+                            signingConfigs.findByName("release")
+                                ?: signingConfigs.getByName("debug")
+                    }
                     release {
                         isMinifyEnabled = true
                         isShrinkResources = true

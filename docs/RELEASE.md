@@ -7,8 +7,9 @@ Synop is released from `master` by a manually dispatched GitHub Actions workflow
 - `VERSION` holds the release version in `X.Y.Z` form. Releases stay in `0.x` until 1.0 is explicitly planned.
 - `just bump [patch|minor|major]` (default `minor`) raises `VERSION`, moves the `[Unreleased]` changelog entries under the new version with today's date, and commits `chore: release vX.Y.Z`. A `major` bump is refused while the project is `0.x`.
 - Pick the bump by the change itself: `patch` for fixes and small polish without new behaviour, `minor` for new features and noticeable interface changes, `major` only when 1.0 is planned.
-- Local builds use `<VERSION>-dev` as `versionName` and `versionCode` 1000.
-- Release builds use `versionName` from `VERSION` and `versionCode = 1000 + GitHub Actions run number`, so every release installs over local builds and increases monotonically. Installing a local build over a release is a downgrade and Android will refuse it.
+- `versionCode` is derived from `VERSION`: `major * 1_000_000 + minor * 10_000 + patch * 100`, plus 50 for a release build and 60 for a local `-dev` build. A local build of the same version therefore sorts just above its release, and the next patch or minor release sorts above both.
+- Local builds use `<VERSION>-dev` as `versionName`; release builds use `VERSION`. Installing a local build over a release of the same version works when both are signed with the same key (export the keystore variables below so debug builds use the release signing); with the default debug key Android rejects the update with a signature mismatch and the release has to be uninstalled first.
+- In-app update checks compare `versionName` with `-dev` stripped, so a local `X.Y.Z-dev` build is not offered the already-released `X.Y.Z` as an update, while a newer release `X.Y.W` (or a newer version) is offered, and its `versionCode` is higher than the local build's.
 - Release tags are `vX.Y.Z`, annotated, created by CI together with the GitHub Release; they are not GPG-signed.
 
 ## First-time setup

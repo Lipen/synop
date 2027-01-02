@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `versionCode` is derived from `VERSION`: a local `-dev` build sorts just above the release of the same version and the next version sorts above both, so a locally built APK signed with the release key installs over the matching release; with release keystore variables present, local debug builds use that signing.
+
 ### Added
 
 - Home screen widget with a live clock, current weather and daily forecast: tapping the clock opens the system alarms, the weather block opens the app, a day opens that day page; the refresh button refreshes the widget's place. Per-widget configuration picks the place and toggles feels-like and precipitation; the transparent layout scales typography and the number of days with the real widget size.
