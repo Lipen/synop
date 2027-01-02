@@ -60,4 +60,6 @@
     <string name="updates_error_corrupt">The downloaded file is corrupted</string>
     <string name="updates_error_generic">Could not check for updates</string>
     <string name="update_install_failed">Could not install the update</string>
+    <string name="updates_background_hint">We check once a day in the background and notify you about new versions when notifications are allowed.</string>
+    <string name="updates_enable_notifications">Allow notifications</string>
 </resources>

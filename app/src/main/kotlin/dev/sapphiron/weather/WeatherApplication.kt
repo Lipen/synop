@@ -8,6 +8,7 @@ import dev.sapphiron.weather.feature.locations.locationsModule
 import dev.sapphiron.weather.feature.settings.settingsModule
 import dev.sapphiron.weather.feature.surfaces.notification.NotificationUpdater
 import dev.sapphiron.weather.feature.surfaces.surfacesModule
+import dev.sapphiron.weather.feature.surfaces.work.UpdateWorkScheduler
 import dev.sapphiron.weather.feature.surfaces.work.WeatherWorkScheduler
 import dev.sapphiron.weather.feature.weather.weatherModule
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +52,9 @@ class WeatherApplication : Application() {
                 WeatherWorkScheduler.schedule(this@WeatherApplication, interval)
             } catch (e: Exception) {
                 // WorkManager is normally ready here; ignore scheduling failure and retry on next launch.
+            }
+            if (!packageName.endsWith(".debug")) {
+                runCatching { UpdateWorkScheduler.schedule(this@WeatherApplication) }
             }
         }
     }

@@ -2,6 +2,10 @@
 <resources>
     <string name="notification_channel_name">Weather</string>
     <string name="notification_channel_description">Current weather summary</string>
+    <string name="update_channel_name">App updates</string>
+    <string name="update_channel_description">New Synop releases</string>
+    <string name="update_notification_title">Update %1$s is available</string>
+    <string name="update_notification_text">Tap to open Synop and install it</string>
     <string name="notification_feels">Feels like %1$s</string>
     <string name="notification_detail_feels">&lt;b&gt;Feels like:&lt;/b&gt; %1$s</string>
     <string name="notification_detail_wind">&lt;b&gt;Wind:&lt;/b&gt; %1$s</string>

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,7 +92,8 @@ fun WeatherApp(
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = Settings())
     val context = LocalContext.current
     var availableUpdate by remember { mutableStateOf<AppUpdate?>(null) }
-    LaunchedEffect(Unit) {
+    var updateCheckToken by remember { mutableIntStateOf(0) }
+    LaunchedEffect(updateCheckToken) {
         if (!context.packageName.endsWith(".debug")) {
             val updateRepository = GlobalContext.get().get<UpdateRepository>()
             updateRepository.checkForUpdate(appVersion(context), force = false).onSuccess { availableUpdate = it }
@@ -124,6 +126,12 @@ fun WeatherApp(
                 WidgetDeepLink.Home -> {
                     backStack.clear()
                     backStack.add(AppScreen.Weather)
+                }
+
+                WidgetDeepLink.Update -> {
+                    backStack.clear()
+                    backStack.add(AppScreen.Weather)
+                    updateCheckToken++
                 }
 
                 is WidgetDeepLink.Hour -> {

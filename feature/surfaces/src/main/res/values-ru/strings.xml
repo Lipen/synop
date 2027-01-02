@@ -2,6 +2,10 @@
 <resources>
     <string name="notification_channel_name">Погода</string>
     <string name="notification_channel_description">Краткая сводка текущей погоды</string>
+    <string name="update_channel_name">Обновления приложения</string>
+    <string name="update_channel_description">Новые версии Synop</string>
+    <string name="update_notification_title">Доступно обновление %1$s</string>
+    <string name="update_notification_text">Нажмите, чтобы открыть Synop и установить</string>
     <string name="notification_feels">Ощущается %1$s</string>
     <string name="notification_detail_feels">&lt;b&gt;Ощущается:&lt;/b&gt; %1$s</string>
     <string name="notification_detail_wind">&lt;b&gt;Ветер:&lt;/b&gt; %1$s</string>

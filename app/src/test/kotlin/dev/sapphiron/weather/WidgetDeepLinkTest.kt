@@ -20,6 +20,7 @@ class WidgetDeepLinkTest {
             parseWidgetDeepLink(intent("weather://home?hour=1800000000000")),
         )
         assertEquals(WidgetDeepLink.Day("2027-01-04"), parseWidgetDeepLink(intent("weather://day?date=2027-01-04")))
+        assertEquals(WidgetDeepLink.Update, parseWidgetDeepLink(intent("weather://update")))
     }
 
     @Test

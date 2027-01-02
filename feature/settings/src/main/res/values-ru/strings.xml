@@ -60,4 +60,6 @@
     <string name="updates_error_corrupt">Загруженный файл повреждён</string>
     <string name="updates_error_generic">Не удалось проверить обновления</string>
     <string name="update_install_failed">Не удалось установить обновление</string>
+    <string name="updates_background_hint">Проверяем раз в день в фоне и сообщаем о новой версии уведомлением, если уведомления разрешены.</string>
+    <string name="updates_enable_notifications">Разрешить уведомления</string>
 </resources>

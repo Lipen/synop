@@ -6,6 +6,8 @@ import java.time.LocalDate
 sealed interface WidgetDeepLink {
     data object Home : WidgetDeepLink
 
+    data object Update : WidgetDeepLink
+
     data class Hour(
         val epochMillis: Long,
     ) : WidgetDeepLink
@@ -26,6 +28,10 @@ fun parseWidgetDeepLink(intent: Intent?): WidgetDeepLink? {
             } else {
                 rawHour.toLongOrNull()?.let { WidgetDeepLink.Hour(it) }
             }
+        }
+
+        "update" -> {
+            WidgetDeepLink.Update
         }
 
         "day" -> {

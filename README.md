@@ -38,7 +38,7 @@ The stack is Kotlin, Jetpack Compose and Material 3 on the front, Room and Open-
   Device location resolves to a readable place name and its card is never deleted; saved place names stay as you added them when you switch the app language.
 - **Offline first and cheap on requests.** The last snapshot lives in Room, screens render it immediately and mark stale data instead of showing an endless spinner.
   Concurrent refreshes for one place collapse into a single request, and the background interval is 30 minutes, 1 hour or 3 hours.
-- **Updates without Google Play.** The app checks GitHub Releases once a day and on demand, verifies the APK checksum, asks for the unknown-sources permission once and hands the file to the system installer.
+- **Updates without Google Play.** The app checks GitHub Releases once a day in the background (and on demand), posts a notification when a new version is available, verifies the APK checksum, asks for the unknown-sources permission once and hands the file to the system installer.
   Debug builds use a separate `dev.sapphiron.weather.debug` id, can coexist with the release app and never check for updates.
 
 ## What it does not

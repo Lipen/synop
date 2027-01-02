@@ -138,21 +138,28 @@ fun SettingsScreen(
     val context = LocalContext.current
     val isDebugPackage = remember(context) { context.packageName.endsWith(".debug") }
     var permissionDenied by remember { mutableStateOf(false) }
+    var notificationsAllowed by remember { mutableStateOf(hasPostNotificationPermission(context)) }
     var canInstallPackages by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         canInstallPackages = context.packageManager.canRequestPackageInstalls()
+        notificationsAllowed = hasPostNotificationPermission(context)
         onPauseOrDispose { }
     }
 
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationsAllowed = granted
             if (granted) {
                 permissionDenied = false
                 onNotificationsEnabled(true)
             } else {
                 permissionDenied = true
             }
+        }
+    val updateNotificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationsAllowed = granted
         }
 
     val systemName = AppLocale.systemLanguageName()
@@ -313,13 +320,7 @@ fun SettingsScreen(
                             permissionDenied = false
                             onNotificationsEnabled(false)
                         } else {
-                            val permissionGranted =
-                                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                                    ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.POST_NOTIFICATIONS,
-                                    ) == PackageManager.PERMISSION_GRANTED
-                            if (permissionGranted) {
+                            if (hasPostNotificationPermission(context)) {
                                 permissionDenied = false
                                 onNotificationsEnabled(true)
                             } else {
@@ -417,6 +418,12 @@ fun SettingsScreen(
                 UpdateControls(
                     updateState = updateState,
                     canInstallPackages = canInstallPackages,
+                    notificationsAllowed = notificationsAllowed,
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            updateNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
                     onCheckUpdates = onCheckUpdates,
                     onDownloadUpdate = onDownloadUpdate,
                     onInstall = { apk ->
@@ -454,6 +461,8 @@ fun SettingsScreen(
 private fun UpdateControls(
     updateState: UpdateUiState,
     canInstallPackages: Boolean,
+    notificationsAllowed: Boolean,
+    onRequestNotificationPermission: () -> Unit,
     onCheckUpdates: () -> Unit,
     onDownloadUpdate: (AppUpdate) -> Unit,
     onInstall: (File) -> Unit,
@@ -474,6 +483,16 @@ private fun UpdateControls(
             val busy = updateState is UpdateUiState.Checking || updateState is UpdateUiState.Downloading
             TextButton(onClick = onCheckUpdates, enabled = !busy) {
                 Text(stringResource(R.string.updates_check))
+            }
+        }
+        Text(
+            text = stringResource(R.string.updates_background_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!notificationsAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            TextButton(onClick = onRequestNotificationPermission) {
+                Text(stringResource(R.string.updates_enable_notifications))
             }
         }
         when (updateState) {
@@ -714,3 +733,8 @@ private fun LanguageOption(
 }
 
 private const val GITHUB_URL = "https://github.com/Lipen/synop"
+
+private fun hasPostNotificationPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+        PackageManager.PERMISSION_GRANTED
