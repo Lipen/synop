@@ -257,6 +257,19 @@ object WeatherFormat {
         date: LocalDate,
     ): String = DateTimeFormatter.ofPattern("d MMMM", locale(context)).format(date)
 
+    fun widgetDateLabel(
+        context: Context,
+        date: LocalDate,
+    ): String {
+        val locale = locale(context)
+        val formatted = DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(date)
+        val separator = formatted.indexOf(',')
+        if (separator <= 0) {
+            return formatted
+        }
+        return formatted.substring(0, separator).uppercase(locale) + formatted.substring(separator)
+    }
+
     fun dayLabel(
         context: Context,
         date: LocalDate,

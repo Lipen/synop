@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.provider.AlarmClock
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
@@ -224,7 +225,6 @@ private fun WidgetContent(
                 colors = colors,
                 today = today,
                 zone = zone,
-                updatedAgo = updatedAgo,
                 dense = dense,
                 refreshing = refreshing,
                 rootModifier = rootModifier,
@@ -388,6 +388,7 @@ private fun CompactWidget(
             dateSizeSp = 10,
             maxWidthDp = (width - 14f).coerceIn(70f, 120f),
             alarmAction = alarmAction,
+            center = true,
         )
         Row(
             modifier =
@@ -445,7 +446,6 @@ private fun WideWidget(
     colors: WidgetColors,
     today: LocalDate,
     zone: ZoneId,
-    updatedAgo: String,
     dense: Boolean,
     refreshing: Boolean,
     rootModifier: GlanceModifier,
@@ -522,9 +522,9 @@ private fun WideWidget(
             WidgetClock(
                 context = context,
                 colors = colors,
-                date = WeatherFormat.dateLabel(context, today),
+                date = WeatherFormat.widgetDateLabel(context, today),
                 timeSizeSp = (56 * clockScale).roundToInt(),
-                dateSizeSp = (14 * clockScale).roundToInt(),
+                dateSizeSp = (26 * clockScale).roundToInt().coerceIn(24, 30),
                 maxWidthDp = (width * 0.42f).coerceIn(110f, 180f),
                 alarmAction = alarmAction,
             )
@@ -539,48 +539,51 @@ private fun WideWidget(
                         modifier = GlanceModifier.clickable(homeAction),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ConditionIcon(current.condition, current.isDay, colors.secondary, (36 * bodyScale).roundToInt())
+                        ConditionIcon(
+                            current.condition,
+                            current.isDay,
+                            colors.secondary,
+                            (36 * bodyScale).roundToInt(),
+                        )
                         Spacer(GlanceModifier.width((4 * bodyScale).dp))
                         WidgetText(temperature, colors.onSurface, (46 * bodyScale).roundToInt(), FontWeight.Bold)
                     }
+                }
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth().padding(top = 1.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Spacer(GlanceModifier.defaultWeight())
+                    Column(horizontalAlignment = Alignment.End) {
+                        WidgetText(
+                            text = detail,
+                            color = colors.onSurface,
+                            fontSize = (15 * bodyScale).roundToInt(),
+                            fontWeight = FontWeight.Medium,
+                            modifier = GlanceModifier.clickable(homeAction),
+                            textAlign = TextAlign.End,
+                        )
+                        if (extraLine != null) {
+                            WidgetText(
+                                text = extraLine,
+                                color = colors.secondary,
+                                fontSize = (12 * bodyScale).roundToInt(),
+                                modifier = GlanceModifier.padding(top = 1.dp).clickable(homeAction),
+                                textAlign = TextAlign.End,
+                            )
+                        }
+                        if (place != null) {
+                            WidgetText(
+                                text = place,
+                                color = colors.secondary,
+                                fontSize = (13 * bodyScale).roundToInt(),
+                                modifier = GlanceModifier.padding(top = 1.dp).clickable(homeAction),
+                                textAlign = TextAlign.End,
+                            )
+                        }
+                    }
                     RefreshControl(context = context, colors = colors, refreshing = refreshing)
                 }
-                WidgetText(
-                    text = detail,
-                    color = colors.onSurface,
-                    fontSize = (15 * bodyScale).roundToInt(),
-                    fontWeight = FontWeight.Medium,
-                    modifier =
-                        GlanceModifier
-                            .fillMaxWidth()
-                            .padding(top = 1.dp)
-                            .clickable(homeAction),
-                    textAlign = TextAlign.End,
-                )
-                if (extraLine != null) {
-                    WidgetText(
-                        text = extraLine,
-                        color = colors.secondary,
-                        fontSize = (12 * bodyScale).roundToInt(),
-                        modifier =
-                            GlanceModifier
-                                .fillMaxWidth()
-                                .padding(top = 1.dp)
-                                .clickable(homeAction),
-                        textAlign = TextAlign.End,
-                    )
-                }
-                WidgetText(
-                    text = listOfNotNull(place, updatedAgo).joinToString(" · "),
-                    color = colors.secondary,
-                    fontSize = (12 * bodyScale).roundToInt(),
-                    modifier =
-                        GlanceModifier
-                            .fillMaxWidth()
-                            .padding(top = 1.dp)
-                            .clickable(homeAction),
-                    textAlign = TextAlign.End,
-                )
             }
         }
         Row(
@@ -619,6 +622,7 @@ private fun WidgetClock(
     dateSizeSp: Int,
     maxWidthDp: Float,
     alarmAction: Action?,
+    center: Boolean = false,
 ) {
     val metrics = context.resources.displayMetrics
     val availablePx = ((maxWidthDp - 4f) * metrics.density).coerceAtLeast(1f)
@@ -651,7 +655,8 @@ private fun WidgetClock(
             setTextViewTextSize(R.id.widget_clock_time, TypedValue.COMPLEX_UNIT_SP, fittedTimeSp.toFloat())
             setTextViewTextSize(R.id.widget_clock_date, TypedValue.COMPLEX_UNIT_SP, dateSizeSp.toFloat())
             setTextColor(R.id.widget_clock_time, colors.onSurface.toArgb())
-            setTextColor(R.id.widget_clock_date, colors.secondary.toArgb())
+            setTextColor(R.id.widget_clock_date, colors.onSurface.toArgb())
+            setInt(R.id.widget_clock_root, "setGravity", if (center) Gravity.CENTER_HORIZONTAL else Gravity.START)
             if (date != null) {
                 setTextViewText(R.id.widget_clock_date, date)
             } else {
