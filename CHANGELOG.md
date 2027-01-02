@@ -7,15 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- `versionCode` is derived from `VERSION`: a local `-dev` build sorts just above the release of the same version and the next version sorts above both, so a locally built APK signed with the release key installs over the matching release; with release keystore variables present, local debug builds use that signing.
+## [0.2.0] - 2027-01-02
 
 ### Added
 
 - Home screen widget with a big live clock and weather right-aligned next to it: temperatures are signed (`+3°`, `+1…+4 °C`), tapping the clock opens the system alarms, the weather opens the app, a day opens that day page, and the refresh button refreshes the widget's place. Per-widget configuration picks the place and toggles feels-like and precipitation. The transparent layout adapts to the real size: a one-line row, a compact 2×2 card, or a wide card with 3–4 forecast days; typography, day count, precipitation line and extra wind/humidity line appear or disappear by size.
-
 - In-app updates from GitHub Releases: the app checks the latest release once a day on launch and on demand in Settings → About, downloads the APK with SHA-256 verification and opens the system installer after allowing installs from unknown sources.
+
+### Changed
+
+- `versionCode` is derived from `VERSION`: a local `-dev` build sorts just above the release of the same version and the next version sorts above both, so a locally built APK signed with the release key installs over the matching release; with release keystore variables present, local debug builds use that signing.
 
 ## [0.1.0] - 2027-01-02
 
