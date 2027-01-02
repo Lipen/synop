@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - Debug builds use the `dev.sapphiron.weather.debug` application id and the `Synop (debug)` / `Синоп (debug)` launcher label, so they coexist with the release build; in-app update checks are disabled in debug builds.
