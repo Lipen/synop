@@ -395,26 +395,28 @@ private fun WindDetail(
                     )
                 }
                 rotate(degrees = windFlowDegrees(dirDeg), pivot = center) {
-                    val tip = Offset(center.x, center.y - (radius - 13.dp.toPx()))
+                    val span = radius - 4.dp.toPx()
+                    val tip = Offset(center.x, center.y - span)
+                    val tail = Offset(center.x, center.y + span)
                     drawLine(
                         color = primary,
-                        start = Offset(center.x, center.y + 15.dp.toPx()),
+                        start = tail,
                         end = tip,
-                        strokeWidth = 4.dp.toPx(),
+                        strokeWidth = 3.5.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
                     drawLine(
                         color = primary,
                         start = tip,
                         end = Offset(tip.x - 7.dp.toPx(), tip.y + 11.dp.toPx()),
-                        strokeWidth = 4.dp.toPx(),
+                        strokeWidth = 3.5.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
                     drawLine(
                         color = primary,
                         start = tip,
                         end = Offset(tip.x + 7.dp.toPx(), tip.y + 11.dp.toPx()),
-                        strokeWidth = 4.dp.toPx(),
+                        strokeWidth = 3.5.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
                 }

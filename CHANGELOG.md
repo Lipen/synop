@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Wind direction labels now state where the wind comes from (`с юга`, `from south`), the compass has cardinal markers, and all wind arrows point where the wind blows; the cloud scene keeps its star field and cloud shapes stable while scrubbing through hours.
+- Wind direction labels keep the familiar `южный` / `south` wording, the compass has cardinal markers, and the wind arrow runs from the source edge through the centre to the opposite edge (south wind points upward); the cloud scene keeps its star field and cloud shapes stable while scrubbing through hours.
 
 ## [0.3.0] - 2027-01-02
 

@@ -42,13 +42,13 @@
     <string name="data_attribution">Data: Open-Meteo (CC BY 4.0)</string>
 
     <string-array name="wind_directions">
-        <item>from north</item>
-        <item>from northeast</item>
-        <item>from east</item>
-        <item>from southeast</item>
-        <item>from south</item>
-        <item>from southwest</item>
-        <item>from west</item>
-        <item>from northwest</item>
+        <item>north</item>
+        <item>northeast</item>
+        <item>east</item>
+        <item>southeast</item>
+        <item>south</item>
+        <item>southwest</item>
+        <item>west</item>
+        <item>northwest</item>
     </string-array>
 </resources>

@@ -85,7 +85,7 @@
     <string name="update_action">Update</string>
 
     <string name="detail_section_why">What shapes it</string>
-    <string name="wind_compass_a11y">Wind %1$s, %2$d°</string>
+    <string name="wind_compass_a11y">Wind direction %1$s, %2$d°</string>
     <string name="wind_level_calm">Calm</string>
     <string name="wind_level_light">Light</string>
     <string name="wind_level_moderate">Moderate</string>
