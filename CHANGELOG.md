@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Detail tiles on the main screen now open modal bottom sheets with a visualization and a small interaction for each metric: wind compass with a 12-hour strip, pressure barometer and trend chart, side-by-side air/feels-like thermometers with dual-line chart, humidity drop with dew-point comfort zone, interactive cloud sky scene with sun/moon arc, skyline and daily cloud ribbon, 12-hour precipitation bars with summary, UV gauge with hourly chart and protection range, and a draggable sun arc with countdown.
 
+### Fixed
+
+- Wind direction labels now state where the wind comes from (`с юга`, `from south`), the compass has cardinal markers, and all wind arrows point where the wind blows; the cloud scene keeps its star field and cloud shapes stable while scrubbing through hours.
+
 ## [0.3.0] - 2027-01-02
 
 ### Added

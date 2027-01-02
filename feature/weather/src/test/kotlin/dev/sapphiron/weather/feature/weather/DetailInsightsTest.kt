@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.abs
 
 class DetailInsightsTest {
     private fun hour(
@@ -117,6 +118,28 @@ class DetailInsightsTest {
         assertTrue(heavy.size > light.size)
         assertTrue(heavy.all { it.tone in 0f..1f && it.x in 0f..1f && it.scale > 0f })
         assertTrue(cloudNoise(1, 2) in 0f..1f)
+    }
+
+    @Test
+    fun windFlowDegreesOpposesMeteorologicalDirection() {
+        assertEquals(0f, windFlowDegrees(180))
+        assertEquals(180f, windFlowDegrees(0))
+        assertEquals(3f, windFlowDegrees(183))
+        assertEquals(270f, windFlowDegrees(90))
+    }
+
+    @Test
+    fun cloudLayoutKeepsShapeAcrossHours() {
+        val first = cloudClusters(0.5f, 12)
+        val next = cloudClusters(0.5f, 13)
+        assertEquals(first.size, next.size)
+        first.zip(next).forEach { (a, b) ->
+            assertEquals(a.y, b.y, 0.0001f)
+            assertEquals(a.scale, b.scale, 0.0001f)
+            assertEquals(a.tone, b.tone, 0.0001f)
+            assertEquals(a.seed, b.seed)
+            assertTrue(abs(a.x - b.x) < 0.01f)
+        }
     }
 
     @Test

@@ -313,6 +313,23 @@ private fun WindDetail(
     val secondary = MaterialTheme.colorScheme.secondary
     val outline = MaterialTheme.colorScheme.outline
     val compassDescription = stringResource(R.string.wind_compass_a11y, directionText, dirDeg)
+    val cardinalLabels =
+        listOf(
+            stringResource(R.string.wind_cardinal_north),
+            stringResource(R.string.wind_cardinal_east),
+            stringResource(R.string.wind_cardinal_south),
+            stringResource(R.string.wind_cardinal_west),
+        )
+    val textMeasurer = rememberTextMeasurer()
+    val cardinalLayouts =
+        remember(cardinalLabels, outline) {
+            cardinalLabels.map {
+                textMeasurer.measure(
+                    it,
+                    TextStyle(fontSize = 11.sp, color = outline, fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
     ModalCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -325,8 +342,9 @@ private fun WindDetail(
                         .size(150.dp)
                         .semantics { contentDescription = compassDescription },
             ) {
-                val radius = size.minDimension / 2f - 10.dp.toPx()
                 val center = Offset(size.width / 2f, size.height / 2f)
+                val outer = size.minDimension / 2f - 8.dp.toPx()
+                val radius = outer - 16.dp.toPx()
                 drawCircle(
                     color = outline.copy(alpha = 0.25f),
                     radius = radius,
@@ -335,7 +353,7 @@ private fun WindDetail(
                 )
                 for (i in 0 until 8) {
                     val angle = Math.toRadians(i * 45.0 - 90.0)
-                    val inner = radius - if (i % 2 == 0) 10.dp.toPx() else 6.dp.toPx()
+                    val inner = radius - if (i % 2 == 0) 9.dp.toPx() else 5.dp.toPx()
                     drawLine(
                         color = outline.copy(alpha = if (i % 2 == 0) 0.7f else 0.35f),
                         start =
@@ -352,11 +370,35 @@ private fun WindDetail(
                         cap = StrokeCap.Round,
                     )
                 }
-                rotate(degrees = dirDeg.toFloat(), pivot = center) {
-                    val tip = Offset(center.x, center.y - radius + 18.dp.toPx())
+                val cardinalDirections =
+                    listOf(
+                        Offset(0f, -1f),
+                        Offset(1f, 0f),
+                        Offset(0f, 1f),
+                        Offset(-1f, 0f),
+                    )
+                val labelRadius = outer - 4.dp.toPx()
+                cardinalLayouts.forEachIndexed { index, layout ->
+                    val direction = cardinalDirections[index]
+                    val labelCenter =
+                        Offset(
+                            center.x + direction.x * labelRadius,
+                            center.y + direction.y * labelRadius,
+                        )
+                    drawText(
+                        textLayoutResult = layout,
+                        topLeft =
+                            Offset(
+                                labelCenter.x - layout.size.width / 2f,
+                                labelCenter.y - layout.size.height / 2f,
+                            ),
+                    )
+                }
+                rotate(degrees = windFlowDegrees(dirDeg), pivot = center) {
+                    val tip = Offset(center.x, center.y - (radius - 13.dp.toPx()))
                     drawLine(
                         color = primary,
-                        start = Offset(center.x, center.y + 16.dp.toPx()),
+                        start = Offset(center.x, center.y + 15.dp.toPx()),
                         end = tip,
                         strokeWidth = 4.dp.toPx(),
                         cap = StrokeCap.Round,
@@ -364,14 +406,14 @@ private fun WindDetail(
                     drawLine(
                         color = primary,
                         start = tip,
-                        end = Offset(tip.x - 8.dp.toPx(), tip.y + 12.dp.toPx()),
+                        end = Offset(tip.x - 7.dp.toPx(), tip.y + 11.dp.toPx()),
                         strokeWidth = 4.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
                     drawLine(
                         color = primary,
                         start = tip,
-                        end = Offset(tip.x + 8.dp.toPx(), tip.y + 12.dp.toPx()),
+                        end = Offset(tip.x + 7.dp.toPx(), tip.y + 11.dp.toPx()),
                         strokeWidth = 4.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
@@ -461,11 +503,27 @@ private fun WindDetail(
                     cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
                 )
                 val arrowBase = Offset(cx, 18.dp.toPx())
-                rotate(degrees = hour.windDirDeg.toFloat(), pivot = arrowBase) {
+                val arrowColor = if (index == safeIndex) primary else outline.copy(alpha = 0.7f)
+                rotate(degrees = windFlowDegrees(hour.windDirDeg), pivot = arrowBase) {
+                    val tip = Offset(cx, arrowBase.y - 7.dp.toPx())
                     drawLine(
-                        color = if (index == safeIndex) primary else outline.copy(alpha = 0.7f),
-                        start = Offset(cx, arrowBase.y + 8.dp.toPx()),
-                        end = Offset(cx, arrowBase.y - 8.dp.toPx()),
+                        color = arrowColor,
+                        start = Offset(cx, arrowBase.y + 7.dp.toPx()),
+                        end = tip,
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    drawLine(
+                        color = arrowColor,
+                        start = tip,
+                        end = Offset(tip.x - 3.5.dp.toPx(), tip.y + 4.5.dp.toPx()),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    drawLine(
+                        color = arrowColor,
+                        start = tip,
+                        end = Offset(tip.x + 3.5.dp.toPx(), tip.y + 4.5.dp.toPx()),
                         strokeWidth = 2.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
@@ -1020,6 +1078,7 @@ private val SkyDayCloudShade = Color(0xFFA7BAD9)
 private val SkyNightCloudShade = Color(0xFF5E7398)
 private val SkyHorizonFar = Color(0xFF1B2942)
 private val SkyHorizonNear = Color(0xFF0B111D)
+private const val SKY_STAR_SEED = 907
 
 @Composable
 private fun CloudDetail(
@@ -1158,13 +1217,14 @@ private fun CloudDetail(
                             endY = h,
                         ),
                 )
-                val starAlpha = (1f - daylight / 0.3f).coerceIn(0f, 1f) * (1f - cover * 0.92f)
+                val skyBodyAlpha = (1f - cover * 1.1f).coerceIn(0f, 1f)
+                val starAlpha = (1f - daylight / 0.3f).coerceIn(0f, 1f) * skyBodyAlpha
                 if (starAlpha > 0.02f) {
                     for (i in 0 until 26) {
-                        val x = cloudNoise(hourSeed + 7, i) * w
-                        val y = cloudNoise(hourSeed + 19, i) * horizonY * 0.72f
-                        val radius = minOf(w, h) * 0.004f * (0.6f + 0.9f * cloudNoise(hourSeed + 31, i))
-                        val alpha = starAlpha * (0.35f + 0.65f * cloudNoise(hourSeed + 43, i))
+                        val x = cloudNoise(SKY_STAR_SEED, i) * w
+                        val y = cloudNoise(SKY_STAR_SEED, i + 19) * horizonY * 0.72f
+                        val radius = minOf(w, h) * 0.004f * (0.6f + 0.9f * cloudNoise(SKY_STAR_SEED, i + 31))
+                        val alpha = starAlpha * (0.35f + 0.65f * cloudNoise(SKY_STAR_SEED, i + 43))
                         drawCircle(Color.White.copy(alpha = alpha), radius, Offset(x, y))
                     }
                 }
@@ -1175,7 +1235,6 @@ private fun CloudDetail(
                         horizonY + sin(angle.toDouble()).toFloat() * horizonY * 0.58f,
                     )
                 val unit = minOf(w, h)
-                val skyBodyAlpha = (1f - cover * 1.1f).coerceIn(0f, 1f)
                 if (skyBodyAlpha > 0.02f) {
                     if (isDay) {
                         drawCircle(SkySun.copy(alpha = 0.14f * skyBodyAlpha), unit * 0.17f, celestial)
@@ -1209,7 +1268,7 @@ private fun CloudDetail(
                     drawCloudBank(
                         horizonY = horizonY,
                         topY = top - h * 0.035f,
-                        seed = hourSeed + 41,
+                        seed = 41,
                         topColor = lerp(cloudShade, cloudLight, 0.42f),
                         bottomColor = lerp(cloudShade, cloudLight, 0.18f),
                         bumpCount = 8,
@@ -1217,7 +1276,7 @@ private fun CloudDetail(
                     drawCloudBank(
                         horizonY = horizonY,
                         topY = top + h * 0.035f,
-                        seed = hourSeed + 97,
+                        seed = 97,
                         topColor = lerp(cloudShade, cloudLight, 0.72f),
                         bottomColor = cloudShade,
                         bumpCount = 9,

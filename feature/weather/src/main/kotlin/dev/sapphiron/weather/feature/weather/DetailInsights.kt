@@ -175,6 +175,11 @@ internal fun windLevel(ms: Double): WindLevel =
         else -> WindLevel.STRONG
     }
 
+internal fun windFlowDegrees(fromDegrees: Int): Float {
+    val normalized = ((fromDegrees % 360) + 360) % 360
+    return ((normalized + 180) % 360).toFloat()
+}
+
 internal enum class WindLevel {
     CALM,
     LIGHT,
@@ -205,18 +210,23 @@ internal fun cloudNoise(
 
 internal fun cloudClusters(
     cover: Float,
-    seed: Int,
+    hourSeed: Int,
 ): List<CloudCluster> {
     val safeCover = cover.coerceIn(0f, 1f)
     if (safeCover <= 0f) return emptyList()
+    val baseSeed = 733
+    val drift = ((Math.floorMod(hourSeed, 24)) / 24f - 0.5f) * 0.03f
     val clusters = ArrayList<CloudCluster>(4)
     for (i in 0 until 4) {
         val visibility = ((safeCover - (0.05f + i * 0.15f)) / 0.20f).coerceIn(0f, 1f)
         if (visibility <= 0f) continue
-        val x = ((i + 0.5f) / 4f + (cloudNoise(seed, i + 120) - 0.5f) * 0.12f).coerceIn(0.1f, 0.9f)
-        val y = 0.34f + cloudNoise(seed, i + 160) * 0.24f
-        val scale = (0.5f + cloudNoise(seed, i + 200) * 0.35f) * (0.7f + 0.35f * visibility)
-        clusters += CloudCluster(x, y, scale, 0.62f + 0.30f * visibility, seed + i * 31 + 500)
+        val x =
+            ((i + 0.5f) / 4f + (cloudNoise(baseSeed, i + 120) - 0.5f) * 0.12f + drift)
+                .coerceIn(0.1f, 0.9f)
+        val y = 0.34f + cloudNoise(baseSeed, i + 160) * 0.24f
+        val scale = (0.5f + cloudNoise(baseSeed, i + 200) * 0.35f) * (0.7f + 0.35f * visibility)
+        val tone = 0.62f + 0.30f * visibility
+        clusters += CloudCluster(x, y, scale, tone, baseSeed + i * 31 + 500)
     }
     return clusters
 }

@@ -85,7 +85,7 @@
     <string name="update_action">Update</string>
 
     <string name="detail_section_why">What shapes it</string>
-    <string name="wind_compass_a11y">Wind direction %1$s, %2$d°</string>
+    <string name="wind_compass_a11y">Wind %1$s, %2$d°</string>
     <string name="wind_level_calm">Calm</string>
     <string name="wind_level_light">Light</string>
     <string name="wind_level_moderate">Moderate</string>
@@ -93,6 +93,10 @@
     <string name="wind_gusts">Gusts</string>
     <string name="wind_gusts_high">Gusts up to %1$s</string>
     <string name="wind_compass_caption">%1$s · %2$d°</string>
+    <string name="wind_cardinal_north">N</string>
+    <string name="wind_cardinal_east">E</string>
+    <string name="wind_cardinal_south">S</string>
+    <string name="wind_cardinal_west">W</string>
     <string name="wind_next_hours">Next 12 hours</string>
     <string name="pressure_both">%1$s · %2$s</string>
     <string name="pressure_trend_value">Trend: %1$s</string>
