@@ -43,6 +43,7 @@
     <string name="about_github_title">Synop на GitHub</string>
     <string name="about_github_subtitle">Исходный код и релизы</string>
     <string name="version_format">Версия %1$s</string>
+    <string name="updates_debug_note">Обновления недоступны в debug-сборке</string>
     <string name="updates_title">Обновления</string>
     <string name="updates_check">Проверить</string>
     <string name="updates_checking">Проверяю обновления…</string>

@@ -77,6 +77,7 @@ class WeatherAndroidApplicationPlugin : Plugin<Project> {
                 }
                 buildTypes {
                     debug {
+                        applicationIdSuffix = ".debug"
                         signingConfig =
                             signingConfigs.findByName("release")
                                 ?: signingConfigs.getByName("debug")

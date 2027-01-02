@@ -90,7 +90,12 @@ fun SettingsRoute(
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val version = remember(context) { appVersion(context) }
-    LaunchedEffect(version) { viewModel.checkForUpdates(version, force = false) }
+    val isDebugPackage = remember(context) { context.packageName.endsWith(".debug") }
+    LaunchedEffect(version) {
+        if (!isDebugPackage) {
+            viewModel.checkForUpdates(version, force = false)
+        }
+    }
     SettingsScreen(
         onBack = onBack,
         settings = settings,
@@ -129,6 +134,7 @@ fun SettingsScreen(
     onNotificationsEnabled: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    val isDebugPackage = remember(context) { context.packageName.endsWith(".debug") }
     var permissionDenied by remember { mutableStateOf(false) }
     var canInstallPackages by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
     val scope = rememberCoroutineScope()
@@ -394,30 +400,38 @@ fun SettingsScreen(
                     )
                 }
             }
-            UpdateControls(
-                updateState = updateState,
-                canInstallPackages = canInstallPackages,
-                onCheckUpdates = onCheckUpdates,
-                onDownloadUpdate = onDownloadUpdate,
-                onInstall = { apk ->
-                    scope.launch(Dispatchers.IO) {
-                        val failed = runCatching { installApk(context, apk) }.isFailure
-                        if (failed) {
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(context, R.string.update_install_failed, Toast.LENGTH_LONG).show()
+            if (isDebugPackage) {
+                Text(
+                    text = stringResource(R.string.updates_debug_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                UpdateControls(
+                    updateState = updateState,
+                    canInstallPackages = canInstallPackages,
+                    onCheckUpdates = onCheckUpdates,
+                    onDownloadUpdate = onDownloadUpdate,
+                    onInstall = { apk ->
+                        scope.launch(Dispatchers.IO) {
+                            val failed = runCatching { installApk(context, apk) }.isFailure
+                            if (failed) {
+                                withContext(Dispatchers.Main) {
+                                    Toast.makeText(context, R.string.update_install_failed, Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
-                    }
-                },
-                onOpenInstallPermission = {
-                    val intent =
-                        Intent(
-                            AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            "package:${context.packageName}".toUri(),
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
-                },
-            )
+                    },
+                    onOpenInstallPermission = {
+                        val intent =
+                            Intent(
+                                AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                "package:${context.packageName}".toUri(),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    },
+                )
+            }
             Text(
                 text = stringResource(R.string.version_format, version),
                 style = MaterialTheme.typography.labelMedium,

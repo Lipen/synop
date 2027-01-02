@@ -43,6 +43,7 @@
     <string name="about_github_title">Synop on GitHub</string>
     <string name="about_github_subtitle">Source code and releases</string>
     <string name="version_format">Version %1$s</string>
+    <string name="updates_debug_note">Updates are unavailable in debug builds</string>
     <string name="updates_title">Updates</string>
     <string name="updates_check">Check</string>
     <string name="updates_checking">Checking for updates…</string>
