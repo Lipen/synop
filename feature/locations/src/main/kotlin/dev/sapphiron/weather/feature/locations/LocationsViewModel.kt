@@ -9,6 +9,7 @@ import dev.sapphiron.weather.domain.model.LocationSearchResult
 import dev.sapphiron.weather.domain.provider.WeatherProviderException
 import dev.sapphiron.weather.domain.repository.DataError
 import dev.sapphiron.weather.domain.repository.LocationsRepository
+import dev.sapphiron.weather.domain.surfaces.SurfaceUpdater
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,6 +37,7 @@ data class LocationsUiState(
 @OptIn(FlowPreview::class)
 class LocationsViewModel(
     private val locationsRepository: LocationsRepository,
+    private val surfaceUpdater: SurfaceUpdater,
 ) : ViewModel() {
     private val query = MutableStateFlow("")
     private val results = MutableStateFlow<List<LocationSearchResult>>(emptyList())
@@ -128,6 +130,7 @@ class LocationsViewModel(
                 }
             if (existing != null) {
                 locationsRepository.setPrimary(existing.id)
+                surfaceUpdater.updateAll()
                 clearSearch()
                 return@launch
             }
@@ -146,6 +149,7 @@ class LocationsViewModel(
                 )
             locationsRepository.add(location)
             locationsRepository.setPrimary(location.id)
+            surfaceUpdater.updateAll()
             clearSearch()
         }
     }
@@ -172,6 +176,7 @@ class LocationsViewModel(
                 )
             locationsRepository.add(location)
             locationsRepository.setPrimary(location.id)
+            surfaceUpdater.updateAll()
         }
     }
 
@@ -184,11 +189,17 @@ class LocationsViewModel(
     }
 
     fun setPrimary(location: Location) {
-        viewModelScope.launch { locationsRepository.setPrimary(location.id) }
+        viewModelScope.launch {
+            locationsRepository.setPrimary(location.id)
+            surfaceUpdater.updateAll()
+        }
     }
 
     fun remove(location: Location) {
-        viewModelScope.launch { locationsRepository.remove(location.id) }
+        viewModelScope.launch {
+            locationsRepository.remove(location.id)
+            surfaceUpdater.updateAll()
+        }
     }
 
     private companion object {
@@ -200,5 +211,5 @@ class LocationsViewModel(
 
 val locationsModule =
     module {
-        viewModel { LocationsViewModel(get()) }
+        viewModel { LocationsViewModel(get(), get()) }
     }

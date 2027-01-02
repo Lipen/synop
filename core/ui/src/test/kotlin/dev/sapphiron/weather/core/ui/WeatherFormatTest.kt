@@ -71,6 +71,21 @@ class WeatherFormatTest {
     }
 
     @Test
+    fun updatedAgoShowsShortRelativeAge() {
+        val app = RuntimeEnvironment.getApplication()
+        val russian = app.withLocale(Locale.forLanguageTag("ru"))
+        val english = app.withLocale(Locale.forLanguageTag("en"))
+        val base = Instant.parse("2027-01-01T18:36:00Z")
+
+        assertEquals("только что", WeatherFormat.updatedAgo(russian, base, base))
+        assertEquals("5 мин назад", WeatherFormat.updatedAgo(russian, base, base.plusSeconds(300)))
+        assertEquals("2 ч назад", WeatherFormat.updatedAgo(russian, base, base.plusSeconds(7_200)))
+        assertEquals("just now", WeatherFormat.updatedAgo(english, base, base))
+        assertEquals("5m ago", WeatherFormat.updatedAgo(english, base, base.plusSeconds(300)))
+        assertEquals("2h ago", WeatherFormat.updatedAgo(english, base, base.plusSeconds(7_200)))
+    }
+
+    @Test
     fun dayLabelNamesYesterdayTodayAndTomorrow() {
         val app = RuntimeEnvironment.getApplication()
         val russian = app.withLocale(Locale.forLanguageTag("ru"))

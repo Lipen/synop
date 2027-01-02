@@ -83,7 +83,10 @@ private enum class AppTab(
 }
 
 @Composable
-fun WeatherApp() {
+fun WeatherApp(
+    deepLink: WidgetDeepLink? = null,
+    onDeepLinkHandled: () -> Unit = {},
+) {
     val settingsRepository = remember { GlobalContext.get().get<SettingsRepository>() }
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = Settings())
     val context = LocalContext.current
@@ -108,7 +111,34 @@ fun WeatherApp() {
                     ),
             ) { mutableStateListOf(AppScreen.Weather) }
         var pendingDaysDate by remember { mutableStateOf<String?>(null) }
+        var pendingHourMillis by remember { mutableStateOf<Long?>(null) }
         val screenStateHolder = rememberSaveableStateHolder()
+        LaunchedEffect(deepLink) {
+            when (val link = deepLink) {
+                null -> {
+                    return@LaunchedEffect
+                }
+
+                WidgetDeepLink.Home -> {
+                    backStack.clear()
+                    backStack.add(AppScreen.Weather)
+                }
+
+                is WidgetDeepLink.Hour -> {
+                    backStack.clear()
+                    backStack.add(AppScreen.Weather)
+                    pendingHourMillis = link.epochMillis
+                }
+
+                is WidgetDeepLink.Day -> {
+                    backStack.clear()
+                    backStack.add(AppScreen.Weather)
+                    pendingDaysDate = link.date
+                    backStack.add(AppScreen.Day)
+                }
+            }
+            onDeepLinkHandled()
+        }
         val current = backStack.lastOrNull() ?: AppScreen.Weather
         val activeTab = AppTab.entries.firstOrNull { it.screen == current }
 
@@ -163,6 +193,8 @@ fun WeatherApp() {
                                                 backStack.add(AppScreen.Day)
                                             },
                                             availableUpdate = availableUpdate,
+                                            pendingHourMillis = pendingHourMillis,
+                                            onHourConsumed = { pendingHourMillis = null },
                                         )
                                     }
 

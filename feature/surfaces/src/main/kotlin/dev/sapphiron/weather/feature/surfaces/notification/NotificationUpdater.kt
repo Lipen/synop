@@ -23,10 +23,10 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.core.ui.WeatherFormat
-import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.repository.WeatherRepository
 import dev.sapphiron.weather.domain.settings.SettingsRepository
 import dev.sapphiron.weather.feature.surfaces.R
+import dev.sapphiron.weather.feature.surfaces.weatherConditionIcon
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 import java.time.temporal.ChronoUnit
@@ -97,7 +97,7 @@ object NotificationUpdater {
                 launchIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        val icon = notificationIcon(current.condition, current.isDay)
+        val icon = weatherConditionIcon(current.condition, current.isDay)
         val views =
             RemoteViews(localizedContext.packageName, R.layout.notification_weather).apply {
                 setImageViewResource(R.id.notification_icon, icon)
@@ -236,39 +236,6 @@ object NotificationUpdater {
             }
         manager.createNotificationChannel(channel)
     }
-
-    private fun notificationIcon(
-        condition: WeatherCondition,
-        isDay: Boolean,
-    ): Int =
-        when (condition) {
-            WeatherCondition.CLEAR, WeatherCondition.MAINLY_CLEAR -> {
-                if (isDay) R.drawable.ic_stat_clear else R.drawable.ic_stat_night
-            }
-
-            WeatherCondition.PARTLY_CLOUDY -> {
-                if (isDay) R.drawable.ic_stat_weather else R.drawable.ic_stat_night
-            }
-
-            WeatherCondition.DRIZZLE, WeatherCondition.FREEZING_DRIZZLE,
-            WeatherCondition.RAIN, WeatherCondition.FREEZING_RAIN,
-            WeatherCondition.RAIN_SHOWERS,
-            -> {
-                R.drawable.ic_stat_rain
-            }
-
-            WeatherCondition.SNOW, WeatherCondition.SNOW_SHOWERS -> {
-                R.drawable.ic_stat_snow
-            }
-
-            WeatherCondition.THUNDERSTORM -> {
-                R.drawable.ic_stat_thunder
-            }
-
-            WeatherCondition.OVERCAST, WeatherCondition.FOG, WeatherCondition.UNKNOWN -> {
-                R.drawable.ic_stat_weather
-            }
-        }
 
     private fun hasPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

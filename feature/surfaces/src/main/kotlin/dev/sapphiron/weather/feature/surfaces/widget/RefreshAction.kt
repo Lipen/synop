@@ -1,15 +1,20 @@
 package dev.sapphiron.weather.feature.surfaces.widget
 
 import android.content.Context
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.state.updateAppWidgetState
 import dev.sapphiron.weather.domain.repository.LocationsRepository
-import dev.sapphiron.weather.domain.repository.WeatherRepository
-import dev.sapphiron.weather.feature.surfaces.notification.NotificationUpdater
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
+import java.time.Clock
+
+internal val WIDGET_REFRESHING_AT = longPreferencesKey("refreshing_at")
+
+internal const val WIDGET_REFRESH_TIMEOUT_MILLIS = 30_000L
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(
@@ -18,14 +23,18 @@ class RefreshAction : ActionCallback {
         parameters: ActionParameters,
     ) {
         val koin = GlobalContext.get()
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        val config = WidgetConfigStore.load(context, appWidgetId)
+        val locations = koin.get<LocationsRepository>().observeLocations().first()
         val locationId =
-            koin
-                .get<LocationsRepository>()
-                .observePrimaryLocation()
-                .first()
-                ?.id ?: return
-        koin.get<WeatherRepository>().refresh(locationId, force = true)
-        WeatherWidget().updateAll(context)
-        NotificationUpdater.update(context)
+            locations.firstOrNull { it.id == config.locationId }?.id
+                ?: (locations.firstOrNull { it.isPrimary } ?: locations.firstOrNull())?.id
+                ?: return
+        val clock = koin.get<Clock>()
+        updateAppWidgetState(context, glanceId) { prefs ->
+            prefs[WIDGET_REFRESHING_AT] = clock.millis()
+        }
+        WeatherWidget().update(context, glanceId)
+        WidgetRefreshWorker.enqueue(context, locationId)
     }
 }

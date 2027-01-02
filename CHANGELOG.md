@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Home screen widget with a live clock, current weather and daily forecast: tapping the clock opens the system alarms, the weather block opens the app, a day opens that day page; the refresh button refreshes the widget's place. Per-widget configuration picks the place and toggles feels-like and precipitation; the transparent layout scales typography and the number of days with the real widget size.
+
 - In-app updates from GitHub Releases: the app checks the latest release once a day on launch and on demand in Settings → About, downloads the APK with SHA-256 verification and opens the system installer after allowing installs from unknown sources.
 
 ## [0.1.0] - 2027-01-02

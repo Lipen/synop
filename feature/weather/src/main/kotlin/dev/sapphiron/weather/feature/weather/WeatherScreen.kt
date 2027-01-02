@@ -145,6 +145,8 @@ fun WeatherRoute(
     onOpenForecast: () -> Unit = {},
     onOpenDay: (LocalDate) -> Unit = {},
     availableUpdate: AppUpdate? = null,
+    pendingHourMillis: Long? = null,
+    onHourConsumed: () -> Unit = {},
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -156,6 +158,8 @@ fun WeatherRoute(
         onOpenForecast = onOpenForecast,
         onOpenDay = onOpenDay,
         availableUpdate = availableUpdate,
+        pendingHourMillis = pendingHourMillis,
+        onHourConsumed = onHourConsumed,
     )
 }
 
@@ -169,6 +173,8 @@ fun WeatherScreen(
     onOpenForecast: () -> Unit = {},
     onOpenDay: (LocalDate) -> Unit = {},
     availableUpdate: AppUpdate? = null,
+    pendingHourMillis: Long? = null,
+    onHourConsumed: () -> Unit = {},
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -234,6 +240,8 @@ fun WeatherScreen(
                             onOpenForecast = onOpenForecast,
                             onOpenDay = onOpenDay,
                             availableUpdate = availableUpdate,
+                            pendingHourMillis = pendingHourMillis,
+                            onHourConsumed = onHourConsumed,
                             darkTheme = darkTheme,
                         )
                     }
@@ -430,6 +438,8 @@ private fun WeatherContent(
     onOpenForecast: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     availableUpdate: AppUpdate?,
+    pendingHourMillis: Long?,
+    onHourConsumed: () -> Unit,
     darkTheme: Boolean,
 ) {
     val context = LocalContext.current
@@ -453,6 +463,12 @@ private fun WeatherContent(
             if (index == -1) hours.lastIndex.coerceAtLeast(0) else index
         }
     var selectedHourMillis by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(pendingHourMillis) {
+        if (pendingHourMillis != null) {
+            selectedHourMillis = pendingHourMillis
+            onHourConsumed()
+        }
+    }
     val selectedHourIndex = nearestHourIndex(hours, selectedHourMillis) ?: nowIndex
     val safeSelectedHour = selectedHourIndex.coerceIn(0, (hours.size - 1).coerceAtLeast(0))
     val selectHour: (Int) -> Unit = { index ->

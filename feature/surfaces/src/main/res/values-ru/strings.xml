@@ -12,4 +12,13 @@
     <string name="widget_open">Открыть приложение</string>
     <string name="widget_refresh">Обновить</string>
     <string name="widget_no_data">Откройте приложение, чтобы загрузить погоду</string>
+    <string name="widget_refreshing">Обновляю…</string>
+    <string name="widget_configure_title">Виджет погоды</string>
+    <string name="widget_configure_location">Место</string>
+    <string name="widget_configure_options">Показывать</string>
+    <string name="widget_configure_feels">Ощущаемая температура</string>
+    <string name="widget_configure_precip">Осадки</string>
+    <string name="widget_configure_add">Добавить</string>
+    <string name="widget_configure_cancel">Отмена</string>
+    <string name="widget_configure_device_location">Место устройства</string>
 </resources>
