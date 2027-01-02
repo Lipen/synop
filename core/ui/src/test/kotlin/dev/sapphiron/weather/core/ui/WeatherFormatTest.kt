@@ -71,6 +71,26 @@ class WeatherFormatTest {
     }
 
     @Test
+    fun signedTemperatureRangeAddsPlusForPositiveValues() {
+        val app = RuntimeEnvironment.getApplication()
+        val english = app.withLocale(Locale.forLanguageTag("en"))
+
+        assertEquals("1…4\u00A0°C", WeatherFormat.temperatureRange(english, 1.2, 4.4, TemperatureUnit.CELSIUS))
+        assertEquals(
+            "+1…+4\u00A0°C",
+            WeatherFormat.temperatureRange(english, 1.2, 4.4, TemperatureUnit.CELSIUS, signed = true),
+        )
+        assertEquals(
+            "-3…0\u00A0°C",
+            WeatherFormat.temperatureRange(english, -3.4, -0.2, TemperatureUnit.CELSIUS, signed = true),
+        )
+        assertEquals(
+            "-3…+2\u00A0°C",
+            WeatherFormat.temperatureRange(english, -2.6, 2.4, TemperatureUnit.CELSIUS, signed = true),
+        )
+    }
+
+    @Test
     fun updatedAgoShowsShortRelativeAge() {
         val app = RuntimeEnvironment.getApplication()
         val russian = app.withLocale(Locale.forLanguageTag("ru"))

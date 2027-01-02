@@ -4,10 +4,17 @@ import dev.sapphiron.weather.domain.model.DailyForecast
 import dev.sapphiron.weather.domain.model.WeatherSnapshot
 import java.time.LocalDate
 
-internal enum class WidgetFormat { COMPACT, WIDE }
+internal enum class WidgetFormat { ROW, COMPACT, WIDE }
 
-internal fun widgetFormat(widthDp: Float): WidgetFormat =
-    if (widthDp < 200f) WidgetFormat.COMPACT else WidgetFormat.WIDE
+internal fun widgetFormat(
+    widthDp: Float,
+    heightDp: Float,
+): WidgetFormat =
+    when {
+        heightDp < 100f -> WidgetFormat.ROW
+        widthDp < 200f -> WidgetFormat.COMPACT
+        else -> WidgetFormat.WIDE
+    }
 
 internal fun upcomingDays(
     snapshot: WeatherSnapshot,

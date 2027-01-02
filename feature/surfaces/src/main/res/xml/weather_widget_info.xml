@@ -4,7 +4,7 @@
     android:configure="dev.sapphiron.weather.feature.surfaces.widget.WidgetConfigActivity"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minHeight="110dp"
-    android:minResizeHeight="110dp"
+    android:minResizeHeight="50dp"
     android:minResizeWidth="110dp"
     android:minWidth="110dp"
     android:resizeMode="horizontal|vertical"

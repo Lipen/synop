@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Home screen widget with a live clock, current weather and daily forecast: tapping the clock opens the system alarms, the weather block opens the app, a day opens that day page; the refresh button refreshes the widget's place. Per-widget configuration picks the place and toggles feels-like and precipitation; the transparent layout scales typography and the number of days with the real widget size.
+- Home screen widget with a big live clock and weather right-aligned next to it: temperatures are signed (`+3°`, `+1…+4 °C`), tapping the clock opens the system alarms, the weather opens the app, a day opens that day page, and the refresh button refreshes the widget's place. Per-widget configuration picks the place and toggles feels-like and precipitation. The transparent layout adapts to the real size: a one-line row, a compact 2×2 card, or a wide card with 3–4 forecast days; typography, day count, precipitation line and extra wind/humidity line appear or disappear by size.
 
 - In-app updates from GitHub Releases: the app checks the latest release once a day on launch and on demand in Settings → About, downloads the APK with SHA-256 verification and opens the system installer after allowing installs from unknown sources.
 

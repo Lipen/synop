@@ -21,4 +21,5 @@
     <string name="widget_configure_add">Add</string>
     <string name="widget_configure_cancel">Cancel</string>
     <string name="widget_configure_device_location">Device location</string>
+    <string name="widget_wind">Wind %1$s · humidity %2$d%%</string>
 </resources>

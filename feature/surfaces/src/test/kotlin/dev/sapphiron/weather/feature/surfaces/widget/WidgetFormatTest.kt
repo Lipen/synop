@@ -12,10 +12,12 @@ import java.time.LocalDate
 class WidgetFormatTest {
     @Test
     fun selectsFormatByWidgetSize() {
-        assertEquals(WidgetFormat.COMPACT, widgetFormat(110f))
-        assertEquals(WidgetFormat.COMPACT, widgetFormat(180f))
-        assertEquals(WidgetFormat.WIDE, widgetFormat(250f))
-        assertEquals(WidgetFormat.WIDE, widgetFormat(350f))
+        assertEquals(WidgetFormat.ROW, widgetFormat(350f, 70f))
+        assertEquals(WidgetFormat.ROW, widgetFormat(150f, 70f))
+        assertEquals(WidgetFormat.COMPACT, widgetFormat(150f, 150f))
+        assertEquals(WidgetFormat.COMPACT, widgetFormat(180f, 230f))
+        assertEquals(WidgetFormat.WIDE, widgetFormat(350f, 150f))
+        assertEquals(WidgetFormat.WIDE, widgetFormat(250f, 230f))
     }
 
     @Test
