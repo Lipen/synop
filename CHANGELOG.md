@@ -7,13 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- Bottom navigation has two tabs, `Weather` and `Forecast`; `Places` opens from the place name in the header as a nested page with a back button.
-- Background refresh setting offers 30 minutes (default and recommended), 1 hour and 3 hours with a short explanation; values below 30 minutes read as 30.
-- The `About` card in settings links to the GitHub repository.
-
-## [0.1.0] - 2027-01-01
+## [0.1.0] - 2027-01-02
 
 ### Added
 
@@ -30,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bottom navigation has two tabs, `Weather` and `Forecast`; `Places` opens from the place name in the header as a nested page with a back button.
+- Background refresh setting offers 30 minutes (default and recommended), 1 hour and 3 hours with a short explanation; values below 30 minutes read as 30.
+- The `About` card in settings links to the GitHub repository.
 - Interface rebuilt around a fast answer first and details on demand: expanded days and hours open in place instead of new screens, charts replace duplicated hourly strips, and nothing explains the obvious.
 - Places screen rebuilt: `My location` is a permanent card separate from saved places, the active place is always visible, and removing the active saved place falls back to the device or the next place.
 - Launcher icon shows a white cloud with a copper sun on an indigo gradient; the palette is indigo and copper with atmospheric gradients.
@@ -53,7 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Day page composes lazily and prefetches neighbouring days, and hourly rows render as lazy list items, so swiping between days and scrolling the hourly list stay smooth.
 - Main-to-details flow cleaned up: the five-day section links to `All days` and the forecast page opens on 15 days, the 1/2/3-day window switch is gone (fixed 24-hour window), hero chips use whole degrees, the hourly header labels precipitation, the day page opens with a `Day forecast` header, and duplicate min–max captions are dropped.
 - Data attributions (Open-Meteo CC BY 4.0, © OpenStreetMap contributors) live in Settings → Data sources.
-
 - Hourly chart shows a value label at the selected point again: whole-degree temperature and precipitation amount when there is any; the selected-hour header uses whole degrees instead of tenths.
 
 ### Fixed
