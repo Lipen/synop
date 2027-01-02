@@ -2163,6 +2163,7 @@ private fun DetailsGrid(state: WeatherUiState) {
                 kotlin.math.abs(Duration.between(it.time, current.time).seconds)
             }
     val windDirection = WeatherFormat.windDirection(context, current.windDirDeg)
+    var activeDetail by remember { mutableStateOf<DetailIconKind?>(null) }
     val windSupporting =
         stringResource(
             R.string.detail_wind_supporting,
@@ -2186,6 +2187,7 @@ private fun DetailsGrid(state: WeatherUiState) {
                 title = stringResource(R.string.detail_wind),
                 value = WeatherFormat.wind(context, current.windMs, settings.windUnit),
                 supporting = windSupporting,
+                onClick = { activeDetail = DetailIconKind.WIND },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             DetailCard(
@@ -2193,6 +2195,7 @@ private fun DetailsGrid(state: WeatherUiState) {
                 title = stringResource(R.string.detail_pressure),
                 value = WeatherFormat.pressure(context, current.pressureHpa, settings.pressureUnit),
                 supporting = stringResource(R.string.detail_pressure_supporting),
+                onClick = { activeDetail = DetailIconKind.PRESSURE },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
@@ -2202,12 +2205,14 @@ private fun DetailsGrid(state: WeatherUiState) {
                 title = stringResource(R.string.detail_feels),
                 value = WeatherFormat.temperature(context, current.feelsLikeC, settings.temperatureUnit),
                 supporting = stringResource(R.string.detail_feels_supporting),
+                onClick = { activeDetail = DetailIconKind.FEELS },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             DetailCard(
                 icon = DetailIconKind.HUMIDITY,
                 title = stringResource(R.string.detail_humidity),
                 value = "${current.humidityPercent}%",
+                onClick = { activeDetail = DetailIconKind.HUMIDITY },
                 supporting =
                     stringResource(
                         R.string.detail_humidity_supporting,
@@ -2222,12 +2227,14 @@ private fun DetailsGrid(state: WeatherUiState) {
                 title = stringResource(R.string.detail_cloud),
                 value = "${current.cloudCoverPercent}%",
                 supporting = cloudDescription,
+                onClick = { activeDetail = DetailIconKind.CLOUD },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             DetailCard(
                 icon = DetailIconKind.PRECIPITATION,
                 title = stringResource(R.string.detail_precipitation),
                 value = WeatherFormat.precipitation(context, current.precipitationMm, settings.precipUnit),
+                onClick = { activeDetail = DetailIconKind.PRECIPITATION },
                 supporting =
                     hourly?.precipProbabilityPercent?.let { probability ->
                         stringResource(R.string.detail_precipitation_supporting, probability)
@@ -2274,6 +2281,7 @@ private fun DetailsGrid(state: WeatherUiState) {
                         title = stringResource(R.string.uv_index),
                         value = uvValue(uv),
                         supporting = stringResource(uvLevel(uv).labelRes()),
+                        onClick = { activeDetail = DetailIconKind.UV },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -2283,11 +2291,15 @@ private fun DetailsGrid(state: WeatherUiState) {
                         title = stringResource(R.string.detail_sun),
                         value = sunValue,
                         supporting = sunSupporting,
+                        onClick = { activeDetail = DetailIconKind.SUN },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
             }
         }
+    }
+    activeDetail?.let { kind ->
+        DetailsModalSheet(kind = kind, state = state, onDismiss = { activeDetail = null })
     }
 }
 
@@ -2310,12 +2322,20 @@ private fun DetailCard(
     value: String,
     supporting: String,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)),
-        modifier = modifier,
+        modifier =
+            modifier.then(
+                if (onClick != null) {
+                    Modifier.clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Column(
             modifier =
@@ -2350,7 +2370,7 @@ private fun DetailCard(
     }
 }
 
-private enum class DetailIconKind {
+internal enum class DetailIconKind {
     WIND,
     PRESSURE,
     FEELS,
@@ -2362,7 +2382,7 @@ private enum class DetailIconKind {
 }
 
 @Composable
-private fun DetailIcon(
+internal fun DetailIcon(
     kind: DetailIconKind,
     modifier: Modifier = Modifier,
 ) {
