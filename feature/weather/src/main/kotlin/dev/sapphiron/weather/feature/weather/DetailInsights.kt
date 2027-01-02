@@ -4,6 +4,8 @@ import dev.sapphiron.weather.domain.model.HourlyPoint
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sin
 
 internal enum class ComfortZone {
     DRY,
@@ -183,6 +185,40 @@ internal enum class WindLevel {
 internal fun formatDurationMinutes(minutes: Long): Pair<Long, Long> {
     val safe = abs(minutes).coerceAtLeast(0)
     return safe / 60 to safe % 60
+}
+
+internal data class CloudCluster(
+    val x: Float,
+    val y: Float,
+    val scale: Float,
+    val tone: Float,
+    val seed: Int,
+)
+
+internal fun cloudNoise(
+    seed: Int,
+    index: Int,
+): Float {
+    val value = sin(seed * 12.9898 + index * 78.233) * 43758.5453
+    return (value - floor(value)).toFloat()
+}
+
+internal fun cloudClusters(
+    cover: Float,
+    seed: Int,
+): List<CloudCluster> {
+    val safeCover = cover.coerceIn(0f, 1f)
+    if (safeCover <= 0f) return emptyList()
+    val clusters = ArrayList<CloudCluster>(4)
+    for (i in 0 until 4) {
+        val visibility = ((safeCover - (0.05f + i * 0.15f)) / 0.20f).coerceIn(0f, 1f)
+        if (visibility <= 0f) continue
+        val x = ((i + 0.5f) / 4f + (cloudNoise(seed, i + 120) - 0.5f) * 0.12f).coerceIn(0.1f, 0.9f)
+        val y = 0.34f + cloudNoise(seed, i + 160) * 0.24f
+        val scale = (0.5f + cloudNoise(seed, i + 200) * 0.35f) * (0.7f + 0.35f * visibility)
+        clusters += CloudCluster(x, y, scale, 0.62f + 0.30f * visibility, seed + i * 31 + 500)
+    }
+    return clusters
 }
 
 private const val PRESSURE_TREND_THRESHOLD_HPA = 1.0

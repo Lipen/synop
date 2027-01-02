@@ -109,6 +109,17 @@ class DetailInsightsTest {
     }
 
     @Test
+    fun cloudClustersGrowWithCoverAndStayInFrame() {
+        assertTrue(cloudClusters(0f, 1).isEmpty())
+        val light = cloudClusters(0.3f, 1)
+        val heavy = cloudClusters(0.95f, 1)
+        assertTrue(light.isNotEmpty())
+        assertTrue(heavy.size > light.size)
+        assertTrue(heavy.all { it.tone in 0f..1f && it.x in 0f..1f && it.scale > 0f })
+        assertTrue(cloudNoise(1, 2) in 0f..1f)
+    }
+
+    @Test
     fun fractionsClampToScale() {
         assertEquals(0f, uvFraction(-1.0))
         assertEquals(1f, uvFraction(20.0))

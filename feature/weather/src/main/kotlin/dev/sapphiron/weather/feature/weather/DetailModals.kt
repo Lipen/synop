@@ -42,14 +42,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -80,6 +84,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -1001,6 +1007,20 @@ private fun HumidityDetail(
     }
 }
 
+private val SkyDayTop = Color(0xFF3F5F9E)
+private val SkyDayBottom = Color(0xFFB7CDEE)
+private val SkyNightTop = Color(0xFF0B1220)
+private val SkyNightBottom = Color(0xFF263757)
+private val SkyTwilight = Color(0xFFE5A36E)
+private val SkySun = Color(0xFFFFE1A3)
+private val SkyMoon = Color(0xFFE8EEF9)
+private val SkyDayCloud = Color(0xFFF2F6FD)
+private val SkyNightCloud = Color(0xFF9FB3D4)
+private val SkyDayCloudShade = Color(0xFFA7BAD9)
+private val SkyNightCloudShade = Color(0xFF5E7398)
+private val SkyHorizonFar = Color(0xFF1B2942)
+private val SkyHorizonNear = Color(0xFF0B111D)
+
 @Composable
 private fun CloudDetail(
     context: android.content.Context,
@@ -1021,101 +1041,444 @@ private fun CloudDetail(
     val safeIndex = selectedIndex.coerceIn(0, (dayHours.size - 1).coerceAtLeast(0))
     val selected = dayHours.getOrNull(safeIndex)
     val cloudPercent = selected?.cloudCoverPercent ?: current.cloudCoverPercent
-    val isDay = selected?.isDay ?: current.isDay
     val condition = WeatherFormat.condition(context, selected?.condition ?: current.condition)
     val today = anchor.atZone(zone).toLocalDate()
+    val selectedTime = selected?.time ?: current.time
+    val selectedLocal = selectedTime.atZone(zone)
+    val localDate = selectedLocal.toLocalDate()
+    val dailyToday = snapshot.daily.firstOrNull { it.date == localDate }
+    val sunrise = dailyToday?.sunrise
+    val sunset = dailyToday?.sunset
+    val isDay =
+        if (sunrise != null && sunset != null && sunset.isAfter(sunrise)) {
+            !selectedTime.isBefore(sunrise) && selectedTime.isBefore(sunset)
+        } else {
+            selected?.isDay ?: current.isDay
+        }
+    val localHour = selectedLocal.hour + selectedLocal.minute / 60f
+    val arcProgress =
+        when {
+            sunrise != null && sunset != null && sunset.isAfter(sunrise) && isDay -> {
+                val total =
+                    Duration
+                        .between(sunrise, sunset)
+                        .toMillis()
+                        .toFloat()
+                        .coerceAtLeast(1f)
+                (Duration.between(sunrise, selectedTime).toMillis().toFloat() / total).coerceIn(0f, 1f)
+            }
+
+            sunrise != null && sunset != null && sunset.isAfter(sunrise) -> {
+                if (selectedTime.isBefore(sunrise)) {
+                    val previousSunset =
+                        snapshot.daily.firstOrNull { it.date == localDate.minusDays(1) }?.sunset
+                            ?: sunrise.minus(Duration.ofHours(12))
+                    val total =
+                        Duration
+                            .between(previousSunset, sunrise)
+                            .toMillis()
+                            .toFloat()
+                            .coerceAtLeast(1f)
+                    (Duration.between(previousSunset, selectedTime).toMillis().toFloat() / total).coerceIn(0f, 1f)
+                } else {
+                    val nextSunrise =
+                        snapshot.daily.firstOrNull { it.date == localDate.plusDays(1) }?.sunrise
+                            ?: sunset.plus(Duration.ofHours(12))
+                    val total =
+                        Duration
+                            .between(sunset, nextSunrise)
+                            .toMillis()
+                            .toFloat()
+                            .coerceAtLeast(1f)
+                    (Duration.between(sunset, selectedTime).toMillis().toFloat() / total).coerceIn(0f, 1f)
+                }
+            }
+
+            isDay -> {
+                ((localHour - 6f) / 12f).coerceIn(0f, 1f)
+            }
+
+            else -> {
+                (((localHour + 6f) % 24f) / 12f).coerceIn(0f, 1f)
+            }
+        }
+    val twilight =
+        if (sunrise != null && sunset != null) {
+            val toSunrise = abs(Duration.between(selectedTime, sunrise).toMinutes()).toFloat()
+            val toSunset = abs(Duration.between(selectedTime, sunset).toMinutes()).toFloat()
+            (1f - minOf(toSunrise, toSunset) / 55f).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+    val daylight = if (isDay) (0.35f + 0.65f * sin(PI * arcProgress).toFloat()).coerceIn(0.35f, 1f) else 0f
+    val hourSeed = (selectedTime.epochSecond / 3600L).toInt()
+    val cover = cloudFraction(cloudPercent)
+    val clusters = remember(cover, hourSeed) { cloudClusters(cover, hourSeed) }
+    val selectedText =
+        stringResource(
+            R.string.cloud_selected,
+            selected?.let { hourLabel(context, it.time, zone, today) } ?: stringResource(R.string.now),
+            cloudPercent,
+        )
     val primary = MaterialTheme.colorScheme.primary
-    val variant = MaterialTheme.colorScheme.surfaceVariant
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val nightTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f)
     ModalCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly,
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(236.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = "$condition, $selectedText"
+                    }.then(
+                        if (dayHours.isNotEmpty()) {
+                            Modifier.hourScrub(dayHours.size) { selectedIndex = it }
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
-            Box(
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                val horizonY = h * 0.80f
+                val tone = (0.35f + 0.65f * daylight).coerceIn(0f, 1f)
+                val cloudLight = lerp(SkyNightCloud, SkyDayCloud, tone)
+                val cloudShade = lerp(SkyNightCloudShade, SkyDayCloudShade, tone)
+                val skyTop = lerp(SkyNightTop, SkyDayTop, daylight)
+                val skyBottom = lerp(lerp(SkyNightBottom, SkyDayBottom, daylight), SkyTwilight, twilight * 0.78f)
+                drawRect(
+                    brush =
+                        Brush.verticalGradient(
+                            colors = listOf(skyTop, lerp(skyTop, skyBottom, 0.55f), skyBottom),
+                            startY = 0f,
+                            endY = h,
+                        ),
+                )
+                val starAlpha = (1f - daylight / 0.3f).coerceIn(0f, 1f) * (1f - cover * 0.92f)
+                if (starAlpha > 0.02f) {
+                    for (i in 0 until 26) {
+                        val x = cloudNoise(hourSeed + 7, i) * w
+                        val y = cloudNoise(hourSeed + 19, i) * horizonY * 0.72f
+                        val radius = minOf(w, h) * 0.004f * (0.6f + 0.9f * cloudNoise(hourSeed + 31, i))
+                        val alpha = starAlpha * (0.35f + 0.65f * cloudNoise(hourSeed + 43, i))
+                        drawCircle(Color.White.copy(alpha = alpha), radius, Offset(x, y))
+                    }
+                }
+                val angle = PI.toFloat() + arcProgress * PI.toFloat()
+                val celestial =
+                    Offset(
+                        w * 0.5f + cos(angle.toDouble()).toFloat() * w * 0.38f,
+                        horizonY + sin(angle.toDouble()).toFloat() * horizonY * 0.58f,
+                    )
+                val unit = minOf(w, h)
+                val skyBodyAlpha = (1f - cover * 1.1f).coerceIn(0f, 1f)
+                if (skyBodyAlpha > 0.02f) {
+                    if (isDay) {
+                        drawCircle(SkySun.copy(alpha = 0.14f * skyBodyAlpha), unit * 0.17f, celestial)
+                        drawCircle(SkySun.copy(alpha = 0.20f * skyBodyAlpha), unit * 0.10f, celestial)
+                        drawCircle(SkySun.copy(alpha = skyBodyAlpha), unit * 0.058f, celestial)
+                    } else {
+                        val moonRadius = unit * 0.052f
+                        drawCircle(SkyMoon.copy(alpha = 0.13f * skyBodyAlpha), unit * 0.15f, celestial)
+                        drawCircle(SkyMoon.copy(alpha = skyBodyAlpha), moonRadius, celestial)
+                        drawCircle(
+                            SkyNightCloudShade.copy(alpha = 0.55f * skyBodyAlpha),
+                            moonRadius * 0.22f,
+                            celestial + Offset(moonRadius * 0.28f, -moonRadius * 0.22f),
+                        )
+                        drawCircle(
+                            SkyNightCloudShade.copy(alpha = 0.45f * skyBodyAlpha),
+                            moonRadius * 0.15f,
+                            celestial + Offset(-moonRadius * 0.30f, moonRadius * 0.16f),
+                        )
+                        drawCircle(
+                            SkyNightCloudShade.copy(alpha = 0.40f * skyBodyAlpha),
+                            moonRadius * 0.11f,
+                            celestial + Offset(moonRadius * 0.05f, moonRadius * 0.42f),
+                        )
+                    }
+                }
+                clusters.forEach { cluster -> drawCloudCluster(cluster, cloudLight, cloudShade) }
+                val bank = ((cover - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                if (bank > 0f) {
+                    val top = h * (0.56f - 0.44f * bank)
+                    drawCloudBank(
+                        horizonY = horizonY,
+                        topY = top - h * 0.035f,
+                        seed = hourSeed + 41,
+                        topColor = lerp(cloudShade, cloudLight, 0.42f),
+                        bottomColor = lerp(cloudShade, cloudLight, 0.18f),
+                        bumpCount = 8,
+                    )
+                    drawCloudBank(
+                        horizonY = horizonY,
+                        topY = top + h * 0.035f,
+                        seed = hourSeed + 97,
+                        topColor = lerp(cloudShade, cloudLight, 0.72f),
+                        bottomColor = cloudShade,
+                        bumpCount = 9,
+                    )
+                }
+                drawCloudHorizon()
+                drawRect(
+                    brush =
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color(0xCC000000)),
+                            startY = h * 0.56f,
+                            endY = h,
+                        ),
+                )
+            }
+            Column(
                 modifier =
                     Modifier
-                        .size(150.dp)
-                        .semantics { contentDescription = "$condition, $cloudPercent%" },
-                contentAlignment = Alignment.Center,
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
-                Canvas(modifier = Modifier.size(150.dp)) {
-                    val radius = size.minDimension / 2f - 6.dp.toPx()
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    drawCircle(color = variant, radius = radius, center = center)
-                    val cover = cloudFraction(cloudPercent)
-                    val coverColor =
-                        if (isDay) primary.copy(alpha = 0.55f) else primary.copy(alpha = 0.28f)
-                    drawArc(
-                        color = coverColor,
-                        startAngle = -90f,
-                        sweepAngle = 360f * cover,
-                        useCenter = true,
-                        topLeft = Offset(center.x - radius, center.y - radius),
-                        size = Size(radius * 2f, radius * 2f),
-                    )
-                    drawCircle(
-                        color = primary.copy(alpha = 0.35f),
-                        radius = radius,
-                        center = center,
-                        style = Stroke(1.5.dp.toPx()),
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$cloudPercent%", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        condition,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = "$cloudPercent%",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Text(
+                    text = condition,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.84f),
+                )
             }
         }
     }
     if (dayHours.isNotEmpty()) {
         SectionTitle(stringResource(R.string.cloud_chart))
-        val selectedText =
-            stringResource(
-                R.string.cloud_selected,
-                selected?.let { hourLabel(context, it.time, zone, today) } ?: stringResource(R.string.now),
-                cloudPercent,
-            )
         Canvas(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
+                    .height(112.dp)
                     .semantics {
                         role = Role.Button
                         contentDescription = selectedText
                     }.hourScrub(dayHours.size) { selectedIndex = it },
         ) {
+            val top = 12.dp.toPx()
+            val bottom = size.height - 10.dp.toPx()
+            val plotLeft = 8.dp.toPx()
+            val plotRight = size.width - 8.dp.toPx()
+            val plotWidth = plotRight - plotLeft
             val count = dayHours.size
-            val step = size.width / count
-            val baseY = size.height - 8.dp.toPx()
-            val maxBar = size.height - 18.dp.toPx()
+            val bandWidth = plotWidth / count
+            val dayBand = primary.copy(alpha = 0.06f)
             dayHours.forEachIndexed { index, hour ->
-                val cx = step * index + step / 2f
-                if (index == safeIndex) {
-                    drawRoundRect(
-                        color = primary.copy(alpha = 0.14f),
-                        topLeft = Offset(step * index + 1.dp.toPx(), 0f),
-                        size = Size(step - 2.dp.toPx(), size.height),
-                        cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
-                    )
-                }
-                val fraction = cloudFraction(hour.cloudCoverPercent)
-                val barHeight = maxBar * fraction
-                drawRoundRect(
-                    color = if (index == safeIndex) primary else primary.copy(alpha = 0.45f),
-                    topLeft = Offset(cx - step * 0.22f, baseY - barHeight),
-                    size = Size(step * 0.44f, barHeight.coerceAtLeast(2.dp.toPx())),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+                drawRect(
+                    color = if (hour.isDay) dayBand else nightTint,
+                    topLeft = Offset(plotLeft + bandWidth * index, top),
+                    size = Size(bandWidth, bottom - top),
                 )
             }
+            for (level in 1..3) {
+                val y = top + (bottom - top) * level / 4f
+                drawLine(
+                    color = primary.copy(alpha = 0.10f),
+                    start = Offset(plotLeft, y),
+                    end = Offset(plotRight, y),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+            val line = Path()
+            val area = Path()
+            val stepX = if (count > 1) plotWidth / (count - 1) else 0f
+            dayHours.forEachIndexed { index, hour ->
+                val x = if (count > 1) plotLeft + index * stepX else (plotLeft + plotRight) / 2f
+                val y = bottom - cloudFraction(hour.cloudCoverPercent) * (bottom - top)
+                if (index == 0) {
+                    line.moveTo(x, y)
+                    area.moveTo(x, y)
+                } else {
+                    line.lineTo(x, y)
+                    area.lineTo(x, y)
+                }
+            }
+            val lastX = if (count > 1) plotRight else (plotLeft + plotRight) / 2f
+            val firstX = if (count > 1) plotLeft else (plotLeft + plotRight) / 2f
+            area.lineTo(lastX, bottom)
+            area.lineTo(firstX, bottom)
+            area.close()
+            drawPath(
+                path = area,
+                brush =
+                    Brush.verticalGradient(
+                        colors = listOf(primary.copy(alpha = 0.36f), primary.copy(alpha = 0.02f)),
+                        startY = top,
+                        endY = bottom,
+                    ),
+            )
+            drawPath(
+                line,
+                color = primary,
+                style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            val selectedX =
+                if (count > 1) plotLeft + safeIndex * stepX else (plotLeft + plotRight) / 2f
+            val selectedY = bottom - cloudFraction(cloudPercent) * (bottom - top)
+            drawLine(
+                color = primary.copy(alpha = 0.35f),
+                start = Offset(selectedX, top),
+                end = Offset(selectedX, bottom),
+                strokeWidth = 1.dp.toPx(),
+            )
+            drawCircle(primary, radius = 6.dp.toPx(), center = Offset(selectedX, selectedY))
+            drawCircle(surfaceColor, radius = 3.dp.toPx(), center = Offset(selectedX, selectedY))
         }
         SelectedHourCaption(selectedText)
     }
+}
+
+private fun DrawScope.drawCloudCluster(
+    cluster: CloudCluster,
+    light: Color,
+    shade: Color,
+) {
+    val s = cluster.scale * size.width * 0.16f
+    if (s <= 0f) return
+    val cx = cluster.x * size.width
+    val cy = cluster.y * size.height * 0.80f
+    val silhouette =
+        Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = cx - s * 1.04f,
+                    top = cy + s * 0.04f,
+                    right = cx + s * 1.04f,
+                    bottom = cy + s * 0.36f,
+                    cornerRadius = CornerRadius(s * 0.17f, s * 0.17f),
+                ),
+            )
+            for (k in 0 until 5) {
+                val u = (k - 2) / 2f
+                val jitterX = (cloudNoise(cluster.seed, k + 11) - 0.5f) * 0.14f * s
+                val jitterY = (cloudNoise(cluster.seed, k + 23) - 0.5f) * 0.08f * s
+                val radius =
+                    s *
+                        (0.30f - 0.09f * abs(u)) *
+                        (0.85f + 0.3f * cloudNoise(cluster.seed, k + 37))
+                val px = cx + u * s * 0.68f + jitterX
+                val py = cy - (1f - abs(u)) * s * 0.12f + jitterY
+                addOval(Rect(px - radius, py - radius, px + radius, py + radius))
+            }
+        }
+    val bodyColor = lerp(shade, light, cluster.tone.coerceIn(0f, 1f))
+    drawPath(
+        path = silhouette,
+        brush =
+            Brush.verticalGradient(
+                colors = listOf(bodyColor, lerp(bodyColor, shade, 0.72f)),
+                startY = cy - s * 0.48f,
+                endY = cy + s * 0.38f,
+            ),
+    )
+}
+
+private fun DrawScope.drawCloudBank(
+    horizonY: Float,
+    topY: Float,
+    seed: Int,
+    topColor: Color,
+    bottomColor: Color,
+    bumpCount: Int,
+) {
+    val w = size.width
+    val h = size.height
+    val radius = h * 0.13f
+    val bank =
+        Path().apply {
+            addRect(Rect(0f, topY + radius * 0.75f, w, horizonY))
+            for (i in 0 until bumpCount) {
+                val x = -w * 0.03f + (i.toFloat() / (bumpCount - 1)) * w * 1.06f
+                val r = radius * (0.76f + 0.62f * cloudNoise(seed, i))
+                val cy = topY + radius * 0.45f + (cloudNoise(seed, i + 50) - 0.5f) * h * 0.045f
+                addOval(Rect(x - r, cy - r, x + r, cy + r))
+            }
+        }
+    drawPath(
+        path = bank,
+        brush =
+            Brush.verticalGradient(
+                colors = listOf(topColor, bottomColor),
+                startY = topY - radius,
+                endY = horizonY,
+            ),
+    )
+}
+
+private fun DrawScope.drawCloudHorizon() {
+    val w = size.width
+    val h = size.height
+    val base = h * 0.82f
+    val far =
+        Path().apply {
+            moveTo(0f, h)
+            lineTo(0f, base + h * 0.05f)
+            lineTo(w * 0.08f, base + h * 0.05f)
+            lineTo(w * 0.08f, base + h * 0.02f)
+            lineTo(w * 0.15f, base + h * 0.02f)
+            lineTo(w * 0.15f, base + h * 0.06f)
+            lineTo(w * 0.24f, base + h * 0.06f)
+            lineTo(w * 0.24f, base + h * 0.01f)
+            lineTo(w * 0.33f, base + h * 0.01f)
+            lineTo(w * 0.33f, base + h * 0.05f)
+            lineTo(w * 0.45f, base + h * 0.05f)
+            lineTo(w * 0.45f, base)
+            lineTo(w * 0.56f, base)
+            lineTo(w * 0.56f, base + h * 0.06f)
+            lineTo(w * 0.66f, base + h * 0.06f)
+            lineTo(w * 0.66f, base + h * 0.02f)
+            lineTo(w * 0.78f, base + h * 0.02f)
+            lineTo(w * 0.78f, base + h * 0.07f)
+            lineTo(w * 0.88f, base + h * 0.07f)
+            lineTo(w * 0.88f, base + h * 0.03f)
+            lineTo(w, base + h * 0.03f)
+            lineTo(w, h)
+            close()
+        }
+    drawPath(far, SkyHorizonFar.copy(alpha = 0.8f))
+    val near =
+        Path().apply {
+            moveTo(0f, h)
+            lineTo(0f, base + h * 0.09f)
+            lineTo(w * 0.06f, base + h * 0.09f)
+            lineTo(w * 0.06f, base + h * 0.05f)
+            lineTo(w * 0.14f, base + h * 0.05f)
+            lineTo(w * 0.14f, base + h * 0.10f)
+            lineTo(w * 0.21f, base + h * 0.10f)
+            lineTo(w * 0.21f, base + h * 0.04f)
+            lineTo(w * 0.29f, base + h * 0.04f)
+            lineTo(w * 0.31f, base - h * 0.015f)
+            lineTo(w * 0.36f, base - h * 0.01f)
+            lineTo(w * 0.38f, base - h * 0.10f)
+            lineTo(w * 0.41f, base - h * 0.02f)
+            lineTo(w * 0.46f, base - h * 0.005f)
+            lineTo(w * 0.52f, base - h * 0.02f)
+            lineTo(w * 0.54f, base + h * 0.01f)
+            lineTo(w * 0.60f, base + h * 0.01f)
+            lineTo(w * 0.60f, base + h * 0.07f)
+            lineTo(w * 0.68f, base + h * 0.07f)
+            lineTo(w * 0.68f, base + h * 0.03f)
+            lineTo(w * 0.76f, base + h * 0.03f)
+            lineTo(w * 0.76f, base + h * 0.09f)
+            lineTo(w * 0.84f, base + h * 0.09f)
+            lineTo(w * 0.84f, base + h * 0.05f)
+            lineTo(w * 0.92f, base + h * 0.05f)
+            lineTo(w * 0.92f, base + h * 0.11f)
+            lineTo(w, base + h * 0.11f)
+            lineTo(w, h)
+            close()
+        }
+    drawPath(near, SkyHorizonNear)
 }
 
 @Composable
