@@ -43,4 +43,20 @@
     <string name="about_github_title">Synop on GitHub</string>
     <string name="about_github_subtitle">Source code and releases</string>
     <string name="version_format">Version %1$s</string>
+    <string name="updates_title">Updates</string>
+    <string name="updates_check">Check</string>
+    <string name="updates_checking">Checking for updates…</string>
+    <string name="updates_up_to_date">You have the latest version</string>
+    <string name="updates_available">Update %1$s is available</string>
+    <string name="updates_download">Download and install</string>
+    <string name="updates_downloading">Downloading… %1$d%%</string>
+    <string name="updates_ready">Update %1$s downloaded</string>
+    <string name="updates_install">Install</string>
+    <string name="updates_permission_hint">Allow installing from this source to continue</string>
+    <string name="updates_permission_action">Allow</string>
+    <string name="updates_error_network">Check your connection and try again</string>
+    <string name="updates_error_rate_limited">GitHub is rate-limiting requests, try again later</string>
+    <string name="updates_error_corrupt">The downloaded file is corrupted</string>
+    <string name="updates_error_generic">Could not check for updates</string>
+    <string name="update_install_failed">Could not install the update</string>
 </resources>

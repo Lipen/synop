@@ -83,7 +83,6 @@ class WeatherSerializationTest {
                         ),
                     ),
             )
-        val json = Json { encodeDefaults = true }
         val encoded = json.encodeToString(WeatherSnapshot.serializer(), snapshot)
         val decoded = json.decodeFromString(WeatherSnapshot.serializer(), encoded)
         assertEquals(snapshot, decoded)
@@ -92,9 +91,7 @@ class WeatherSerializationTest {
     @Test
     fun decodesLegacySnapshotWithoutUvAndDailyDetailFields() {
         val raw = checkNotNull(javaClass.getResource("/fixtures/weather_snapshot_legacy.json")).readText()
-        val decoded =
-            Json { ignoreUnknownKeys = true }
-                .decodeFromString(WeatherSnapshot.serializer(), raw)
+        val decoded = lenientJson.decodeFromString(WeatherSnapshot.serializer(), raw)
 
         assertEquals("default-spb", decoded.locationId)
         assertEquals(4.1, decoded.current.temperatureC, 0.0001)
@@ -108,5 +105,10 @@ class WeatherSerializationTest {
         assertNull(day.sunrise)
         assertNull(day.sunset)
         assertTrue(decoded.seasonal.isEmpty())
+    }
+
+    private companion object {
+        val json = Json { encodeDefaults = true }
+        val lenientJson = Json { ignoreUnknownKeys = true }
     }
 }

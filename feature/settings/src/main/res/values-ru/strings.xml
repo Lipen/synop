@@ -43,4 +43,20 @@
     <string name="about_github_title">Synop на GitHub</string>
     <string name="about_github_subtitle">Исходный код и релизы</string>
     <string name="version_format">Версия %1$s</string>
+    <string name="updates_title">Обновления</string>
+    <string name="updates_check">Проверить</string>
+    <string name="updates_checking">Проверяю обновления…</string>
+    <string name="updates_up_to_date">Установлена последняя версия</string>
+    <string name="updates_available">Доступно обновление %1$s</string>
+    <string name="updates_download">Скачать и установить</string>
+    <string name="updates_downloading">Скачиваю… %1$d%%</string>
+    <string name="updates_ready">Обновление %1$s загружено</string>
+    <string name="updates_install">Установить</string>
+    <string name="updates_permission_hint">Разрешите установку из этого источника, чтобы продолжить</string>
+    <string name="updates_permission_action">Разрешить</string>
+    <string name="updates_error_network">Проверьте подключение и попробуйте снова</string>
+    <string name="updates_error_rate_limited">GitHub временно ограничил запросы, попробуйте позже</string>
+    <string name="updates_error_corrupt">Загруженный файл повреждён</string>
+    <string name="updates_error_generic">Не удалось проверить обновления</string>
+    <string name="update_install_failed">Не удалось установить обновление</string>
 </resources>

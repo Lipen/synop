@@ -126,6 +126,7 @@ import dev.sapphiron.weather.domain.model.WeatherCondition
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
+import dev.sapphiron.weather.domain.update.AppUpdate
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
 import java.time.Duration
@@ -143,6 +144,7 @@ fun WeatherRoute(
     onOpenSettings: () -> Unit = {},
     onOpenForecast: () -> Unit = {},
     onOpenDay: (LocalDate) -> Unit = {},
+    availableUpdate: AppUpdate? = null,
     viewModel: WeatherViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -153,6 +155,7 @@ fun WeatherRoute(
         onOpenSettings = onOpenSettings,
         onOpenForecast = onOpenForecast,
         onOpenDay = onOpenDay,
+        availableUpdate = availableUpdate,
     )
 }
 
@@ -165,6 +168,7 @@ fun WeatherScreen(
     onOpenSettings: () -> Unit = {},
     onOpenForecast: () -> Unit = {},
     onOpenDay: (LocalDate) -> Unit = {},
+    availableUpdate: AppUpdate? = null,
 ) {
     val darkTheme =
         when (state.settings.themeMode) {
@@ -229,6 +233,7 @@ fun WeatherScreen(
                             onOpenSettings = onOpenSettings,
                             onOpenForecast = onOpenForecast,
                             onOpenDay = onOpenDay,
+                            availableUpdate = availableUpdate,
                             darkTheme = darkTheme,
                         )
                     }
@@ -424,6 +429,7 @@ private fun WeatherContent(
     onOpenSettings: () -> Unit,
     onOpenForecast: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
+    availableUpdate: AppUpdate?,
     darkTheme: Boolean,
 ) {
     val context = LocalContext.current
@@ -536,6 +542,21 @@ private fun WeatherContent(
             }
         }
 
+        AnimatedVisibility(
+            visible = availableUpdate != null,
+            enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+        ) {
+            availableUpdate?.let { update ->
+                Banner(
+                    text = stringResource(R.string.update_available, update.version),
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    content = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionLabel = stringResource(R.string.update_action),
+                    onAction = onOpenSettings,
+                )
+            }
+        }
         AnimatedVisibility(
             visible = state.error != null,
             enter = expandVertically(tween(220)) + fadeIn(tween(180)),

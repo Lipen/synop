@@ -80,4 +80,6 @@
     <string name="forecast_precip_a11y">%1$s: up to %2$s</string>
     <string name="precipitation_short">%1$d%%</string>
     <string name="precipitation_legend">Precipitation, %1$s</string>
+    <string name="update_available">Update %1$s is available</string>
+    <string name="update_action">Update</string>
 </resources>

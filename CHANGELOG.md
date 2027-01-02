@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- In-app updates from GitHub Releases: the app checks the latest release once a day on launch and on demand in Settings → About, downloads the APK with SHA-256 verification and opens the system installer after allowing installs from unknown sources.
+
 ## [0.1.0] - 2027-01-02
 
 ### Added

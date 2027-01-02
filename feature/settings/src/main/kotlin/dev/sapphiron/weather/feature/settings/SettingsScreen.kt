@@ -1,8 +1,11 @@
 package dev.sapphiron.weather.feature.settings
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -24,16 +27,22 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,18 +56,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.AppLanguage
 import dev.sapphiron.weather.core.ui.AppLocale
+import dev.sapphiron.weather.core.ui.appVersion
 import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.designsystem.SynopPageHeader
+import dev.sapphiron.weather.domain.repository.DataError
 import dev.sapphiron.weather.domain.settings.PrecipUnit
 import dev.sapphiron.weather.domain.settings.PressureUnit
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.TemperatureUnit
 import dev.sapphiron.weather.domain.settings.ThemeMode
 import dev.sapphiron.weather.domain.settings.WindUnit
+import dev.sapphiron.weather.domain.update.AppUpdate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
+import java.io.File
+import kotlin.math.roundToInt
+import android.provider.Settings as AndroidSettings
 
 @Composable
 fun SettingsRoute(
@@ -67,10 +87,18 @@ fun SettingsRoute(
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val version = remember(context) { appVersion(context) }
+    LaunchedEffect(version) { viewModel.checkForUpdates(version, force = false) }
     SettingsScreen(
         onBack = onBack,
         settings = settings,
         language = language,
+        version = version,
+        updateState = updateState,
+        onCheckUpdates = { viewModel.checkForUpdates(version) },
+        onDownloadUpdate = viewModel::downloadUpdate,
         onTemperatureUnit = viewModel::setTemperatureUnit,
         onWindUnit = viewModel::setWindUnit,
         onPressureUnit = viewModel::setPressureUnit,
@@ -87,6 +115,10 @@ fun SettingsScreen(
     settings: Settings,
     onBack: () -> Unit = {},
     language: AppLanguage,
+    version: String = "",
+    updateState: UpdateUiState = UpdateUiState.Idle,
+    onCheckUpdates: () -> Unit = {},
+    onDownloadUpdate: (AppUpdate) -> Unit = {},
     onTemperatureUnit: (TemperatureUnit) -> Unit,
     onWindUnit: (WindUnit) -> Unit,
     onPressureUnit: (PressureUnit) -> Unit,
@@ -98,6 +130,12 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var permissionDenied by remember { mutableStateOf(false) }
+    var canInstallPackages by remember { mutableStateOf(context.packageManager.canRequestPackageInstalls()) }
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(Unit) {
+        canInstallPackages = context.packageManager.canRequestPackageInstalls()
+        onPauseOrDispose { }
+    }
 
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -356,13 +394,156 @@ fun SettingsScreen(
                     )
                 }
             }
+            UpdateControls(
+                updateState = updateState,
+                canInstallPackages = canInstallPackages,
+                onCheckUpdates = onCheckUpdates,
+                onDownloadUpdate = onDownloadUpdate,
+                onInstall = { apk ->
+                    scope.launch(Dispatchers.IO) {
+                        val failed = runCatching { installApk(context, apk) }.isFailure
+                        if (failed) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(context, R.string.update_install_failed, Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                },
+                onOpenInstallPermission = {
+                    val intent =
+                        Intent(
+                            AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            "package:${context.packageName}".toUri(),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                },
+            )
             Text(
-                text = stringResource(R.string.version_format, appVersion(context)),
+                text = stringResource(R.string.version_format, version),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,
             )
+        }
+    }
+}
+
+@Composable
+private fun UpdateControls(
+    updateState: UpdateUiState,
+    canInstallPackages: Boolean,
+    onCheckUpdates: () -> Unit,
+    onDownloadUpdate: (AppUpdate) -> Unit,
+    onInstall: (File) -> Unit,
+    onOpenInstallPermission: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.updates_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            val busy = updateState is UpdateUiState.Checking || updateState is UpdateUiState.Downloading
+            TextButton(onClick = onCheckUpdates, enabled = !busy) {
+                Text(stringResource(R.string.updates_check))
+            }
+        }
+        when (updateState) {
+            UpdateUiState.Idle -> {
+                Unit
+            }
+
+            UpdateUiState.Checking -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = stringResource(R.string.updates_checking),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            UpdateUiState.UpToDate -> {
+                Text(
+                    text = stringResource(R.string.updates_up_to_date),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            is UpdateUiState.Available -> {
+                Text(
+                    text = stringResource(R.string.updates_available, updateState.update.version),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = { onDownloadUpdate(updateState.update) }) {
+                    Text(stringResource(R.string.updates_download))
+                }
+            }
+
+            is UpdateUiState.Downloading -> {
+                LinearProgressIndicator(
+                    progress = { updateState.progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text =
+                        stringResource(
+                            R.string.updates_downloading,
+                            (updateState.progress * 100).roundToInt(),
+                        ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            is UpdateUiState.Ready -> {
+                Text(
+                    text = stringResource(R.string.updates_ready, updateState.update.version),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (canInstallPackages) {
+                    Button(onClick = { onInstall(updateState.apk) }) {
+                        Text(stringResource(R.string.updates_install))
+                    }
+                } else {
+                    Text(
+                        text = stringResource(R.string.updates_permission_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(onClick = onOpenInstallPermission) {
+                        Text(stringResource(R.string.updates_permission_action))
+                    }
+                }
+            }
+
+            is UpdateUiState.Failed -> {
+                Text(
+                    text =
+                        stringResource(
+                            when (updateState.error) {
+                                DataError.Network, DataError.Timeout -> R.string.updates_error_network
+                                DataError.RateLimited -> R.string.updates_error_rate_limited
+                                DataError.Malformed -> R.string.updates_error_corrupt
+                                else -> R.string.updates_error_generic
+                            },
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
         }
     }
 }
@@ -510,17 +691,5 @@ private fun LanguageOption(
         RadioButton(selected = selected, onClick = null)
     }
 }
-
-private fun appVersion(context: android.content.Context): String =
-    runCatching {
-        val packageInfo =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageInfo(context.packageName, 0)
-            }
-        packageInfo.versionName ?: "0.1.0"
-    }.getOrDefault("0.1.0")
 
 private const val GITHUB_URL = "https://github.com/Lipen/synop"

@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -48,11 +50,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import dev.sapphiron.weather.core.ui.appVersion
 import dev.sapphiron.weather.designsystem.SynopTabIcons
 import dev.sapphiron.weather.designsystem.WeatherTheme
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.SettingsRepository
 import dev.sapphiron.weather.domain.settings.ThemeMode
+import dev.sapphiron.weather.domain.update.AppUpdate
+import dev.sapphiron.weather.domain.update.UpdateRepository
 import dev.sapphiron.weather.feature.locations.LocationsRoute
 import dev.sapphiron.weather.feature.settings.SettingsRoute
 import dev.sapphiron.weather.feature.weather.DaysRoute
@@ -81,6 +86,12 @@ private enum class AppTab(
 fun WeatherApp() {
     val settingsRepository = remember { GlobalContext.get().get<SettingsRepository>() }
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = Settings())
+    val context = LocalContext.current
+    var availableUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    LaunchedEffect(Unit) {
+        val updateRepository = GlobalContext.get().get<UpdateRepository>()
+        updateRepository.checkForUpdate(appVersion(context), force = false).onSuccess { availableUpdate = it }
+    }
     val darkTheme =
         when (settings.themeMode) {
             ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -151,6 +162,7 @@ fun WeatherApp() {
                                                 pendingDaysDate = date.toString()
                                                 backStack.add(AppScreen.Day)
                                             },
+                                            availableUpdate = availableUpdate,
                                         )
                                     }
 
