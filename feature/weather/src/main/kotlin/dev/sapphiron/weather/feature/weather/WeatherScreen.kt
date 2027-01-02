@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,6 +117,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.LocationModeIcon
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.core.ui.rememberToday
 import dev.sapphiron.weather.designsystem.LocalSynopChartColors
 import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.domain.model.CurrentWeather
@@ -446,7 +448,7 @@ private fun WeatherContent(
     val snapshot = state.snapshot ?: return
     val settings = state.settings
     val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
-    val today = remember(snapshot.fetchedAt) { LocalDate.now(zone) }
+    val today = rememberToday(zone)
     val current = snapshot.current
     val forecastDays =
         remember(snapshot.daily, today) {
@@ -457,7 +459,11 @@ private fun WeatherContent(
             val cutoff = today.plusDays(5).atStartOfDay(zone).toInstant()
             snapshot.hourly.filter { it.time < cutoff }
         }
-    val nowHour = current.time.truncatedTo(ChronoUnit.HOURS)
+    val nowHour =
+        current.time
+            .atZone(zone)
+            .truncatedTo(ChronoUnit.HOURS)
+            .toInstant()
     val nowIndex =
         hours.indexOfFirst { !it.time.isBefore(nowHour) }.let { index ->
             if (index == -1) hours.lastIndex.coerceAtLeast(0) else index
@@ -500,6 +506,7 @@ private fun WeatherContent(
                 Row(
                     modifier =
                         Modifier
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable(role = Role.Button, onClick = onOpenLocations),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1020,7 +1027,7 @@ private fun HourlyTrendCard(
     var windowStart by remember { mutableFloatStateOf(0f) }
     val viewportSpan = HOURLY_VIEWPORT_HOURS
 
-    LaunchedEffect(safeIndex) {
+    LaunchedEffect(safeIndex, hours.size) {
         val maxStart = (hours.size - viewportSpan).coerceAtLeast(0f)
         var targetStart = windowStart.coerceIn(0f, maxStart)
         val margin = 1.5f
@@ -1038,7 +1045,7 @@ private fun HourlyTrendCard(
         }
     }
 
-    val viewportStart = windowStart
+    val viewportStart = windowStart.coerceIn(0f, (hours.size - viewportSpan).coerceAtLeast(0f))
     val firstVisible =
         kotlin.math
             .floor(viewportStart)
@@ -2144,7 +2151,17 @@ private fun DetailsGrid(state: WeatherUiState) {
     val snapshot = state.snapshot ?: return
     val settings = state.settings
     val current = snapshot.current
-    val hourly = snapshot.hourly.firstOrNull()
+    val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
+    val currentHour =
+        current.time
+            .atZone(zone)
+            .truncatedTo(ChronoUnit.HOURS)
+            .toInstant()
+    val hourly =
+        snapshot.hourly.firstOrNull { it.time == currentHour }
+            ?: snapshot.hourly.minByOrNull {
+                kotlin.math.abs(Duration.between(it.time, current.time).seconds)
+            }
     val windDirection = WeatherFormat.windDirection(context, current.windDirDeg)
     val windSupporting =
         stringResource(
@@ -2212,15 +2229,13 @@ private fun DetailsGrid(state: WeatherUiState) {
                 title = stringResource(R.string.detail_precipitation),
                 value = WeatherFormat.precipitation(context, current.precipitationMm, settings.precipUnit),
                 supporting =
-                    stringResource(
-                        R.string.detail_precipitation_supporting,
-                        hourly?.precipProbabilityPercent ?: 0,
-                    ),
+                    hourly?.precipProbabilityPercent?.let { probability ->
+                        stringResource(R.string.detail_precipitation_supporting, probability)
+                    } ?: stringResource(R.string.detail_no_data),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
-        val zone = remember(state.location?.timezone) { zoneOf(state.location?.timezone) }
-        val today = remember(snapshot.fetchedAt) { LocalDate.now(zone) }
+        val today = rememberToday(zone)
         val todayForecast =
             snapshot.daily.firstOrNull { it.date == today }
                 ?: snapshot.daily.firstOrNull { !it.date.isBefore(today) }

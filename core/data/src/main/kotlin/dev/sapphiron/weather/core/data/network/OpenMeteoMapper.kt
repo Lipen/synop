@@ -22,7 +22,7 @@ internal fun OpenMeteoResponse.toWeatherSnapshot(
 ): WeatherSnapshot {
     val zone = ZoneId.of(location.timezone)
     val currentTime = parseLocalDateTime(current.time, zone)
-    val currentHour = currentTime.truncatedTo(ChronoUnit.HOURS)
+    val currentHour = currentTime.atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
     val currentDate = currentTime.atZone(zone).toLocalDate()
     val hourlyPoints = mapHourly(zone)
     val currentUvIndex = hourlyPoints.firstOrNull { it.time == currentHour }?.uvIndex

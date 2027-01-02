@@ -32,6 +32,7 @@ data class LocationsUiState(
     val isSearching: Boolean = false,
     val searchError: DataError? = null,
     val coordinateInput: CoordinateParseResult = CoordinateParseResult.NotCoordinates,
+    val isResolvingLocation: Boolean = false,
 )
 
 @OptIn(FlowPreview::class)
@@ -43,6 +44,7 @@ class LocationsViewModel(
     private val results = MutableStateFlow<List<LocationSearchResult>>(emptyList())
     private val isSearching = MutableStateFlow(false)
     private val searchError = MutableStateFlow<DataError?>(null)
+    private val isResolvingLocation = MutableStateFlow(false)
 
     val uiState: StateFlow<LocationsUiState> =
         combine(
@@ -60,6 +62,8 @@ class LocationsViewModel(
                 searchError = searchError,
                 coordinateInput = CoordinateParser.parse(query),
             )
+        }.combine(isResolvingLocation) { state, resolving ->
+            state.copy(isResolvingLocation = resolving)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -158,25 +162,31 @@ class LocationsViewModel(
         latitude: Double,
         longitude: Double,
     ) {
+        if (isResolvingLocation.value) return
         viewModelScope.launch {
-            val existing = uiState.value.locations.firstOrNull { it.id == CURRENT_LOCATION_ID }
-            val nextOrder = (uiState.value.locations.maxOfOrNull { it.sortOrder } ?: -1) + 1
-            val resolved = resolvePlace(latitude, longitude)
-            val location =
-                Location(
-                    id = CURRENT_LOCATION_ID,
-                    name = resolved?.name ?: existing?.name.orEmpty(),
-                    country = resolved?.country ?: existing?.country,
-                    admin1 = resolved?.admin1 ?: existing?.admin1,
-                    latitude = latitude,
-                    longitude = longitude,
-                    timezone = resolved?.timezone ?: existing?.timezone ?: ZoneId.systemDefault().id,
-                    isPrimary = false,
-                    sortOrder = existing?.sortOrder ?: nextOrder,
-                )
-            locationsRepository.add(location)
-            locationsRepository.setPrimary(location.id)
-            surfaceUpdater.updateAll()
+            isResolvingLocation.value = true
+            try {
+                val existing = uiState.value.locations.firstOrNull { it.id == CURRENT_LOCATION_ID }
+                val nextOrder = (uiState.value.locations.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                val resolved = resolvePlace(latitude, longitude)
+                val location =
+                    Location(
+                        id = CURRENT_LOCATION_ID,
+                        name = resolved?.name ?: existing?.name.orEmpty(),
+                        country = resolved?.country ?: existing?.country,
+                        admin1 = resolved?.admin1 ?: existing?.admin1,
+                        latitude = latitude,
+                        longitude = longitude,
+                        timezone = resolved?.timezone ?: existing?.timezone ?: ZoneId.systemDefault().id,
+                        isPrimary = false,
+                        sortOrder = existing?.sortOrder ?: nextOrder,
+                    )
+                locationsRepository.add(location)
+                locationsRepository.setPrimary(location.id)
+                surfaceUpdater.updateAll()
+            } finally {
+                isResolvingLocation.value = false
+            }
         }
     }
 

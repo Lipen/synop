@@ -19,8 +19,8 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                NotificationUpdater.update(context)
-                WeatherWidget().updateAll(context)
+                runCatching { NotificationUpdater.update(context) }
+                runCatching { WeatherWidget().updateAll(context) }
             } finally {
                 pendingResult.finish()
             }

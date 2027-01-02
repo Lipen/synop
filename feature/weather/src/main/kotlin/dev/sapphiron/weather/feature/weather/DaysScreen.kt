@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.core.ui.rememberToday
 import dev.sapphiron.weather.designsystem.LocalSynopChartColors
 import dev.sapphiron.weather.designsystem.SynopPageHeader
 import dev.sapphiron.weather.domain.model.DailyForecast
@@ -199,10 +201,7 @@ private fun DaysContent(
         remember(state.location?.timezone) {
             runCatching { ZoneId.of(state.location?.timezone ?: DEFAULT_ZONE) }.getOrDefault(ZoneId.of(DEFAULT_ZONE))
         }
-    val today =
-        remember(snapshot.fetchedAt, zone) {
-            LocalDate.now(zone)
-        }
+    val today = rememberToday(zone)
     val days =
         remember(snapshot.daily, today) {
             snapshot.daily.filter { !it.date.isBefore(today) }.ifEmpty { snapshot.daily }
@@ -512,7 +511,7 @@ private fun DayPage(
                     }
                 }
             }
-            itemsIndexed(detail.hours, key = { _, hour -> hour.time.toEpochMilli() }) { index, hour ->
+            itemsIndexed(detail.hours, key = { index, hour -> "${hour.time.toEpochMilli()}-$index" }) { index, hour ->
                 val millis = hour.time.toEpochMilli()
                 DayHourRow(
                     hour = hour,
@@ -1467,6 +1466,7 @@ private fun DayHourRow(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
+                    .heightIn(min = 48.dp)
                     .background(containerColor)
                     .clickable(onClick = onClick)
                     .padding(horizontal = 10.dp, vertical = 8.dp),

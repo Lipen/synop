@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Debug builds use the `dev.sapphiron.weather.debug` application id and the `Synop (debug)` / `Синоп (debug)` launcher label, so they coexist with the release build; in-app update checks are disabled in debug builds.
+- Widget refresh shows a native indeterminate spinner while updating; the manual refresh button forces a network refresh and no longer hangs offline.
+- Widget day columns show dates (`Mon` / `4 Jan`) on 5×3 and taller layouts.
 
 ### Fixed
 
@@ -17,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The 5×2 widget forecast shows left-aligned day columns with a condition icon and separate high/low temperatures (`+4° +2°`) in larger adaptive typography; wide weather details scale with the widget size.
 - Wide widget top row splits into a left clock block (large `SAT, 2 Jan` date under the time) and a right-aligned weather block: icon with temperature, condition/feels line, place line, and the refresh button spanning the last two lines.
 - Wide widgets 5×3 and taller show precipitation probability and amount under each forecast day; 5×4 and taller add a six-hour forecast strip (13:00–18:00 with icons and temperatures, tapping opens that hour), a wind/humidity line above the place, and adaptive spacing between the clock/weather, hourly and daily blocks. Short widgets keep no precipitation or extra lines.
+- Notification taps return to the Weather tab; the ongoing notification is restored on app start only when enabled.
+- In-app APK downloads no longer abort after 10 seconds; widget refresh is compatible with Android 10–11 and the empty-forecast edge no longer crashes.
+- Weather probability details use the current hour, and UTC-hour truncation no longer breaks locations with 30/45-minute offsets; forecast day lists follow the selected range.
+- Location search reports resolving state until the place is saved; Android 10 gets a current-location request and last-known fallback works with providers disabled.
+- Settings preserve a downloaded update across navigation; freshness updates with time, dates roll over at midnight, and hourly list keys tolerate repeated DST hours.
+- Touch targets reach 48dp for hourly rows and location buttons, and the notification switch is labelled for TalkBack.
 
 ## [0.2.0] - 2027-01-02
 

@@ -38,6 +38,7 @@
     <string name="detail_cloud_mostly">Облачно</string>
     <string name="detail_cloud_overcast">Сплошная облачность</string>
     <string name="detail_precipitation">Осадки</string>
+    <string name="detail_no_data">Нет данных</string>
     <string name="detail_precipitation_supporting">Вероятность\u00A0%1$d%%</string>
     <string name="detail_sun">Солнце</string>
     <string name="detail_sun_range">%1$s–%2$s</string>

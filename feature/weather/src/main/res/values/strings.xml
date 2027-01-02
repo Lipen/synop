@@ -38,6 +38,7 @@
     <string name="detail_cloud_mostly">Mostly cloudy</string>
     <string name="detail_cloud_overcast">Overcast</string>
     <string name="detail_precipitation">Precipitation</string>
+    <string name="detail_no_data">No data</string>
     <string name="detail_precipitation_supporting">Chance\u00A0%1$d%%</string>
     <string name="detail_sun">Sun</string>
     <string name="detail_sun_range">%1$s–%2$s</string>

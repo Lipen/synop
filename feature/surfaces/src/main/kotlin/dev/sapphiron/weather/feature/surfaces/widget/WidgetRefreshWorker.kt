@@ -5,14 +5,13 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.work.BackoffPolicy
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import dev.sapphiron.weather.domain.repository.RefreshResult
 import dev.sapphiron.weather.domain.repository.WeatherRepository
 import dev.sapphiron.weather.feature.surfaces.notification.NotificationUpdater
 import org.koin.core.context.GlobalContext
@@ -25,7 +24,7 @@ class WidgetRefreshWorker(
     override suspend fun doWork(): Result {
         val locationId = inputData.getString(KEY_LOCATION_ID) ?: return Result.success()
         val koin = GlobalContext.get()
-        koin.get<WeatherRepository>().refresh(locationId, force = false)
+        val result = koin.get<WeatherRepository>().refresh(locationId, force = true)
         val manager = GlanceAppWidgetManager(applicationContext)
         manager.getGlanceIds(WeatherWidget::class.java).forEach { glanceId ->
             updateAppWidgetState(applicationContext, glanceId) { prefs ->
@@ -34,7 +33,11 @@ class WidgetRefreshWorker(
         }
         WeatherWidget().updateAll(applicationContext)
         NotificationUpdater.update(applicationContext)
-        return Result.success()
+        return if (result is RefreshResult.Failure && runAttemptCount < 2) {
+            Result.retry()
+        } else {
+            Result.success()
+        }
     }
 
     companion object {
@@ -47,12 +50,7 @@ class WidgetRefreshWorker(
             val request =
                 OneTimeWorkRequestBuilder<WidgetRefreshWorker>()
                     .setInputData(workDataOf(KEY_LOCATION_ID to locationId))
-                    .setConstraints(
-                        Constraints
-                            .Builder()
-                            .setRequiredNetworkType(NetworkType.CONNECTED)
-                            .build(),
-                    ).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15L, TimeUnit.SECONDS)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15L, TimeUnit.SECONDS)
                     .build()
             WorkManager
                 .getInstance(context)

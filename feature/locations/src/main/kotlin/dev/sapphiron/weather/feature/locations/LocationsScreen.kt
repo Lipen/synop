@@ -137,8 +137,10 @@ fun LocationsScreen(
     val deviceLocation = state.locations.firstOrNull { it.id == CURRENT_LOCATION_ID }
     val savedPlaces = state.locations.filterNot { it.id == CURRENT_LOCATION_ID }
 
+    val isBusy = isLocating || state.isResolvingLocation
+
     fun loadCurrentLocation() {
-        if (isLocating) {
+        if (isBusy) {
             return
         }
         scope.launch {
@@ -176,7 +178,7 @@ fun LocationsScreen(
         }
 
     fun requestLocation() {
-        if (isLocating) {
+        if (isBusy) {
             return
         }
         val granted =
@@ -294,7 +296,7 @@ fun LocationsScreen(
 
         DeviceLocationCard(
             location = deviceLocation,
-            isLocating = isLocating,
+            isLocating = isBusy,
             onActivate = { deviceLocation?.let(onSetPrimary) },
             onLocate = ::requestLocation,
         )
@@ -473,7 +475,7 @@ private fun DeviceLocationCard(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .height(44.dp),
+                            .height(48.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                 ) {
                     if (isLocating) {
@@ -504,7 +506,7 @@ private fun DeviceLocationCard(
                     TextButton(
                         onClick = onLocate,
                         enabled = !isLocating,
-                        modifier = Modifier.height(36.dp),
+                        modifier = Modifier.height(48.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
                     ) {
                         if (isLocating) {

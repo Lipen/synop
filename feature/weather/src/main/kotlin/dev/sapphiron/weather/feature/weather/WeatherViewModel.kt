@@ -12,6 +12,8 @@ import dev.sapphiron.weather.domain.repository.WeatherRepository
 import dev.sapphiron.weather.domain.settings.Settings
 import dev.sapphiron.weather.domain.settings.SettingsRepository
 import dev.sapphiron.weather.domain.surfaces.SurfaceUpdater
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +21,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 import java.time.Clock
@@ -45,6 +50,16 @@ class WeatherViewModel(
 ) : ViewModel() {
     private val error = MutableStateFlow<DataError?>(null)
     private val isRefreshing = MutableStateFlow(false)
+    private val refreshMutex = Mutex()
+    private var refreshingLocationId: String? = null
+
+    private val clockTicks: Flow<Unit> =
+        flow {
+            while (true) {
+                emit(Unit)
+                delay(30_000L)
+            }
+        }
 
     val uiState: StateFlow<WeatherUiState> =
         combine(
@@ -60,9 +75,10 @@ class WeatherViewModel(
                 location = location,
                 snapshot = snapshot,
                 settings = settings,
-                freshness = snapshot?.let { Freshness.of(it.fetchedAt, clock.instant()) },
                 error = error,
             )
+        }.combine(clockTicks) { state, _ ->
+            state.copy(freshness = state.snapshot?.let { Freshness.of(it.fetchedAt, clock.instant()) })
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -75,6 +91,7 @@ class WeatherViewModel(
                 .observePrimaryLocation()
                 .filterNotNull()
                 .collectLatest { location ->
+                    error.value = null
                     val current = weatherRepository.observeWeather(location.id).first()
                     if (current == null || isOlderThanRefreshAge(current)) {
                         refreshInternal(location.id, force = false)
@@ -94,18 +111,25 @@ class WeatherViewModel(
         locationId: String,
         force: Boolean,
     ) {
-        if (isRefreshing.value) return
-        error.value = null
-        isRefreshing.value = true
-        try {
-            val result = weatherRepository.refresh(locationId, force)
-            if (result is RefreshResult.Success) {
-                surfaceUpdater.updateAll()
-            } else if (result is RefreshResult.Failure) {
-                error.value = result.error
+        if (isRefreshing.value && refreshingLocationId == locationId) return
+        refreshMutex.withLock {
+            if (isRefreshing.value && refreshingLocationId == locationId) return
+            if (locationsRepository.observePrimaryLocation().first()?.id != locationId) return
+            error.value = null
+            isRefreshing.value = true
+            refreshingLocationId = locationId
+            try {
+                val result = weatherRepository.refresh(locationId, force)
+                val stillPrimary = locationsRepository.observePrimaryLocation().first()?.id == locationId
+                if (result is RefreshResult.Success) {
+                    surfaceUpdater.updateAll()
+                } else if (result is RefreshResult.Failure && stillPrimary) {
+                    error.value = result.error
+                }
+            } finally {
+                isRefreshing.value = false
+                refreshingLocationId = null
             }
-        } finally {
-            isRefreshing.value = false
         }
     }
 

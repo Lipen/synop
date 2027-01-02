@@ -21,6 +21,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.net.toUri
 import dev.sapphiron.weather.core.ui.AppLocale
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.domain.repository.WeatherRepository
@@ -29,7 +30,7 @@ import dev.sapphiron.weather.feature.surfaces.R
 import dev.sapphiron.weather.feature.surfaces.weatherConditionIcon
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
-import java.time.temporal.ChronoUnit
+import java.time.Duration
 
 object NotificationUpdater {
     const val CHANNEL_ID = "weather_ongoing"
@@ -60,10 +61,11 @@ object NotificationUpdater {
                 signed = true,
             )
         val title = "$temperature · $condition"
-        val hour = current.time.truncatedTo(ChronoUnit.HOURS)
         val currentHour =
-            snapshot.hourly.firstOrNull { it.time == hour }
-                ?: snapshot.hourly.firstOrNull { !it.time.isBefore(hour) }
+            snapshot.hourly.lastOrNull { hour ->
+                !hour.time.isAfter(current.time) &&
+                    Duration.between(hour.time, current.time).toMinutes() < 60
+            } ?: snapshot.hourly.firstOrNull { !it.time.isBefore(current.time) }
         val wind = WeatherFormat.wind(localizedContext, current.windMs, settings.windUnit)
         val precipitation =
             buildString {
@@ -88,6 +90,7 @@ object NotificationUpdater {
         ensureChannel(localizedContext)
         val launchIntent =
             context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                data = "weather://home".toUri()
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             } ?: return
         val pendingIntent =

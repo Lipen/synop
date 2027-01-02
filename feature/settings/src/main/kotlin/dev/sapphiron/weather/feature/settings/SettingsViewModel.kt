@@ -78,6 +78,9 @@ class SettingsViewModel(
         if (state is UpdateUiState.Checking || state is UpdateUiState.Downloading) {
             return
         }
+        if (!force && state is UpdateUiState.Ready) {
+            return
+        }
         _updateState.value = UpdateUiState.Checking
         viewModelScope.launch {
             updateRepository

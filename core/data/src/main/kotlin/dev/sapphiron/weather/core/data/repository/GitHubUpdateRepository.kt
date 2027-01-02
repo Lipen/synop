@@ -17,6 +17,7 @@ import dev.sapphiron.weather.domain.update.UpdateRepository
 import dev.sapphiron.weather.domain.update.isNewerVersion
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
@@ -123,6 +124,9 @@ class GitHubUpdateRepository(
                 client
                     .prepareGet(update.apkUrl) {
                         header(HttpHeaders.UserAgent, "Synop")
+                        timeout {
+                            requestTimeoutMillis = APK_DOWNLOAD_TIMEOUT_MILLIS
+                        }
                     }.execute { response ->
                         if (!response.status.isSuccess()) {
                             throw WeatherProviderException(response.status.toDataError())
@@ -183,5 +187,6 @@ class GitHubUpdateRepository(
 
     private companion object {
         const val CHECK_INTERVAL_MILLIS = 24L * 60L * 60L * 1000L
+        const val APK_DOWNLOAD_TIMEOUT_MILLIS = 10L * 60L * 1000L
     }
 }

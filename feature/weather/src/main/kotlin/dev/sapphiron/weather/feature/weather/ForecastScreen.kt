@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sapphiron.weather.core.ui.WeatherFormat
 import dev.sapphiron.weather.core.ui.WeatherIcon
+import dev.sapphiron.weather.core.ui.rememberToday
 import dev.sapphiron.weather.designsystem.LocalSynopChartColors
 import dev.sapphiron.weather.designsystem.SynopIcons
 import dev.sapphiron.weather.designsystem.SynopPageHeader
@@ -170,10 +172,7 @@ private fun ForecastContent(
             runCatching { ZoneId.of(state.location?.timezone ?: "Europe/Moscow") }
                 .getOrDefault(ZoneId.of("Europe/Moscow"))
         }
-    val today =
-        remember(snapshot.fetchedAt, zone) {
-            LocalDate.now(zone)
-        }
+    val today = rememberToday(zone)
     val days =
         remember(snapshot.daily, today) {
             snapshot.daily
@@ -203,6 +202,11 @@ private fun ForecastContent(
         }
     var selectedRange by rememberSaveable { mutableStateOf(15) }
     val range = if (rangeOptions.any { it.first == selectedRange }) selectedRange else 15
+    LaunchedEffect(range) {
+        if (range != selectedRange) {
+            selectedRange = range
+        }
+    }
     val points = remember(days, seasonalData, range) { forecastPoints(days, seasonalData, range) }
     val locationName =
         if (state.location?.id == "current") {
@@ -239,7 +243,7 @@ private fun ForecastContent(
         ForecastTemperatureChart(points = points, settings = settings)
         ForecastPrecipitationChart(points = points, settings = settings)
         ForecastDayList(
-            days = days,
+            days = if (range == 30) days else days.take(range),
             today = today,
             zone = zone,
             settings = settings,

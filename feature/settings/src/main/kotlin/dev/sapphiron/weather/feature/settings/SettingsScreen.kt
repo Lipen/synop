@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -278,6 +280,7 @@ fun SettingsScreen(
             )
         }
 
+        val notificationsLabel = stringResource(R.string.notifications_enable)
         SettingsCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -289,7 +292,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.notifications_enable),
+                        text = notificationsLabel,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -301,6 +304,10 @@ fun SettingsScreen(
                 }
                 Switch(
                     checked = settings.notificationsEnabled,
+                    modifier =
+                        Modifier.semantics {
+                            contentDescription = notificationsLabel
+                        },
                     onCheckedChange = { enabled ->
                         if (!enabled) {
                             permissionDenied = false
