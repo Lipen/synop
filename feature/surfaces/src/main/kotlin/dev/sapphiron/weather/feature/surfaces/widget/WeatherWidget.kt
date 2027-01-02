@@ -3,7 +3,9 @@ package dev.sapphiron.weather.feature.surfaces.widget
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.os.Build
 import android.provider.AlarmClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -111,7 +113,6 @@ class WeatherWidget : GlanceAppWidget() {
         val location = locations.firstOrNull { it.id == config.locationId } ?: primary
         val snapshot = location?.let { koin.get<WeatherRepository>().observeWeather(it.id).first() }
         val settings = koin.get<SettingsRepository>().settings.first()
-        val now = koin.get<Clock>().instant()
         val localizedContext = AppLocale.localizedContext(context)
         val darkTheme =
             when (settings.themeMode) {
@@ -120,6 +121,7 @@ class WeatherWidget : GlanceAppWidget() {
                 ThemeMode.DARK -> true
             }
         provideContent {
+            val now = koin.get<Clock>().instant()
             val prefs = currentState<Preferences>()
             val refreshingAt = prefs[WIDGET_REFRESHING_AT]
             val refreshing =
@@ -496,14 +498,14 @@ private fun WideWidget(
     val heightFactor = (height / 135f).coerceIn(0.9f, 1.4f)
     val maxTempChars =
         days
-            .maxOf {
+            .maxOfOrNull {
                 WeatherFormat
                     .temperatureShort(context, it.tempMaxC, settings.temperatureUnit, signed = true)
                     .length +
                     WeatherFormat
                         .temperatureShort(context, it.tempMinC, settings.temperatureUnit, signed = true)
                         .length
-            }.coerceAtLeast(6)
+            }?.coerceAtLeast(6) ?: 6
     val iconDp = (28f * heightFactor).coerceIn(16f, 24f).roundToInt()
     val tempFont =
         minOf(
@@ -512,7 +514,9 @@ private fun WideWidget(
         ).coerceIn(14f, 30f)
     val labelFont = (tempFont * 0.82f).coerceIn(12f, 24f)
     val precipFont = (tempFont * 0.66f).coerceIn(11f, 20f)
+    val dateFont = (labelFont * 0.82f).coerceIn(11f, 18f)
     val showPrecipLine = config.showPrecip && !dense && height >= 185f
+    val showDates = !dense && height >= 185f
     val showHourly = !dense && height >= 250f
     val upcomingHours =
         if (showHourly) {
@@ -538,7 +542,7 @@ private fun WideWidget(
             WidgetClock(
                 context = context,
                 colors = colors,
-                date = WeatherFormat.widgetDateLabel(context, today),
+                date = WeatherFormat.widgetDateLabel(context, now.atZone(ZoneId.systemDefault()).toLocalDate()),
                 timeSizeSp = (56 * clockScale).roundToInt(),
                 dateSizeSp = (26 * clockScale).roundToInt().coerceIn(24, 30),
                 maxWidthDp = (width * 0.42f).coerceIn(110f, 180f),
@@ -691,9 +695,11 @@ private fun WideWidget(
                     today = today,
                     zone = zone,
                     labelFont = labelFont,
+                    dateFont = dateFont,
                     tempFont = tempFont,
                     precipFont = precipFont,
                     iconDp = iconDp,
+                    showDate = showDates,
                     showPrecip = showPrecipLine,
                 )
             }
@@ -771,9 +777,11 @@ private fun DayColumn(
     today: LocalDate,
     zone: ZoneId,
     labelFont: Float,
+    dateFont: Float,
     tempFont: Float,
     precipFont: Float,
     iconDp: Int,
+    showDate: Boolean,
     showPrecip: Boolean,
 ) {
     val high =
@@ -802,11 +810,21 @@ private fun DayColumn(
             }
         }
     val label = WeatherFormat.dayLabel(context, day.date, today, zone)
+    val dateText = if (showDate) WeatherFormat.dateShort(context, day.date) else null
     Column(
         modifier =
             modifier
                 .clickable(actionStartActivity(widgetIntent(context, "weather://day?date=${day.date}")))
-                .semantics { contentDescription = listOfNotNull(label, high, low, precip).joinToString(", ") },
+                .semantics {
+                    contentDescription =
+                        listOfNotNull(
+                            label,
+                            dateText,
+                            high,
+                            low,
+                            precip,
+                        ).joinToString(", ")
+                },
         horizontalAlignment = Alignment.Start,
     ) {
         WidgetText(
@@ -815,6 +833,14 @@ private fun DayColumn(
             fontSize = labelFont.roundToInt(),
             modifier = GlanceModifier.fillMaxWidth(),
         )
+        if (dateText != null) {
+            WidgetText(
+                text = dateText,
+                color = colors.secondary,
+                fontSize = dateFont.roundToInt(),
+                modifier = GlanceModifier.fillMaxWidth(),
+            )
+        }
         Row(
             modifier = GlanceModifier.padding(top = 1.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -845,13 +871,34 @@ private fun DayColumn(
     }
 }
 
+@OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @Composable
 private fun RefreshControl(
     context: Context,
     colors: WidgetColors,
     refreshing: Boolean,
 ) {
-    Box(
+    val remoteViews =
+        RemoteViews(context.packageName, R.layout.widget_refresh).apply {
+            if (refreshing) {
+                setViewVisibility(R.id.widget_refresh_icon, View.GONE)
+                setViewVisibility(R.id.widget_refresh_progress, View.VISIBLE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setColorStateList(
+                        R.id.widget_refresh_progress,
+                        "setProgressTintList",
+                        ColorStateList.valueOf(colors.primary.toArgb()),
+                    )
+                }
+            } else {
+                setViewVisibility(R.id.widget_refresh_progress, View.GONE)
+                setViewVisibility(R.id.widget_refresh_icon, View.VISIBLE)
+                setImageViewResource(R.id.widget_refresh_icon, R.drawable.ic_widget_refresh)
+                setInt(R.id.widget_refresh_icon, "setColorFilter", colors.primary.toArgb())
+            }
+        }
+    AndroidRemoteViews(
+        remoteViews = remoteViews,
         modifier =
             GlanceModifier
                 .size(48.dp)
@@ -859,15 +906,7 @@ private fun RefreshControl(
                     contentDescription =
                         context.getString(if (refreshing) R.string.widget_refreshing else R.string.widget_refresh)
                 }.clickable(actionRunCallback<RefreshAction>()),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            provider = ImageProvider(R.drawable.ic_widget_refresh),
-            contentDescription = null,
-            modifier = GlanceModifier.size(20.dp),
-            colorFilter = ColorFilter.tint(ColorProvider(if (refreshing) colors.secondary else colors.primary)),
-        )
-    }
+    )
 }
 
 @Composable
