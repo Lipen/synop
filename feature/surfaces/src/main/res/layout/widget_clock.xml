@@ -12,13 +12,18 @@
         android:layout_height="wrap_content"
         android:format12Hour="h:mm"
         android:format24Hour="HH:mm"
+        android:ellipsize="none"
         android:includeFontPadding="false"
+        android:maxLines="1"
+        android:singleLine="true"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_clock_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:ellipsize="none"
         android:includeFontPadding="false"
+        android:maxLines="1"
         android:paddingTop="2dp" />
 </LinearLayout>

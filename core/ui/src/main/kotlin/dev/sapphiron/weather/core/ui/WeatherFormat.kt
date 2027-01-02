@@ -90,6 +90,7 @@ object WeatherFormat {
         maxC: Double,
         unit: TemperatureUnit,
         signed: Boolean = false,
+        withUnit: Boolean = true,
     ): String {
         val min = convertTemperature(minC, unit)
         val max = convertTemperature(maxC, unit)
@@ -97,14 +98,15 @@ object WeatherFormat {
             context.getString(
                 if (unit == TemperatureUnit.CELSIUS) R.string.unit_celsius else R.string.unit_fahrenheit,
             )
+        val suffix = if (withUnit) "\u00A0$symbol" else "°"
         if (!signed) {
-            return String.format(locale(context), "%.0f…%.0f\u00A0%s", min, max, symbol)
+            return String.format(locale(context), "%.0f…%.0f%s", min, max, suffix)
         }
         val minRounded = Math.round(min).toInt()
         val maxRounded = Math.round(max).toInt()
         val minText = if (minRounded > 0) "+$minRounded" else minRounded.toString()
         val maxText = if (maxRounded > 0) "+$maxRounded" else maxRounded.toString()
-        return String.format(locale(context), "%s…%s\u00A0%s", minText, maxText, symbol)
+        return String.format(locale(context), "%s…%s%s", minText, maxText, suffix)
     }
 
     fun wind(

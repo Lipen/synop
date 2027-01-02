@@ -92,8 +92,10 @@ fun WeatherApp(
     val context = LocalContext.current
     var availableUpdate by remember { mutableStateOf<AppUpdate?>(null) }
     LaunchedEffect(Unit) {
-        val updateRepository = GlobalContext.get().get<UpdateRepository>()
-        updateRepository.checkForUpdate(appVersion(context), force = false).onSuccess { availableUpdate = it }
+        if (!context.packageName.endsWith(".debug")) {
+            val updateRepository = GlobalContext.get().get<UpdateRepository>()
+            updateRepository.checkForUpdate(appVersion(context), force = false).onSuccess { availableUpdate = it }
+        }
     }
     val darkTheme =
         when (settings.themeMode) {

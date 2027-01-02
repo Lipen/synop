@@ -249,7 +249,8 @@ private fun RowWidget(
     val size = LocalSize.current
     val width = size.width.value
     val height = size.height.value
-    val scale = minOf(width / 170f, height / 75f).coerceIn(0.75f, 1.35f)
+    val narrow = width < 280f
+    val scale = minOf(width / 170f, height / 75f).coerceIn(0.7f, 1.35f)
     val current = snapshot.current
     val temperature =
         WeatherFormat.temperatureShort(
@@ -259,36 +260,50 @@ private fun RowWidget(
             signed = true,
         )
     val condition = WeatherFormat.condition(context, current.condition)
-    val narrow = width < 260f
+    val timeSize =
+        if (narrow) {
+            minOf(26f * scale, (width - 90f) / 3.2f).coerceIn(14f, 28f).roundToInt()
+        } else {
+            (34f * scale).coerceIn(20f, 42f).roundToInt()
+        }
+    val clockWidth = (timeSize * 3.2f).coerceAtMost(width * 0.48f)
+    val tempSize = (if (narrow) 24f else 32f * scale).coerceIn(20f, 42f).roundToInt()
+    val showCondition = !narrow && width >= 350f
+    val showRefresh = width >= 350f
     Row(
         modifier =
             rootModifier
-                .padding(horizontal = (width * 0.035f).coerceIn(8f, 14f).dp, vertical = 4.dp),
+                .padding(horizontal = (width * 0.03f).coerceIn(8f, 12f).dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WidgetClock(
             context = context,
             colors = colors,
             date = null,
-            timeSizeSp = (34 * scale).roundToInt(),
+            timeSizeSp = timeSize,
             dateSizeSp = 10,
+            maxWidthDp = clockWidth,
             alarmAction = alarmAction,
-            modifier = GlanceModifier.width((if (narrow) width * 0.44f else width * 0.24f).coerceIn(52f, 130f).dp),
         )
         Spacer(GlanceModifier.defaultWeight())
         Row(
             modifier = GlanceModifier.clickable(homeAction),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ConditionIcon(current.condition, current.isDay, colors.secondary, (26 * scale).roundToInt())
-            Spacer(GlanceModifier.width((4 * scale).dp))
-            WidgetText(temperature, colors.onSurface, (30 * scale).roundToInt(), FontWeight.Bold)
-            if (!narrow) {
-                Spacer(GlanceModifier.width((6 * scale).dp))
-                WidgetText(condition, colors.onSurface, (13 * scale).roundToInt())
+            ConditionIcon(
+                condition = current.condition,
+                isDay = current.isDay,
+                color = colors.secondary,
+                sizeDp = (26 * scale).roundToInt().coerceAtLeast(18),
+            )
+            Spacer(GlanceModifier.width((3 * scale).dp))
+            WidgetText(temperature, colors.onSurface, tempSize, FontWeight.Bold)
+            if (showCondition) {
+                Spacer(GlanceModifier.width((5 * scale).dp))
+                WidgetText(condition, colors.onSurface, (13 * scale).roundToInt().coerceAtLeast(12))
             }
         }
-        if (width >= 320f) {
+        if (showRefresh) {
             RefreshControl(context = context, colors = colors, refreshing = refreshing)
         } else {
             Spacer(GlanceModifier.width((4 * scale).dp))
@@ -371,8 +386,8 @@ private fun CompactWidget(
             date = null,
             timeSizeSp = (30 * scale).roundToInt(),
             dateSizeSp = 10,
+            maxWidthDp = (width - 14f).coerceIn(70f, 120f),
             alarmAction = alarmAction,
-            modifier = GlanceModifier.width((width * 0.6f).coerceIn(70f, 120f).dp),
         )
         Row(
             modifier =
@@ -440,9 +455,10 @@ private fun WideWidget(
     val size = LocalSize.current
     val width = size.width.value
     val height = size.height.value
-    val bodyScale = minOf(width / 340f, height / 200f).coerceIn(0.85f, 1.5f)
+    val bodyScale = minOf(width / 300f, height / 125f).coerceIn(1f, 1.45f)
     val clockScale = minOf(width / 360f, height / 150f).coerceIn(1f, 1.6f)
-    val padding = (width * 0.032f).coerceIn(8f, 16f).dp
+    val padding = (width * 0.03f).coerceIn(8f, 14f).dp
+    val verticalPadding = if (height < 175f) 9f else padding.value
     val current = snapshot.current
     val temperature =
         WeatherFormat.temperatureShort(
@@ -472,13 +488,36 @@ private fun WideWidget(
         } else {
             null
         }
-    val dayCount = (width / 85f).toInt().coerceIn(3, 4)
+    val dayCount = (width / 78f).toInt().coerceIn(3, 5)
     val days = upcomingDays(snapshot, today, dayCount)
     val dayWidth = (width - padding.value * 2) / dayCount
-    val dayFont = (dayWidth / 5.2f).coerceIn(12f, 19f)
-    val showPrecipLine = config.showPrecip && !dense && height >= 195f
+    val maxRangeChars =
+        days
+            .maxOf {
+                WeatherFormat
+                    .temperatureRange(
+                        context,
+                        it.tempMinC,
+                        it.tempMaxC,
+                        settings.temperatureUnit,
+                        signed = true,
+                        withUnit = false,
+                    ).length
+            }.coerceAtLeast(5)
+    val maxLabelChars =
+        days.maxOf { WeatherFormat.dayLabel(context, it.date, today, zone).length }.coerceAtLeast(5)
+    val heightFactor = (height / 135f).coerceIn(0.9f, 1.4f)
+    val rangeFont =
+        minOf(
+            dayWidth * 0.92f / (maxRangeChars * 0.30f),
+            dayWidth * 0.92f / (maxLabelChars * 0.30f) + 4f,
+            32f * heightFactor,
+        ).coerceIn(14f, 32f)
+    val labelFont = (rangeFont * 0.82f).coerceIn(12f, 26f)
+    val precipFont = (rangeFont * 0.66f).coerceIn(11f, 21f)
+    val showPrecipLine = config.showPrecip && !dense && height >= 185f
     Column(
-        modifier = rootModifier.padding(padding),
+        modifier = rootModifier.padding(horizontal = padding.value.dp, vertical = verticalPadding.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -491,8 +530,8 @@ private fun WideWidget(
                 date = WeatherFormat.dateLabel(context, today),
                 timeSizeSp = (56 * clockScale).roundToInt(),
                 dateSizeSp = (14 * clockScale).roundToInt(),
+                maxWidthDp = (width * 0.42f).coerceIn(110f, 180f),
                 alarmAction = alarmAction,
-                modifier = GlanceModifier.width((width * 0.36f).coerceIn(96f, 170f).dp),
             )
             Spacer(GlanceModifier.width((8 * bodyScale).dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
@@ -553,7 +592,7 @@ private fun WideWidget(
             modifier =
                 GlanceModifier
                     .fillMaxWidth()
-                    .padding(top = (6 * bodyScale).dp),
+                    .padding(top = if (height < 175f) 3.dp else (5 * bodyScale).dp),
         ) {
             days.forEach { day ->
                 DayColumn(
@@ -564,7 +603,9 @@ private fun WideWidget(
                     colors = colors,
                     today = today,
                     zone = zone,
-                    fontSize = dayFont,
+                    labelFont = labelFont,
+                    rangeFont = rangeFont,
+                    precipFont = precipFont,
                     showPrecip = showPrecipLine,
                 )
             }
@@ -580,12 +621,38 @@ private fun WidgetClock(
     date: String?,
     timeSizeSp: Int,
     dateSizeSp: Int,
+    maxWidthDp: Float,
     alarmAction: Action?,
-    modifier: GlanceModifier = GlanceModifier,
 ) {
+    val metrics = context.resources.displayMetrics
+    val availablePx = ((maxWidthDp - 4f) * metrics.density).coerceAtLeast(1f)
+    val timePaint =
+        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            textSize = timeSizeSp * metrics.scaledDensity
+        }
+    val sampleWidthPx = timePaint.measureText("00:00").coerceAtLeast(1f)
+    val fittedTimeSp =
+        if (sampleWidthPx > availablePx) {
+            (timeSizeSp * availablePx / sampleWidthPx * 0.98f).toInt().coerceAtLeast(10)
+        } else {
+            timeSizeSp
+        }
+    val fittedTimeWidthDp = timePaint.measureText("00:00") * fittedTimeSp / timeSizeSp / metrics.density
+    val dateWidthDp =
+        if (date != null) {
+            val datePaint =
+                android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = dateSizeSp * metrics.scaledDensity
+                }
+            datePaint.measureText(date) / metrics.density
+        } else {
+            0f
+        }
+    val widthDp = minOf(maxWidthDp, maxOf(fittedTimeWidthDp, dateWidthDp) + 4f).coerceAtLeast(24f)
     val remoteViews =
         RemoteViews(context.packageName, R.layout.widget_clock).apply {
-            setTextViewTextSize(R.id.widget_clock_time, TypedValue.COMPLEX_UNIT_SP, timeSizeSp.toFloat())
+            setTextViewTextSize(R.id.widget_clock_time, TypedValue.COMPLEX_UNIT_SP, fittedTimeSp.toFloat())
             setTextViewTextSize(R.id.widget_clock_date, TypedValue.COMPLEX_UNIT_SP, dateSizeSp.toFloat())
             setTextColor(R.id.widget_clock_time, colors.onSurface.toArgb())
             setTextColor(R.id.widget_clock_date, colors.secondary.toArgb())
@@ -597,7 +664,10 @@ private fun WidgetClock(
         }
     AndroidRemoteViews(
         remoteViews = remoteViews,
-        modifier = if (alarmAction != null) modifier.clickable(alarmAction) else modifier,
+        modifier =
+            GlanceModifier
+                .width(widthDp.dp)
+                .then(if (alarmAction != null) GlanceModifier.clickable(alarmAction) else GlanceModifier),
     )
 }
 
@@ -610,7 +680,9 @@ private fun DayColumn(
     colors: WidgetColors,
     today: LocalDate,
     zone: ZoneId,
-    fontSize: Float,
+    labelFont: Float,
+    rangeFont: Float,
+    precipFont: Float,
     showPrecip: Boolean,
 ) {
     val range =
@@ -620,6 +692,7 @@ private fun DayColumn(
             day.tempMaxC,
             settings.temperatureUnit,
             signed = true,
+            withUnit = false,
         )
     val precip =
         if (!showPrecip) {
@@ -652,13 +725,13 @@ private fun DayColumn(
         WidgetText(
             text = WeatherFormat.dayLabel(context, day.date, today, zone),
             color = colors.onSurface,
-            fontSize = fontSize.roundToInt(),
+            fontSize = labelFont.roundToInt(),
             textAlign = TextAlign.Center,
         )
         WidgetText(
             text = range,
             color = colors.onSurface,
-            fontSize = (fontSize + 1.5f).roundToInt(),
+            fontSize = rangeFont.roundToInt(),
             fontWeight = FontWeight.Medium,
             modifier = GlanceModifier.padding(top = 1.dp),
             textAlign = TextAlign.Center,
@@ -667,7 +740,7 @@ private fun DayColumn(
             WidgetText(
                 text = precip,
                 color = colors.precipitation,
-                fontSize = (fontSize - 3f).roundToInt().coerceAtLeast(10),
+                fontSize = precipFont.roundToInt(),
                 modifier = GlanceModifier.padding(top = 1.dp),
                 textAlign = TextAlign.Center,
             )
